@@ -13,7 +13,7 @@ updated without drift. These rules are automatically enforced by
 | --- | :---: | --- |
 | `registry/*.yaml` | Yes | Declarative source catalog, 13-language taxonomy, ML export profiles |
 | `schemas/<entity>.v<N>.schema.json` | Yes | Draft 2020-12 JSON Schemas for every contract boundary |
-| `manifests/holdout_guard.json` | Yes | Frozen split salt & anti-leakage invariants |
+| `manifests/holdout_guard.json` | Yes | Frozen split salt, retired salts (owner decision, date, reason) & anti-leakage invariants |
 | `manifests/snapshots/<id>.lock.json` | Yes | Immutable build lockfiles (paths, row counts, SHA-256, leakage proof) |
 | `baselines/<suite>/<version>.json` | Yes | Lightweight historical & current benchmark score reports |
 | `src/wafi_datasets/{core,adapters,pipeline}/` | Yes | Modular Python package & `wafi-ds` CLI |
@@ -79,5 +79,6 @@ All Python files use lowercase `snake_case`, one cohesive responsibility per fil
   - `artifacts/03_ml/<profile>/shortcut_audit.json`
 - **Snapshot lockfiles**:
   - `manifests/snapshots/<YYYYMMDD>_<tag>.lock.json` and `manifests/snapshots/latest.lock.json`
+  - Release tags are `v<major>.<minor>`; a new `split_salt` (re-salted holdout) bumps the major version (`v2.0` = `wafi-split-v2`); scheduled syncs use `weekly-<YYYYMMDD>`
 - **Schema files**:
   - `schemas/<entity>.v<N>.schema.json`

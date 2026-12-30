@@ -18,6 +18,10 @@ on:
         description: "Stage HF bundle and verify without uploading or committing"
         type: boolean
         default: false
+      snapshot_tag:
+        description: "Snapshot tag for a release (e.g. v2.0); empty = weekly-<YYYYMMDD>"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -80,8 +84,14 @@ jobs:
 
       - name: Build deterministic Silver -> Splits -> Gold ML -> Fuzz Seeds & Verify
         id: build
+        env:
+          SNAPSHOT_TAG_INPUT: ${{ inputs.snapshot_tag }}
         run: |
-          TAG="weekly-$(date -u +%Y%m%d)"
+          TAG="${SNAPSHOT_TAG_INPUT:-weekly-$(date -u +%Y%m%d)}"
+          if [[ ! "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "Invalid snapshot_tag: $TAG" >&2
+            exit 1
+          fi
           echo "snapshot_tag=$TAG" >> "$GITHUB_OUTPUT"
           EXTRA=""
           if [[ "${{ inputs.clean_rebuild }}" == "true" ]]; then

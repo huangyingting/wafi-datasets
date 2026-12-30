@@ -30,4 +30,11 @@ Every build verified by `wafi-ds verify` enforces:
 
 ## 3. Holdout Immutability
 
-`manifests/holdout_guard.json` pins `split_salt = "wafi-semantic-eval-v1"` and `temporal_cve_cutoff_year = 2025`. Core parity sources (`openappsec_legit`, `wamm`, `modsec30d`, `waftester`) preserve identical `locked_holdout` membership across rebuilds so snapshot baselines in `baselines/snapshots/` remain directly comparable over time.
+`manifests/holdout_guard.json` pins `split_salt = "wafi-split-v2"` and `temporal_cve_cutoff_year = 2025`, and `registry/sources.yaml` must carry the same salt (`wafi-ds verify` fails on drift). Every source keeps identical `locked_holdout` membership across rebuilds under that salt, so snapshot baselines in `baselines/snapshots/` remain directly comparable within a salt generation.
+
+**Re-salt of 2026-12-30 (owner decision, snapshot `v2.0`, `guard_version` 2).** Snapshots `v1.0` to `v1.2` used `split_salt = "wafi-semantic-eval-v1"`, and `openappsec_legit`, `wamm`, `modsec30d` and `waftester` were kept at parity with an older holdout. That holdout was reported many times during WaFi development, so it is no longer blind. From `v2.0` the salt is `wafi-split-v2` and the legacy parity list is empty: every salted split group is reassigned, so `locked_holdout` is fresh. Scores on `v1.x` and `v2.x` holdouts are not comparable. What the salt does not move:
+
+- `modsec30d` splits chronologically (`holdout_start`/`val_start` in `registry/sources.yaml`), so its `locked_holdout` days are the same as in `v1.x`.
+- `eval_temporal` (CVE year >= 2025) and `api_security` are assigned by year and bucket, not by salt.
+
+The new salt is frozen the same way as the old one: it is never altered again without a recorded owner decision, which goes into `retired_salts` in `manifests/holdout_guard.json` and into this section, with a `guard_version` bump and a new snapshot major version.

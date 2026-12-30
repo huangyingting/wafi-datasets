@@ -15,7 +15,7 @@
 defaults:
   raw_root: raw_data            # Override via WAFI_RAW_ROOT env var or --raw-root
   data_root: artifacts          # Override via WAFI_DATA_ROOT / WAFI_DATASETS_DIR or --data-root
-  split_salt: wafi-semantic-eval-v1
+  split_salt: wafi-split-v2     # Frozen; = manifests/holdout_guard.json (re-salted 2026-12-30, DATASET_CARD.md §3)
   val_ratio_of_dev: 0.125       # 12.5% of 80% dev = 10% total val, 70% total train, 20% holdout
   holdout_ratio: 0.20
 

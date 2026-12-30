@@ -1,12 +1,15 @@
 {
-  "guard_version": 1,
-  "split_salt": "wafi-semantic-eval-v1",
+  "guard_version": 2,
+  "split_salt": "wafi-split-v2",
   "temporal_cve_cutoff_year": 2025,
-  "legacy_holdout_parity_sources": [
-    "openappsec_legit",
-    "wamm",
-    "modsec30d",
-    "waftester"
+  "legacy_holdout_parity_sources": [],
+  "retired_salts": [
+    {
+      "split_salt": "wafi-semantic-eval-v1",
+      "used_by": "snapshots v1.0, v1.1, v1.2",
+      "retired_on": "2026-12-30",
+      "reason": "Owner decision: the v1 locked_holdout (and the older holdout it kept parity with for openappsec_legit, wamm, modsec30d, waftester) was reported many times during WaFi development, so it is no longer blind. Re-salting reassigns every salted split group so locked_holdout is genuinely fresh from snapshot v2.0 on."
+    }
   ],
   "invariants": {
     "max_group_overlap": 0,
@@ -14,5 +17,5 @@
     "max_cve_overlap_across_splits": 0,
     "max_cross_track_overlap_in_ml_train": 0
   },
-  "policy": "Never alter split_salt or legacy_holdout_parity_sources once published; only append new sources or bump snapshot versions."
+  "policy": "Never alter split_salt once published; only append new sources or bump snapshot versions. Re-salting is an owner decision only: record it in retired_salts and DATASET_CARD.md section 3, bump guard_version and the snapshot major version."
 }

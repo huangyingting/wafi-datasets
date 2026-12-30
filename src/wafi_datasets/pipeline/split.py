@@ -3,7 +3,9 @@
 Produces under `artifacts/02_splits/`:
   - `train/`          (~70% of non-temporal Lakehouse; model training & grammar dev)
   - `val/`            (~10% of non-temporal Lakehouse; threshold tuning & model selection)
-  - `locked_holdout/` (~20% PERMANENTLY FROZEN; exact salt parity with v1 holdout!)
+  - `locked_holdout/` (~20% FROZEN by `split_salt` in manifests/holdout_guard.json;
+                       re-salted to `wafi-split-v2` in v2.0, so membership is drawn
+                       independently of the retired v1 holdout; see DATASET_CARD.md §3)
   - `eval_temporal/`  (2025-2026+ CVEs; zero-shot temporal generalization benchmark)
   - `api_security/`   (IDOR/BOLA, Auth-Bypass/BAC, Shadow Exposure CVEs)
 

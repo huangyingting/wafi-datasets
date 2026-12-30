@@ -44,7 +44,7 @@ def load_registry(
     data_cfg = Path(data_env) if data_env else Path(defaults.get("data_root", "artifacts"))
     raw_root = raw_root_override or (raw_cfg if raw_cfg.is_absolute() else (root / raw_cfg))
     data_root = data_root_override or (data_cfg if data_cfg.is_absolute() else (root / data_cfg))
-    split_salt = str(defaults.get("split_salt", "wafi-semantic-eval-v1"))
+    split_salt = str(defaults.get("split_salt", "wafi-split-v2"))
     holdout_ratio = float(defaults.get("holdout_ratio", 0.20))
     val_ratio_of_dev = float(defaults.get("val_ratio_of_dev", 0.125))
 

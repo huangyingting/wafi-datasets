@@ -45,3 +45,29 @@ def test_cli_parser_help_strings_format_cleanly():
 
     parser = build_parser()
     assert "wafi-ds" in parser.format_help()
+
+
+def test_holdout_guard_salt_matches_registry_and_retired_salts_are_recorded():
+    import json
+
+    cfg = load_registry()
+    guard = json.loads((cfg.repo_root / "manifests" / "holdout_guard.json").read_text("utf-8"))
+    assert guard["split_salt"] == cfg.split_salt
+    assert guard["legacy_holdout_parity_sources"] == []
+    retired = guard["retired_salts"]
+    assert guard["split_salt"] not in {r["split_salt"] for r in retired}
+    for r in retired:
+        assert r["retired_on"] and r["reason"] and r["used_by"]
+
+
+def test_resalting_reassigns_locked_holdout_groups():
+    from wafi_datasets.pipeline.split import assign_dev_holdout_stratified
+
+    groups = {f"grp:{i}": "sqli" for i in range(1000)}
+    old = assign_dev_holdout_stratified(groups, "wafi-semantic-eval-v1")
+    new = assign_dev_holdout_stratified(groups, load_registry().split_salt)
+    old_hold = {g for g, sp in old.items() if sp == "locked_holdout"}
+    new_hold = {g for g, sp in new.items() if sp == "locked_holdout"}
+    assert len(old_hold) == len(new_hold) == 200
+    # Independent salts: the overlap is ~20% of the holdout by chance, never parity.
+    assert len(old_hold & new_hold) < 80

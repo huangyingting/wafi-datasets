@@ -37,7 +37,7 @@ uv run wafi-ds pull-hf --repo-id huangyingting/wafi-datasets --what all
 
 # Or reproduce 100% locally from raw upstream data (all 12 sources auto-fetched & verified)
 uv run wafi-ds fetch
-uv run wafi-ds build --snapshot-tag v1.0
+uv run wafi-ds build --snapshot-tag v2.0
 
 # Publish a public HuggingFace Dataset snapshot (supports --dry-run)
 uv run wafi-ds publish-hf --repo-id huangyingting/wafi-datasets --dry-run
@@ -53,7 +53,7 @@ uv run pytest
 ```
 
 ### Weekly Automatic Sync (`.github/workflows/weekly-sync.yml`)
-Runs every **Monday 03:00 UTC** (and on manual `workflow_dispatch`): fetches fresh upstream data (including latest 2000–2026 Nuclei CVEs + CISA KEV), runs deterministic `wafi-ds build` + zero-leakage `wafi-ds verify`, publishes to the public HuggingFace dataset (`vars.HF_DATASET_REPO` using `secrets.HF_TOKEN`), and commits the updated `manifests/snapshots/latest.lock.json`.
+Runs every **Monday 03:00 UTC** (and on manual `workflow_dispatch`): fetches fresh upstream data (including latest 2000–2026 Nuclei CVEs + CISA KEV), runs deterministic `wafi-ds build` + zero-leakage `wafi-ds verify`, publishes to the public HuggingFace dataset (`vars.HF_DATASET_REPO` using `secrets.HF_TOKEN`), and commits the updated `manifests/snapshots/latest.lock.json`. Scheduled runs tag the snapshot `weekly-<YYYYMMDD>`; a manual run can set the `snapshot_tag` input (e.g. `v2.0`) for a release.
 
 ---
 

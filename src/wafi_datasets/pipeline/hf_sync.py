@@ -97,6 +97,10 @@ def render_hf_dataset_card(
         "",
         f"**Snapshot**: `{snap_id}` · **Updated**: `{gen_at}` · **ML Profile**: `{profile_name}`",
         "",
+        f"**Split salt**: `{lock_doc.get('split_salt', cfg.split_salt)}`. `locked_holdout` membership "
+        "is frozen per salt; holdout scores are comparable only between snapshots with the same salt "
+        "(`manifests/holdout_guard.json` lists retired salts).",
+        "",
         "Multi-layer WAF, Semantic Attack Analysis, API Security, and ML Attack Detection dataset "
         "maintained by the WaFi project and synced weekly from upstream sources (including 2000–2026 "
         "Nuclei HTTP CVEs + CISA KEV).",

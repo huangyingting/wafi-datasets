@@ -53,6 +53,9 @@ cargo run --release -p wafi-modsec --example semantic_eval -- \
   --eval "$WAFI_DATASETS_DIR/02_splits/val/benign_hard.jsonl.zst"
 
 # 3. Locked blind holdout gate (NEVER inspect samples for tuning!)
+#    Snapshot v2.0+ holdout (split_salt wafi-split-v2); the v1.x holdout was retired
+#    on 2026-12-30 because it had been reported too often to be blind (DATASET_CARD.md §3).
+#    Compare holdout numbers only between snapshots with the same split_salt.
 cargo run --release -p wafi-modsec --example semantic_eval -- \
   --eval "$WAFI_DATASETS_DIR/02_splits/locked_holdout/attacks_in_scope.jsonl.zst" \
   --json-out /tmp/holdout_attacks.json

@@ -185,7 +185,9 @@ def _build_mini_workspace(tmp_path: Path):
                 "defaults": {
                     "raw_root": str(raw_root),
                     "data_root": str(data_root),
-                    "split_salt": "wafi-semantic-eval-v1",
+                    "split_salt": json.loads(
+                        (real_cfg.repo_root / "manifests" / "holdout_guard.json").read_text("utf-8")
+                    )["split_salt"],
                     "holdout_ratio": 0.20,
                     "val_ratio_of_dev": 0.125,
                 },
