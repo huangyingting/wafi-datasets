@@ -53,7 +53,9 @@ CONF
       BEFORE_CRS="[\"$WORK/parity.conf\"]"
     fi
 
-    cat > "$WORK/wafi.toml" <<TOML
+    _write_wafi_toml() {
+      local mode_line="$1"
+      cat > "$WORK/wafi.toml" <<TOML
 listen = "127.0.0.1:${LISTEN_PORT}"
 admin_listen = "127.0.0.1:19101"
 admin_token_file = "$WORK/admin.token"
@@ -66,7 +68,7 @@ max_connections = 1000000
 max_connections_per_ip = 1000000
 
 [waf]
-mode = "block"
+${mode_line}
 ${CRS_TOML}
 semantic = ${SEMANTIC}
 before_crs = ${BEFORE_CRS}
@@ -76,7 +78,12 @@ name = "bench"
 kind = "proxy"
 upstreams = ["http://${BACKEND_ADDR}"]
 TOML
-    "$WAFI_BIN" check --config "$WORK/wafi.toml" >/dev/null
+    }
+    _write_wafi_toml ""
+    if ! "$WAFI_BIN" check --config "$WORK/wafi.toml" >/dev/null 2>&1; then
+      _write_wafi_toml 'mode = "block"'
+      "$WAFI_BIN" check --config "$WORK/wafi.toml" >/dev/null
+    fi
     nohup "$WAFI_BIN" serve --config "$WORK/wafi.toml" > "$WORK/wafi.log" 2>&1 &
     echo $! > "$WORK/wafi.pid"
     echo "[${PROFILE}] started pid=$(cat "$WORK/wafi.pid") on 127.0.0.1:${LISTEN_PORT} -> ${BACKEND_ADDR}"
