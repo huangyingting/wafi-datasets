@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/huangyingting/wafi-datasets/main/schemas/lock_manifest.v1.schema.json",
+  "title": "WaFi Dataset Snapshot Lock Manifest v1",
+  "type": "object",
+  "required": [
+    "manifest_version",
+    "snapshot_id",
+    "generated_at_utc",
+    "split_salt",
+    "silver_sources",
+    "splits",
+    "leakage_audit"
+  ],
+  "properties": {
+    "manifest_version": { "type": "integer", "const": 1 },
+    "snapshot_id": { "type": "string", "minLength": 1 },
+    "generated_at_utc": { "type": "string", "minLength": 1 },
+    "split_salt": { "type": "string", "minLength": 1 },
+    "silver_sources": { "type": "object" },
+    "splits": { "type": "object" },
+    "gold_ml": { "type": "object" },
+    "external_benchmarks": { "type": "object" },
+    "leakage_audit": {
+      "type": "object",
+      "required": ["passed", "group_overlaps", "hash_overlaps", "cve_overlaps", "cross_track_overlaps"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "group_overlaps": { "type": "integer", "minimum": 0 },
+        "hash_overlaps": { "type": "integer", "minimum": 0 },
+        "cve_overlaps": { "type": "integer", "minimum": 0 },
+        "cross_track_overlaps": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "suite": "holdout_benign_hard",
+  "engine": "wafi-waf",
+  "scored_at_utc": "2026-12-30T03:25:13Z",
+  "attacks": {
+    "total": 0,
+    "verbatim_blocked": 0,
+    "verbatim_tpr_pct": 0.0,
+    "waf_403_blocked": 0,
+    "waf_tpr_pct": 0.0,
+    "protocol_rejected": 0,
+    "protocol_reject_pct": 0.0
+  },
+  "benign": {
+    "total": 5000,
+    "verbatim_blocked": 2836,
+    "verbatim_fpr_pct": 56.72,
+    "waf_403_blocked": 2823,
+    "waf_fpr_pct": 56.46,
+    "protocol_rejected": 13,
+    "protocol_reject_pct": 0.26
+  },
+  "snapshot_id": "20261230_v1.0",
+  "baseline_fingerprint": "601d02ad9ed7d3ea",
+  "engine_meta": {
+    "category": "crs",
+    "crs_source": "pinned:v4.32.0",
+    "version": "security/review@1c32029"
+  },
+  "sampled_records": 5000,
+  "total_available_records": 86642,
+  "is_full_suite": false,
+  "conn_errors": 0,
+  "elapsed_sec": 4.68
+}

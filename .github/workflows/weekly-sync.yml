@@ -1,0 +1,132 @@
+name: Weekly Dataset Sync & HuggingFace Publish
+
+on:
+  schedule:
+    # Every Monday at 03:00 UTC
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      clean_rebuild:
+        description: "Wipe artifacts and force full rebuild from raw sources"
+        type: boolean
+        default: false
+      publish_hf:
+        description: "Upload updated artifacts to the public HuggingFace dataset"
+        type: boolean
+        default: true
+      dry_run:
+        description: "Stage HF bundle and verify without uploading or committing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: weekly-dataset-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      snapshot_id: ${{ steps.commit.outputs.snapshot_id }}
+    env:
+      RAW_ROOT: /tmp/wafi-raw
+      DATA_ROOT: /tmp/wafi-artifacts
+      HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO || 'huangyingting/wafi-datasets' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free runner disk space for large corpora
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+          df -h / /tmp
+
+      - name: Install zstd & xz
+        run: sudo apt-get update && sudo apt-get install -y zstd xz-utils
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync Python environment
+        run: uv sync --extra dev
+
+      - name: Run unit & convention tests before sync
+        run: uv run pytest -v
+
+      - name: Cache static upstream raw downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/wafi-raw/openappsec
+            /tmp/wafi-raw/wamm
+            /tmp/wafi-raw/modsec30d
+            /tmp/wafi-raw/crs-tests
+            /tmp/wafi-raw/hf-aiwaf
+            /tmp/wafi-raw/attackset
+            /tmp/wafi-raw/blazehttp
+          key: wafi-raw-static-v1-${{ hashFiles('registry/sources.yaml') }}
+          restore-keys: |
+            wafi-raw-static-v1-
+
+      - name: Fetch all enabled upstream sources (incl. latest Nuclei CVEs + CISA KEV)
+        run: |
+          mkdir -p "$RAW_ROOT" "$DATA_ROOT"
+          uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" fetch
+
+      - name: Build deterministic Silver -> Splits -> Gold ML -> Fuzz Seeds & Verify
+        id: build
+        run: |
+          TAG="weekly-$(date -u +%Y%m%d)"
+          echo "snapshot_tag=$TAG" >> "$GITHUB_OUTPUT"
+          EXTRA=""
+          if [[ "${{ inputs.clean_rebuild }}" == "true" ]]; then
+            EXTRA="--clean"
+          fi
+          uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+            build $EXTRA --snapshot-tag "$TAG"
+
+      - name: Publish public HuggingFace Dataset
+        if: ${{ inputs.publish_hf != false }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [[ "${{ inputs.dry_run }}" == "true" || -z "$HF_TOKEN" ]]; then
+            echo "Running publish-hf in --dry-run mode (dry_run=${{ inputs.dry_run }}, HF_TOKEN set=$([ -n "$HF_TOKEN" ] && echo yes || echo no))"
+            uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+              publish-hf --repo-id "$HF_DATASET_REPO" --dry-run
+          else
+            uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+              publish-hf --repo-id "$HF_DATASET_REPO"
+          fi
+
+      - name: Commit updated snapshot lockfile when changed
+        id: commit
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          SNAP=$(python3 -c "import json; print(json.load(open('manifests/snapshots/latest.lock.json'))['snapshot_id'])")
+          echo "snapshot_id=$SNAP" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifests/snapshots/latest.lock.json manifests/snapshots/*_${{ steps.build.outputs.snapshot_tag }}.lock.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No snapshot changes to commit — skipping competitor benchmark."
+            exit 0
+          fi
+          git commit -m "chore(sync): weekly dataset snapshot ${{ steps.build.outputs.snapshot_tag }}"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  benchmark-competitors-on-update:
+    needs: [sync-and-publish]
+    if: needs.sync-and-publish.outputs.changed == 'true'
+    uses: ./.github/workflows/benchmark-competitors.yml
+    with:
+      snapshot_id: ${{ needs.sync-and-publish.outputs.snapshot_id }}
+      full_suite: false
+    secrets: inherit

@@ -1,0 +1,241 @@
+name: Benchmark WaFi (Triggered by Private WaFi Repo)
+
+# SECURITY: NEVER add `pull_request` trigger here — this workflow reads `WAFI_READ_TOKEN`
+# to evaluate private `huangyingting/wafi` using free public GitHub Actions compute.
+on:
+  repository_dispatch:
+    types: [eval-wafi]
+  workflow_dispatch:
+    inputs:
+      wafi_ref:
+        description: "Branch, tag, or commit SHA in huangyingting/wafi (e.g. security/review)"
+        required: false
+        type: string
+        default: "security/review"
+      wafi_image:
+        description: "Optional pre-built GHCR image containing wafi-gateway (zero source checkout)"
+        required: false
+        type: string
+        default: ""
+      profiles:
+        description: "Comma-separated WaFi profiles (wafi-waf,wafi-semantic,wafi-crs+semantic)"
+        required: false
+        type: string
+        default: "wafi-waf,wafi-semantic,wafi-crs+semantic"
+      suites:
+        description: "Comma-separated suites or 'all'"
+        required: false
+        type: string
+        default: "all"
+      full_suite:
+        description: "Run 100% of every suite instead of CI sample cap"
+        required: false
+        type: boolean
+        default: false
+      notify_repo:
+        description: "Optional GitHub repo to comment results back to (e.g. huangyingting/wafi)"
+        required: false
+        type: string
+        default: ""
+      notify_pr:
+        description: "Optional PR/Issue number in notify_repo to post the comparison comment"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: benchmark-wafi
+  cancel-in-progress: false
+
+jobs:
+  eval-wafi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RAW_ROOT: /tmp/wafi-raw
+      DATA_ROOT: /tmp/wafi-artifacts
+      HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO || 'huangyingting/wafi-datasets' }}
+      WAFI_REF: ${{ github.event.client_payload.wafi_ref || inputs.wafi_ref || 'security/review' }}
+      WAFI_IMAGE: ${{ github.event.client_payload.wafi_image || inputs.wafi_image || '' }}
+      WAFI_PROFILES: ${{ github.event.client_payload.profiles || inputs.profiles || 'wafi-waf,wafi-semantic,wafi-crs+semantic' }}
+      SUITES: ${{ github.event.client_payload.suites || inputs.suites || 'all' }}
+      FULL_SUITE: ${{ github.event.client_payload.full_suite || inputs.full_suite || 'false' }}
+      NOTIFY_REPO: ${{ github.event.client_payload.notify_repo || inputs.notify_repo || '' }}
+      NOTIFY_PR: ${{ github.event.client_payload.notify_pr || inputs.notify_pr || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd curl
+
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: env.WAFI_IMAGE == ''
+
+      - name: Pull latest public dataset snapshot from HuggingFace & fetch Track A suites
+        run: |
+          mkdir -p "$RAW_ROOT" "$DATA_ROOT" /tmp/wafi-bin /tmp/wafi-out
+          uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+            pull-hf --repo-id "$HF_DATASET_REPO" --what all
+          uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+            fetch --track external_benchmark
+
+      - name: Acquire wafi-gateway binary (image or quiet ephemeral build, wiped immediately after)
+        id: build_wafi
+        env:
+          WAFI_DEPLOY_KEY: ${{ secrets.WAFI_DEPLOY_KEY }}
+          WAFI_READ_TOKEN: ${{ secrets.WAFI_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$WAFI_IMAGE" ]]; then
+            echo "$WAFI_READ_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin >/dev/null 2>&1
+            CID=$(docker create "$WAFI_IMAGE")
+            docker cp "$CID:/usr/local/bin/wafi-gateway" /tmp/wafi-bin/wafi-gateway
+            docker cp "$CID:/etc/wafi/semantic-rules.conf" /tmp/wafi-bin/semantic-rules.conf 2>/dev/null || true
+            docker rm -f "$CID" >/dev/null
+            chmod +x /tmp/wafi-bin/wafi-gateway
+            echo "wafi_sha=$WAFI_IMAGE" >> "$GITHUB_OUTPUT"
+          else
+            mkdir -p /tmp/wafi-src
+            if [[ -n "$WAFI_DEPLOY_KEY" ]]; then
+              mkdir -p ~/.ssh && chmod 700 ~/.ssh
+              printf '%s\n' "$WAFI_DEPLOY_KEY" > ~/.ssh/wafi_ro_key
+              chmod 600 ~/.ssh/wafi_ro_key
+              ssh-keyscan -t ed25519,rsa github.com >> ~/.ssh/known_hosts 2>/dev/null
+              GIT_SSH_COMMAND="ssh -i ~/.ssh/wafi_ro_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+                bash -c 'git -C /tmp/wafi-src init -q && git -C /tmp/wafi-src remote add origin git@github.com:huangyingting/wafi.git && git -C /tmp/wafi-src fetch --quiet --depth=1 origin "$1" && git -C /tmp/wafi-src checkout --quiet FETCH_HEAD' _ "$WAFI_REF" >/dev/null 2>&1
+              rm -f ~/.ssh/wafi_ro_key
+            elif [[ -n "$WAFI_READ_TOKEN" ]]; then
+              git -C /tmp/wafi-src init -q
+              git -C /tmp/wafi-src remote add origin "https://x-access-token:${WAFI_READ_TOKEN}@github.com/huangyingting/wafi.git"
+              git -C /tmp/wafi-src fetch --quiet --depth=1 origin "$WAFI_REF" >/dev/null 2>&1
+              git -C /tmp/wafi-src checkout --quiet FETCH_HEAD >/dev/null 2>&1
+            else
+              echo "ERROR: Set secret WAFI_DEPLOY_KEY (read-only deploy key on huangyingting/wafi) or WAFI_READ_TOKEN." >&2
+              exit 1
+            fi
+            SHA=$(git -C /tmp/wafi-src rev-parse --short HEAD)
+            echo "wafi_sha=${WAFI_REF}@${SHA}" >> "$GITHUB_OUTPUT"
+            # Build release binaries quietly without printing source details
+            (cd /tmp/wafi-src && cargo build --release --quiet -p wafi-gateway --bin wafi-gateway >/dev/null)
+            cp /tmp/wafi-src/target/release/wafi-gateway /tmp/wafi-bin/wafi-gateway
+            if [[ -f /tmp/wafi-src/crates/wafi-core/examples/api_cve_eval.rs ]]; then
+              (cd /tmp/wafi-src && cargo build --release --quiet -p wafi-core --example api_cve_eval >/dev/null)
+              cp /tmp/wafi-src/target/release/examples/api_cve_eval /tmp/wafi-bin/api_cve_eval
+            fi
+            cp /tmp/wafi-src/scripts/bench/eval/semantic-rules.conf /tmp/wafi-bin/semantic-rules.conf
+            # Immediately wipe ephemeral private source tree before running benchmarks
+            rm -rf /tmp/wafi-src
+          fi
+
+      - name: Run fair multi-profile WaFi replay (same Fairness Gate & suites as competitors)
+        run: |
+          uv run wafi-ds benchmark serve-backend --host 127.0.0.1 --port 18080 > /tmp/backend.log 2>&1 &
+          BACKEND_PID=$!
+          trap 'kill $BACKEND_PID 2>/dev/null || true' EXIT
+          sleep 1
+
+          FULL_FLAG=""
+          [[ "$FULL_SUITE" == "true" ]] && FULL_FLAG="--full"
+
+          export WAFI_GATEWAY_BIN=/tmp/wafi-bin/wafi-gateway
+          export WAFI_SEMANTIC_CONF=/tmp/wafi-bin/semantic-rules.conf
+
+          IFS=',' read -ra PROFS <<< "$WAFI_PROFILES"
+          for PROF in "${PROFS[@]}"; do
+            PROF=$(echo "$PROF" | xargs)
+            [[ -z "$PROF" ]] && continue
+            WORK="/tmp/wafi-bench-${PROF}"
+            bash benchmarks/engines/wafi_waf.sh start "$PROF" "$WORK"
+            uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+              benchmark replay \
+              --engine "$PROF" \
+              --suite "$SUITES" \
+              --out-dir /tmp/wafi-out \
+              --engine-version "${{ steps.build_wafi.outputs.wafi_sha }}" \
+              --wait-ready 60 $FULL_FLAG
+            bash benchmarks/engines/wafi_waf.sh stop "$PROF" "$WORK"
+          done
+
+          if [[ -x /tmp/wafi-bin/api_cve_eval ]]; then
+            /tmp/wafi-bin/api_cve_eval \
+              --cves "$DATA_ROOT/02_splits/api_security/cves_api_security.jsonl.zst" \
+              --benign "$DATA_ROOT/02_splits/locked_holdout/benign_full.jsonl.zst" \
+              --benign-limit 5000 | tee /tmp/wafi-out/api_cve_eval.txt
+          fi
+          rm -rf /tmp/wafi-bin
+
+      - name: Merge WaFi scores with cached competitor baselines & regenerate LEADERBOARD.md
+        id: lb
+        run: |
+          git fetch origin main && git reset --hard origin/main
+          SNAP=$(python3 -c "import json; print(json.load(open('manifests/snapshots/latest.lock.json'))['snapshot_id'])")
+          echo "snapshot_id=$SNAP" >> "$GITHUB_OUTPUT"
+          DEST="baselines/snapshots/${SNAP}"
+          mkdir -p "$DEST"
+          cp -f /tmp/wafi-out/*.json "$DEST/"
+
+          uv run wafi-ds benchmark leaderboard \
+            --results-dir "$DEST" \
+            --snapshot-id "$SNAP" \
+            --out baselines/LEADERBOARD.md
+
+          {
+            echo "## WaFi Evaluation (${{ steps.build_wafi.outputs.wafi_sha }})"
+            echo ""
+            cat baselines/LEADERBOARD.md
+            if [[ -f /tmp/wafi-out/api_cve_eval.txt ]]; then
+              echo ""
+              echo "### API Security CVE Evaluation (\`api_cve_eval\`)"
+              echo '```text'
+              cat /tmp/wafi-out/api_cve_eval.txt
+              echo '```'
+            fi
+          } > /tmp/wafi_report.md
+          cat /tmp/wafi_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit updated WaFi scores & LEADERBOARD.md
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add baselines/LEADERBOARD.md "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(bench): update WaFi (${{ steps.build_wafi.outputs.wafi_sha }}) leaderboard for ${{ steps.lb.outputs.snapshot_id }}"
+            git push origin HEAD:main || {
+              git fetch origin main
+              git reset --soft origin/main
+              uv run wafi-ds benchmark leaderboard \
+                --results-dir "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}" \
+                --snapshot-id "${{ steps.lb.outputs.snapshot_id }}" \
+                --out baselines/LEADERBOARD.md
+              git add baselines/LEADERBOARD.md "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}"
+              git commit -m "chore(bench): update WaFi (${{ steps.build_wafi.outputs.wafi_sha }}) leaderboard for ${{ steps.lb.outputs.snapshot_id }}"
+              git push origin HEAD:main
+            }
+          fi
+
+      - name: Append summary comment to pinned tracking Issue (and optional WaFi PR)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAFI_READ_TOKEN: ${{ secrets.WAFI_READ_TOKEN }}
+        run: |
+          gh label create benchmark-report --color 0E8A16 --description "Automated multi-WAF benchmark leaderboard reports" --force || true
+          ISSUE_NUM=$(gh issue list --label benchmark-report --state open --limit 1 --json number -q '.[0].number')
+          if [[ -z "$ISSUE_NUM" ]]; then
+            ISSUE_NUM=$(gh issue create \
+              --title "[Leaderboard] Multi-WAF Benchmark Tracking" \
+              --label benchmark-report \
+              --body "Pinned tracking issue for automated multi-WAF benchmark snapshots." \
+              | awk -F/ '{print $NF}')
+          fi
+          gh issue comment "$ISSUE_NUM" --body-file /tmp/wafi_report.md
+
+          if [[ -n "$NOTIFY_REPO" && -n "$NOTIFY_PR" && -n "$WAFI_READ_TOKEN" ]]; then
+            GH_TOKEN="$WAFI_READ_TOKEN" gh pr comment "$NOTIFY_PR" -R "$NOTIFY_REPO" --body-file /tmp/wafi_report.md || true
+          fi

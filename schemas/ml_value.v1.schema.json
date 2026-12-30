@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/huangyingting/wafi-datasets/main/schemas/ml_value.v1.schema.json",
+  "title": "WaFi ML Value Record v1",
+  "type": "object",
+  "required": [
+    "record_id",
+    "source",
+    "split",
+    "split_group",
+    "label",
+    "is_hard_benign",
+    "label_trust",
+    "construct_grade",
+    "sample_weight",
+    "langs",
+    "lang_mask",
+    "surface",
+    "method",
+    "param_key",
+    "value",
+    "model_input",
+    "is_augmented",
+    "value_sha256",
+    "source_raw_sha256",
+    "payload_skeleton"
+  ],
+  "properties": {
+    "record_id": { "type": "string", "minLength": 1 },
+    "source": { "type": "string", "minLength": 1 },
+    "split": {
+      "type": "string",
+      "enum": ["train", "val", "locked_holdout", "eval_temporal"]
+    },
+    "split_group": { "type": "string", "minLength": 1 },
+    "label": { "type": "integer", "enum": [0, 1] },
+    "is_hard_benign": { "type": "boolean" },
+    "label_trust": { "type": "string", "enum": ["strict", "multi", "noisy"] },
+    "construct_grade": { "type": "string", "enum": ["strong_construct", "minimal_probe", "n/a"] },
+    "sample_weight": { "type": "number", "exclusiveMinimum": 0 },
+    "langs": { "type": "array", "items": { "type": "string" } },
+    "lang_mask": { "type": "integer", "minimum": 0 },
+    "surface": {
+      "type": "string",
+      "enum": ["uri_path", "query", "body_arg", "raw_body", "cookie", "header"]
+    },
+    "method": { "type": "string", "minLength": 1 },
+    "param_key": { "type": "string" },
+    "value": { "type": "string" },
+    "model_input": { "type": "string", "minLength": 1 },
+    "is_augmented": { "type": "boolean" },
+    "value_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "source_raw_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "payload_skeleton": { "type": "string", "minLength": 1 }
+  }
+}

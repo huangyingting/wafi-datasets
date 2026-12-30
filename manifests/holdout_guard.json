@@ -1,0 +1,18 @@
+{
+  "guard_version": 1,
+  "split_salt": "wafi-semantic-eval-v1",
+  "temporal_cve_cutoff_year": 2025,
+  "legacy_holdout_parity_sources": [
+    "openappsec_legit",
+    "wamm",
+    "modsec30d",
+    "waftester"
+  ],
+  "invariants": {
+    "max_group_overlap": 0,
+    "max_hash_overlap": 0,
+    "max_cve_overlap_across_splits": 0,
+    "max_cross_track_overlap_in_ml_train": 0
+  },
+  "policy": "Never alter split_salt or legacy_holdout_parity_sources once published; only append new sources or bump snapshot versions."
+}

@@ -1,0 +1,311 @@
+# Canonical taxonomy for WaFi datasets (aligned with wafi-semantic v2.5 + API security).
+# Adding a new language or attack class requires ONLY editing this file.
+
+taxonomy_version: 3
+
+# Ordered 13 wafi-semantic languages; bit position = index (0..12) for ML lang_mask.
+semantic_languages:
+  - sql
+  - lookup
+  - path
+  - xss
+  - shell
+  - template
+  - nosql
+  - ssrf
+  - xml
+  - deser
+  - ldap
+  - xpath
+  - code
+
+buckets:
+  - benign
+  - injection_attack
+  - proto_evasion
+  - proto_policy
+  - app_logic
+  - api_security
+
+# Normalize heterogeneous upstream class/tag names to canonical attack_class values.
+class_aliases:
+  normal: benign
+  legit: benign
+  legitimate: benign
+  benign: benign
+  sql: sqli
+  sqli: sqli
+  sql-injection: sqli
+  sql_injection: sqli
+  xss: xss
+  cross-site-scripting: xss
+  lfi: lfi
+  local-file-inclusion: lfi
+  traversal: lfi
+  path-traversal: lfi
+  path_traversal: lfi
+  arbitrary-file-read: lfi
+  file-read: lfi
+  file-inclusion: lfi
+  rfi: rfi
+  remote-file-inclusion: rfi
+  cmdi: cmdi
+  cmdexe: cmdi
+  oscmd: cmdi
+  shellshock: cmdi
+  command-injection: cmdi
+  os-command-injection: cmdi
+  command_injection: cmdi
+  rce: rce
+  ssti: ssti
+  template-injection: ssti
+  template_injection: ssti
+  ssrf: ssrf
+  xxe: xxe
+  xml-injection: xxe
+  xml_injection: xxe
+  xpath: xpath
+  xpath-injection: xpath
+  xpath_injection: xpath
+  nosql: nosqli
+  nosqli: nosqli
+  nosql-injection: nosqli
+  nosql_injection: nosqli
+  ldap: ldap
+  ldap-injection: ldap
+  ldap_injection: ldap
+  jndi: jndi
+  log4j: jndi
+  log4shell: jndi
+  spel: jndi
+  el-injection: jndi
+  ognl: jndi
+  deser: deserialization
+  deserialization: deserialization
+  java-deserialization: deserialization
+  php-deserialization: deserialization
+  pickle: deserialization
+  prototype-pollution: deserialization
+  prototype_pollution: deserialization
+  code: code_injection
+  code-injection: code_injection
+  code_injection: code_injection
+  eval-injection: code_injection
+  php: code_injection
+  php-injection: code_injection
+  nodejs: code_injection
+  java: code_injection
+  fileupload: file_upload
+  file-upload: file_upload
+  file_upload: file_upload
+  crlf: crlf
+  crlf-injection: crlf
+  smuggling: http_smuggling
+  http-smuggling: http_smuggling
+  http_smuggling: http_smuggling
+  request-smuggling: http_smuggling
+  protocol: proto_evasion
+  proto_evasion: proto_evasion
+  proto_policy: proto_policy
+  null_byte: null_byte
+  scanner: scanner
+  waf_bypass: waf_bypass
+  waf-bypass: waf_bypass
+  waf_validation: waf_validation
+  polyglot: polyglot
+  injection: injection
+  fuzz: fuzz
+  graphql: graphql
+  auth: auth
+  idor_bola: idor_bola
+  auth_bypass_bac: auth_bypass_bac
+  shadow_exposure: shadow_exposure
+
+# Default mapping from canonical attack_class -> (eval_scope, expected_langs, label_trust).
+# Source-specific overrides (e.g. noisy WAMM classes) can be declared in source_overrides below.
+class_to_semantic:
+  benign:
+    scope: benign
+    langs: []
+    trust: strict
+  sqli:
+    scope: in_scope
+    langs: [sql]
+    trust: strict
+  xss:
+    scope: in_scope
+    langs: [xss]
+    trust: strict
+  lfi:
+    scope: in_scope
+    langs: [path]
+    trust: strict
+  rfi:
+    scope: in_scope
+    langs: [path, ssrf]
+    trust: multi
+  cmdi:
+    scope: in_scope
+    langs: [shell]
+    trust: strict
+  ssti:
+    scope: in_scope
+    langs: [template]
+    trust: strict
+  ssrf:
+    scope: in_scope
+    langs: [ssrf]
+    trust: strict
+  xxe:
+    scope: in_scope
+    langs: [xml]
+    trust: strict
+  nosqli:
+    scope: in_scope
+    langs: [nosql]
+    trust: strict
+  jndi:
+    scope: in_scope
+    langs: [lookup]
+    trust: strict
+  deserialization:
+    scope: in_scope
+    langs: [deser]
+    trust: strict
+  ldap:
+    scope: in_scope
+    langs: [ldap]
+    trust: strict
+  xpath:
+    scope: in_scope
+    langs: [xpath]
+    trust: strict
+  code_injection:
+    scope: in_scope
+    langs: [code, shell, lookup, template]
+    trust: multi
+  rce:
+    scope: in_scope
+    langs: [shell, code, lookup, template, deser]
+    trust: multi
+  file_upload:
+    scope: in_scope
+    langs: [code, path, shell]
+    trust: multi
+  injection:
+    scope: in_scope
+    langs: [sql, lookup, path, xss, shell, template, nosql, ssrf, xml, deser, ldap, xpath, code]
+    trust: multi
+  waf_bypass:
+    scope: in_scope
+    langs: [sql, lookup, path, xss, shell, template, nosql, ssrf, xml, deser, ldap, xpath, code]
+    trust: multi
+  waf_validation:
+    scope: in_scope
+    langs: [sql, lookup, path, xss, shell, template, nosql, ssrf, xml, deser, ldap, xpath, code]
+    trust: multi
+  polyglot:
+    scope: in_scope
+    langs: [sql, lookup, path, xss, shell, template, nosql, ssrf, xml, deser, ldap, xpath, code]
+    trust: multi
+  fuzz:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  crlf:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  http_smuggling:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  proto_evasion:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  proto_policy:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  null_byte:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  scanner:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  graphql:
+    scope: api_security
+    langs: []
+    trust: strict
+  idor_bola:
+    scope: api_security
+    langs: []
+    trust: strict
+  auth_bypass_bac:
+    scope: api_security
+    langs: []
+    trust: strict
+  shadow_exposure:
+    scope: api_security
+    langs: []
+    trust: strict
+  auth:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  cache:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  logic:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  open_redirect:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  rate_limit:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  services:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  media:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  ai:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+  other:
+    scope: out_of_scope
+    langs: []
+    trust: strict
+
+# Known source-specific label noise or refined mappings.
+source_overrides:
+  wamm:
+    cmdi:
+      scope: in_scope
+      langs: [shell]
+      trust: noisy      # WAMM CWE-248 has ~56.9% SQLi cross-labeling
+    code_injection:
+      scope: in_scope
+      langs: [code, shell, template, lookup]
+      trust: noisy      # WAMM CWE-94 has ~42.7% SQLi cross-labeling
+  modsec30d:
+    rfi:
+      scope: in_scope
+      langs: [ssrf]
+      trust: strict
+    code_injection:
+      scope: in_scope
+      langs: [code]
+      trust: strict

@@ -1,0 +1,256 @@
+name: Benchmark Competitors (Multi-WAF Fair Matrix)
+
+on:
+  workflow_call:
+    inputs:
+      snapshot_id:
+        description: "Dataset snapshot ID to benchmark"
+        required: false
+        type: string
+        default: ""
+      engines:
+        description: "Comma-separated engines or 'all'"
+        required: false
+        type: string
+        default: "all"
+      suites:
+        description: "Comma-separated suites or 'all'"
+        required: false
+        type: string
+        default: "all"
+      full_suite:
+        description: "Run 100% of every suite instead of CI sample cap"
+        required: false
+        type: boolean
+        default: false
+      post_issue:
+        description: "Append summary comment to the pinned tracking Issue"
+        required: false
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: "Comma-separated engines or 'all' (nginx-waf,caddy-waf,envoy-waf,openappsec-waf,safeline-waf,libinjection)"
+        required: false
+        type: string
+        default: "all"
+      suites:
+        description: "Comma-separated suites or 'all'"
+        required: false
+        type: string
+        default: "all"
+      full_suite:
+        description: "Run 100% of every suite instead of CI sample cap"
+        required: false
+        type: boolean
+        default: false
+      post_issue:
+        description: "Append summary comment to the pinned tracking Issue"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: benchmark-competitors
+  cancel-in-progress: false
+
+jobs:
+  run-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: ${{ matrix.optional }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: nginx-waf
+            script: benchmarks/engines/nginx_waf.sh
+            reset_per_suite: false
+            optional: false
+          - engine: caddy-waf
+            script: benchmarks/engines/caddy_waf.sh
+            reset_per_suite: false
+            optional: false
+          - engine: envoy-waf
+            script: benchmarks/engines/envoy_waf.sh
+            reset_per_suite: false
+            optional: false
+          - engine: openappsec-waf
+            script: benchmarks/engines/openappsec_waf.sh
+            reset_per_suite: true
+            optional: false
+          - engine: safeline-waf
+            script: benchmarks/engines/safeline_waf.sh
+            reset_per_suite: false
+            optional: true
+          - engine: libinjection
+            script: ""
+            reset_per_suite: false
+            optional: false
+    env:
+      RAW_ROOT: /tmp/wafi-raw
+      DATA_ROOT: /tmp/wafi-artifacts
+      HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO || 'huangyingting/wafi-datasets' }}
+    steps:
+      - name: Skip if engine not selected
+        id: filter
+        run: |
+          SEL="${{ inputs.engines || 'all' }}"
+          if [[ "$SEL" == "all" || ",$SEL," == *",${{ matrix.engine }},"* ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.filter.outputs.run == 'true'
+
+      - name: Install system deps
+        if: steps.filter.outputs.run == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd gcc unzip xxd openssl curl
+
+      - uses: actions/setup-go@v5
+        if: steps.filter.outputs.run == 'true' && matrix.engine == 'caddy-waf'
+        with:
+          go-version: "1.23"
+
+      - uses: astral-sh/setup-uv@v5
+        if: steps.filter.outputs.run == 'true'
+
+      - name: Sync Python env
+        if: steps.filter.outputs.run == 'true'
+        run: uv sync
+
+      - name: Pull latest public dataset snapshot from HuggingFace & fetch Track A suites
+        if: steps.filter.outputs.run == 'true'
+        run: |
+          mkdir -p "$RAW_ROOT" "$DATA_ROOT"
+          uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+            pull-hf --repo-id "$HF_DATASET_REPO" --what all
+          uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+            fetch --track external_benchmark
+
+      - name: Run fair benchmark replay for ${{ matrix.engine }}
+        if: steps.filter.outputs.run == 'true'
+        run: |
+          mkdir -p /tmp/bench-out
+          SUITES="${{ inputs.suites || 'all' }}"
+          FULL_FLAG=""
+          [[ "${{ inputs.full_suite }}" == "true" ]] && FULL_FLAG="--full"
+
+          if [[ "${{ matrix.engine }}" == "libinjection" ]]; then
+            uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+              benchmark replay --engine libinjection --suite "$SUITES" --out-dir /tmp/bench-out $FULL_FLAG
+          else
+            # Start identical local 200-OK upstream backend
+            uv run wafi-ds benchmark serve-backend --host 127.0.0.1 --port 18080 > /tmp/backend.log 2>&1 &
+            BACKEND_PID=$!
+            trap 'bash "${{ matrix.script }}" stop /tmp/wafi-bench-work || true; kill $BACKEND_PID 2>/dev/null || true' EXIT
+            sleep 1
+
+            RESET_ARGS=()
+            if [[ "${{ matrix.reset_per_suite }}" == "true" ]]; then
+              RESET_ARGS=(--reset-cmd "bash ${{ matrix.script }} start /tmp/wafi-bench-work")
+            else
+              bash "${{ matrix.script }}" start /tmp/wafi-bench-work
+            fi
+            ENG_VER=$(bash "${{ matrix.script }}" version /tmp/wafi-bench-work || true)
+
+            uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+              benchmark replay \
+              --engine "${{ matrix.engine }}" \
+              --suite "$SUITES" \
+              --out-dir /tmp/bench-out \
+              --engine-version "$ENG_VER" \
+              --wait-ready 180 \
+              "${RESET_ARGS[@]}" $FULL_FLAG
+          fi
+
+      - name: Upload ${{ matrix.engine }} benchmark JSONs
+        if: steps.filter.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-${{ matrix.engine }}
+          path: /tmp/bench-out/*.json
+          if-no-files-found: ignore
+
+  aggregate-leaderboard:
+    needs: [run-engine]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+
+      - name: Download all engine benchmark artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bench-*
+          path: /tmp/all-bench
+          merge-multiple: true
+
+      - name: Archive snapshot JSONs & regenerate baselines/LEADERBOARD.md
+        id: lb
+        run: |
+          git fetch origin main && git reset --hard origin/main
+          SNAP="${{ inputs.snapshot_id }}"
+          if [[ -z "$SNAP" && -f manifests/snapshots/latest.lock.json ]]; then
+            SNAP=$(python3 -c "import json; print(json.load(open('manifests/snapshots/latest.lock.json'))['snapshot_id'])")
+          fi
+          SNAP=${SNAP:-latest}
+          echo "snapshot_id=$SNAP" >> "$GITHUB_OUTPUT"
+
+          DEST="baselines/snapshots/${SNAP}"
+          mkdir -p "$DEST"
+          cp -f /tmp/all-bench/*.json "$DEST/" 2>/dev/null || true
+
+          uv run wafi-ds benchmark leaderboard \
+            --results-dir "$DEST" \
+            --snapshot-id "$SNAP" \
+            --out baselines/LEADERBOARD.md
+
+          cat baselines/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit updated baselines & LEADERBOARD.md
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add baselines/LEADERBOARD.md "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}"
+          if git diff --cached --quiet; then
+            echo "No leaderboard changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(bench): update competitor leaderboard for ${{ steps.lb.outputs.snapshot_id }}"
+          git push origin HEAD:main || {
+            git fetch origin main
+            git reset --soft origin/main
+            uv run wafi-ds benchmark leaderboard \
+              --results-dir "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}" \
+              --snapshot-id "${{ steps.lb.outputs.snapshot_id }}" \
+              --out baselines/LEADERBOARD.md
+            git add baselines/LEADERBOARD.md "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}"
+            git commit -m "chore(bench): update competitor leaderboard for ${{ steps.lb.outputs.snapshot_id }}"
+            git push origin HEAD:main
+          }
+
+      - name: Append report comment to single pinned tracking Issue (no spam)
+        if: inputs.post_issue != false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create benchmark-report --color 0E8A16 --description "Automated multi-WAF benchmark leaderboard reports" --force || true
+          ISSUE_NUM=$(gh issue list --label benchmark-report --state open --limit 1 --json number -q '.[0].number')
+          if [[ -z "$ISSUE_NUM" ]]; then
+            ISSUE_NUM=$(gh issue create \
+              --title "[Leaderboard] Multi-WAF Benchmark Tracking" \
+              --label benchmark-report \
+              --body "Pinned tracking issue for automated multi-WAF benchmark snapshots. Each dataset sync or WaFi evaluation appends a comment below; full archive lives in \`baselines/LEADERBOARD.md\`." \
+              | awk -F/ '{print $NF}')
+          fi
+          gh issue comment "$ISSUE_NUM" --body-file baselines/LEADERBOARD.md

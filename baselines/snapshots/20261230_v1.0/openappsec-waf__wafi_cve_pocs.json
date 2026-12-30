@@ -1,0 +1,35 @@
+{
+  "suite": "wafi_cve_pocs",
+  "engine": "openappsec-waf",
+  "scored_at_utc": "2026-12-30T03:02:17Z",
+  "attacks": {
+    "total": 35,
+    "verbatim_blocked": 27,
+    "verbatim_tpr_pct": 77.1429,
+    "waf_403_blocked": 25,
+    "waf_tpr_pct": 71.4286,
+    "protocol_rejected": 2,
+    "protocol_reject_pct": 5.7143
+  },
+  "benign": {
+    "total": 6,
+    "verbatim_blocked": 2,
+    "verbatim_fpr_pct": 33.3333,
+    "waf_403_blocked": 2,
+    "waf_fpr_pct": 33.3333,
+    "protocol_rejected": 0,
+    "protocol_reject_pct": 0.0
+  },
+  "snapshot_id": "20261230_v1.0",
+  "baseline_fingerprint": "601d02ad9ed7d3ea",
+  "engine_meta": {
+    "category": "ml",
+    "crs_source": "none",
+    "version": "open-appsec 1.1.38"
+  },
+  "sampled_records": 41,
+  "total_available_records": 41,
+  "is_full_suite": true,
+  "conn_errors": 0,
+  "elapsed_sec": 0.1
+}

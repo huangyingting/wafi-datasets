@@ -1,0 +1,90 @@
+# Named ML export recipes consumed by `wafi-ds export-ml --profile <name>`.
+# Tune class ratios, hard-benign weighting, shortcut sanitization, and
+# train-only evasion augmentation declaratively without touching Python code.
+
+profiles:
+  semantic_cascade_v1:
+    description: >
+      Primary value-level multi-label dataset for Stage-2 cascade classifier
+      (aligned with wafi-guard DeBERTa-v3 510-token CPU inference).
+    format: parquet
+    max_value_bytes: 16384
+    min_value_bytes: 2
+    max_shard_rows: 100000
+    cross_track_dedup: true
+    sanitize:
+      mask_anon_hashes: true
+      include_param_key_in_model_input: false
+      skip_large_binary: true
+      drop_shortcut_headers:
+        - host
+        - connection
+        - content-length
+        - accept-encoding
+        - sec-ch-ua
+        - sec-ch-ua-mobile
+        - sec-ch-ua-platform
+    train_filters:
+      exclude_trust: [noisy]
+      exclude_construct_grade: [minimal_probe]
+      require_attack_syntax_on_wide_cookies: true
+    balancing:
+      seed: 20261230
+      max_train_per_lang: 25000
+      min_train_target_per_lang: 2500
+      hard_benign_to_attack_ratio: 1.5
+      easy_benign_to_attack_ratio: 0.75
+      max_val_benign: 60000
+      max_holdout_benign: 80000
+      weights:
+        attack_strict: 1.0
+        attack_multi: 0.8
+        attack_augmented: 0.85
+        benign_hard: 1.5
+        benign_easy: 0.8
+    train_augmentation:
+      enabled: true
+      only_underrepresented_below: 2500
+      max_variants_per_value: 3
+      transforms:
+        - url_encode_selective
+        - double_url_encode
+        - case_jitter_keywords
+        - comment_or_whitespace_evasion
+
+  full_eval_v1:
+    description: >
+      Unfiltered, unaugmented value-level view across all splits for exact
+      offline evaluation and feature/rule error analysis.
+    format: parquet
+    max_value_bytes: 32768
+    min_value_bytes: 2
+    max_shard_rows: 100000
+    cross_track_dedup: false
+    sanitize:
+      mask_anon_hashes: false
+      skip_large_binary: true
+      drop_shortcut_headers: []
+    train_filters:
+      exclude_trust: []
+      exclude_construct_grade: []
+      require_attack_syntax_on_wide_cookies: false
+    balancing:
+      seed: 20261230
+      max_train_per_lang: 0
+      min_train_target_per_lang: 0
+      hard_benign_to_attack_ratio: 0.0
+      easy_benign_to_attack_ratio: 0.0
+      max_val_benign: 0
+      max_holdout_benign: 0
+      weights:
+        attack_strict: 1.0
+        attack_multi: 1.0
+        attack_augmented: 1.0
+        benign_hard: 1.0
+        benign_easy: 1.0
+    train_augmentation:
+      enabled: false
+      only_underrepresented_below: 0
+      max_variants_per_value: 0
+      transforms: []

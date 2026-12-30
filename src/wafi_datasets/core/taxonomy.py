@@ -1,0 +1,361 @@
+"""13-language taxonomy resolver, construct-grade & hard-benign detectors, and skeletons."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import urllib.parse
+from typing import Any, Dict, List, Optional, Tuple
+
+
+FLAGS = re.I | re.ASCII
+
+UUID_RE = re.compile(
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", FLAGS
+)
+ANON_HASH_RE = re.compile(r"\b[a-z]_[0-9a-f]{8,}\b", FLAGS)
+HEX_SEG_RE = re.compile(r"\b[0-9a-f]{12,}\b", FLAGS)
+NUM_SEG_RE = re.compile(r"\b\d+\b", re.ASCII)
+QUOTED_LIT_RE = re.compile(r"'[^'\n]{0,40}'|\"[^\"\n]{0,40}\"", re.ASCII)
+
+LOOKUP_SIGNAL_RE = re.compile(
+    r"\$\{\s*(?:jndi|env|sys|lower|upper|java|ctx|base64)\s*:|\bT\s*\(\s*java\.lang\.|\#_memberAccess\b",
+    FLAGS,
+)
+
+# Engine-independent strong syntactic construct signals across all 13 semantic languages.
+STRONG_CONSTRUCT_RES: Tuple[re.Pattern[str], ...] = (
+    # 1. SQLi
+    re.compile(
+        r"\b(?:union\s+(?:all\s+)?select|insert\s+into|delete\s+from|drop\s+(?:table|database)"
+        r"|waitfor\s+delay|pg_sleep|dbms_pipe|benchmark\s*\(|sleep\s*\(|extractvalue\s*\("
+        r"|updatexml\s*\(|order\s+by\s+\d+|group\s+by\s+\d+|having\s+\d+|declare\s+@|xp_dirtree"
+        r"|exec\s*\(|execute\s+immediate|cast\s*\(|convert\s*\(|information_schema|sys\.sql_logins"
+        r"|sqlite_master|load_file\s*\(|into\s+(?:out|dump)file|chr\s*\(\d+|char\s*\(\d+|ascii\s*\(|substring\s*\()\b",
+        FLAGS,
+    ),
+    re.compile(r"\bselect\b[^\n]{1,60}\bfrom\b", FLAGS),
+    re.compile(
+        r"(?:['\"`]\s*(?:or|and)\s+['\"`\d\(]|(?:\b(?:or|and)\s+\d{1,8}\s*(?:=|!=|<>|<|>)\s*\d{1,8})"
+        r"|(?:\b(?:or|and)\s+true\b)|(?:['\"]\s*\|\|\s*['\"])|(?:['\"]\s*\+\s*['\"]))",
+        FLAGS,
+    ),
+    re.compile(
+        r"(?:['\"`\d]--(?:\s|$|-)|--\s|/\*[^*\n]{0,64}\*/|;\s*(?:select|drop|declare|waitfor|exec|shutdown|insert|update|delete)\b)",
+        FLAGS,
+    ),
+    # 2. XSS
+    re.compile(
+        r"(?:<\s*(?:script|svg|img|iframe|object|embed|body|details|marquee|video|audio|math|style|input|form|a|link|meta|base|template)\b"
+        r"|&#(?:0*60|x0*3c);|javascript\s*:|vbscript\s*:|data\s*:\s*text/html"
+        r"|\bon(?:error|load|click|mouseover|focus|autofocus|toggle|animationstart|pointerenter|beforetoggle|cut|copy|paste)\s*=)",
+        FLAGS,
+    ),
+    # 3. Path / LFI
+    re.compile(
+        r"(?:\.\./|\.\.\\|%2e%2e|%252e|\.\.%2f|\.\.%5c|\.\.%c0%af|\.\.%25c0%25af|%2e\./|\.%2e/"
+        r"|/etc/passwd|/etc/shadow|/etc/hosts|/proc/self|/proc/version"
+        r"|boot\.ini|win\.ini|c:\\windows|c:/windows|web-inf/web\.xml"
+        r"|/\.env\b|/\.git/config|/\.htpasswd|/wp-config\.php|php://|file://|expect://|phar://|zip://|jar://)",
+        FLAGS,
+    ),
+    # 4. Shell / CMDi
+    re.compile(
+        r"(?:(?:;|\|\||&&|\||`|\$\()\s*(?:cat|id|whoami|uname|ls|dir|pwd|echo|printf|curl|wget|nc|ncat|bash|sh|zsh|cmd|powershell|pwsh|nslookup|dig|ping|sleep|perl|python|python3|php|ruby|awk|sed|touch|chmod|chown|netstat|env|set|type|ver)\b"
+        r"|\b(?:nslookup|whoami|ifconfig|ipconfig|net\s+user|uname\s+-a|/bin/sh|/bin/bash|cmd\.exe|powershell\.exe)\b"
+        r"|\(\)\s*\{\s*[:_];\s*\}"
+        r"|\bping\s+-[nc]\s+\d+|\bsleep\s+\d+|\$\{IFS\}|\$IFS\b)",
+        FLAGS,
+    ),
+    # 5. Template / SSTI & Lookup / EL / SpEL / OGNL
+    re.compile(
+        r"(?:\{\{[^}\n]{1,512}\}\}|\{%[^%\n]{1,256}%\}|\$\{[^}\n]{2,256}\}|\#\{[^}\n]{2,256}\}"
+        r"|\%\{[^}\n]{2,256}\}|<%[^%\n]{1,256}%>|<!--\s*#(?:set|echo|exec|include|config|printenv)\b"
+        r"|#set\s*\(|java\.lang\.Runtime|\bT\s*\(\s*java\.lang\.|\#_memberAccess\b|__class__|__mro__|__subclasses__|__globals__)",
+        FLAGS,
+    ),
+    # 6. XML / XXE
+    re.compile(r"(?:<!DOCTYPE\b|<!ENTITY\b|xi:include|<\?xml-stylesheet\b)", FLAGS),
+    # 7. SSRF / OAST
+    re.compile(
+        r"(?:169\.254\.169\.254|100\.100\.100\.200|100\.65\.190\.0|fd00:ec2::254"
+        r"|metadata\.google\.internal|metadata\.azure|/latest/meta-data|computeMetadata"
+        r"|oastify\.com|burpcollaborator|oast\.|interact\.sh|dnslog\.cn|ceye\.io"
+        r"|https?://(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\]|0x7f|2130706433|10\.\d|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)"
+        r"|(?:gopher|dict|ldap|ldaps|ftp|tftp|sftp|netdoc)://)",
+        FLAGS,
+    ),
+    # 8. NoSQLi
+    re.compile(
+        r"(?:(?:\"|'|\[)\$(?:ne|gt|gte|lt|lte|regex|options|where|in|nin|or|and|not|nor|exists|expr|function|elemMatch|jsonSchema|accumulator)\b"
+        r"|\bdb\.\w+\.\w+\s*\(|;\s*return\s+true\b)",
+        FLAGS,
+    ),
+    # 9. Deserialization / Prototype Pollution
+    re.compile(
+        r"(?:O:\d+:\"[^\"]+\":\d+:\{|rO0AB|aced0005|__proto__|constructor\.prototype|\"@type\"|!!(?:java|javax|python|ruby)|ysoserial|java\.lang\.ProcessBuilder)",
+        FLAGS,
+    ),
+    # 10. LDAP injection
+    re.compile(r"(?:\)\s*\(\s*[|&!]\s*\(|\*\)\s*\(\w+=|\)\s*\(\|\(\w+=\*)", FLAGS),
+    # 11. XPath injection
+    re.compile(
+        r"(?:\b(?:string-length|substring|count|normalize-space|local-name)\s*\(|/\*\[|//\*\[|'\s*or\s*'1'='1'\s*or\s*'a'='a)",
+        FLAGS,
+    ),
+    # 12. Code injection (PHP/Python/Node/Ruby/Java eval)
+    re.compile(
+        r"(?:<\?(?:php|=)|\b(?:eval|assert|system|exec|passthru|shell_exec|popen|proc_open|base64_decode|phpinfo|__import__|os\.system|subprocess\.|child_process|Runtime\.getRuntime)\s*\()",
+        FLAGS,
+    ),
+)
+
+HARD_BENIGN_RES: Tuple[re.Pattern[str], ...] = (
+    re.compile(r"(?:<\s*[a-z/!]|-->)", FLAGS),
+    re.compile(r"(?:\.\./|\.\.\\|%2e%2e)", FLAGS),
+    re.compile(r"(?:\{\{|\$\{|\#\{|\%\{|<%)", FLAGS),
+    re.compile(r"(?:['\"`]\s*(?:or|and|select|union|from|where)\b|\b(?:select|union|order\s+by|group\s+by)\b)", FLAGS),
+    re.compile(r"(?:https?://|javascript:|file://)", FLAGS),
+    re.compile(r"(?:\$(?:ne|gt|lt|in|or|where|regex)\b|\$\(|\|\||&&|`)", FLAGS),
+    re.compile(r"(?:'[^'\n]{1,32}')", FLAGS),
+)
+
+_HARD_FAST_RE = re.compile(
+    r"(?:['<`]|%27|%3c|%2e%2e|%7b|%24|\.\.[/\\]|\{\{|\$\{|\#\{|\%\{|<%|https?://|javascript:|file://|\$\(|\|\||&&|\$(?:ne|gt|lt|in|or|where|regex)\b|\b(?:select|union|order\s+by|group\s+by)\b)",
+    FLAGS,
+)
+
+# Used to infer attack_class on generic binary-labeled datasets (e.g. hf_aiwaf).
+CLASS_INFER_RULES: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+    ("xxe", re.compile(r"(?:<!DOCTYPE\b|<!ENTITY\b|xi:include)", FLAGS)),
+    ("nosqli", re.compile(r"(?:\$(?:ne|gt|gte|lt|lte|regex|where|exists|in|nin|elemMatch)\b|db\.\w+\.\w+\s*\()", FLAGS)),
+    ("jndi", LOOKUP_SIGNAL_RE),
+    ("deserialization", re.compile(r"(?:O:\d+:\"[^\"]+\":\d+:\{|rO0AB|aced0005|__proto__|\"@type\"|!!(?:java|python))", FLAGS)),
+    ("ldap", re.compile(r"(?:\)\s*\(\s*[|&!]\s*\(|\*\)\s*\(\w+=)", FLAGS)),
+    ("xpath", re.compile(r"(?:\b(?:string-length|local-name)\s*\(|//\*\[)", FLAGS)),
+    ("ssti", re.compile(r"(?:\{\{[^}\n]{1,200}\}\}|\{%[^%\n]{1,128}%\}|__class__|__subclasses__)", FLAGS)),
+    ("xss", re.compile(r"(?:<\s*(?:script|svg|img|iframe|body|details)\b|javascript\s*:|\bon(?:error|load|click|focus|mouseover)\s*=)", FLAGS)),
+    ("sqli", re.compile(r"(?:\bunion\s+(?:all\s+)?select\b|\bwaitfor\s+delay\b|\b(?:pg_sleep|sleep|benchmark|extractvalue|updatexml)\s*\(|['\"`]\s*(?:or|and)\s+['\"`\d\(]|\bselect\b[^\n]{1,40}\bfrom\b|@@version|information_schema)", FLAGS)),
+    ("lfi", re.compile(r"(?:\.\./|\.\.\\|%2e%2e|/etc/passwd|/etc/shadow|win\.ini|boot\.ini|php://|file://|/proc/self)", FLAGS)),
+    ("ssrf", re.compile(r"(?:169\.254\.169\.254|metadata\.google\.internal|oast\.|interact\.sh|gopher://|dict://|https?://(?:127\.0\.0\.1|localhost|0\.0\.0\.0|10\.\d))", FLAGS)),
+    ("cmdi", re.compile(r"(?:(?:;|\|\||&&|\||`|\$\()\s*(?:cat|id|whoami|uname|ls|echo|curl|wget|sh|bash|cmd|powershell|ping|sleep|nc)\b|\(\)\s*\{\s*[:_];\s*\})", FLAGS)),
+    ("code_injection", re.compile(r"(?:<\?(?:php|=)|\b(?:eval|system|exec|passthru|shell_exec|phpinfo|__import__|os\.system)\s*\()", FLAGS)),
+)
+
+INSPECT_HEADERS = frozenset(
+    (
+        "cookie",
+        "referer",
+        "user-agent",
+        "x-forwarded-for",
+        "x-forwarded-host",
+        "x-original-url",
+        "x-rewrite-url",
+        "x-api-version",
+        "origin",
+        "authorization",
+    )
+)
+
+
+class TaxonomyResolver:
+    """Resolves upstream labels into canonical classes and 13-language bitmasks."""
+
+    def __init__(self, taxonomy_cfg: Dict[str, Any]) -> None:
+        self.languages: List[str] = list(taxonomy_cfg["semantic_languages"])
+        self.lang_to_bit: Dict[str, int] = {lang: i for i, lang in enumerate(self.languages)}
+        self.aliases: Dict[str, str] = {
+            k.lower(): v for k, v in taxonomy_cfg.get("class_aliases", {}).items()
+        }
+        self.class_to_semantic: Dict[str, Dict[str, Any]] = taxonomy_cfg.get("class_to_semantic", {})
+        self.source_overrides: Dict[str, Dict[str, Dict[str, Any]]] = taxonomy_cfg.get(
+            "source_overrides", {}
+        )
+
+    def normalize_class(self, raw_class: str) -> str:
+        key = raw_class.strip().lower().replace(" ", "_")
+        return self.aliases.get(key, key or "other")
+
+    def langs_to_mask(self, langs: List[str]) -> int:
+        mask = 0
+        for lang in langs:
+            bit = self.lang_to_bit.get(lang)
+            if bit is not None:
+                mask |= 1 << bit
+        return mask
+
+    def infer_class_from_text(self, text: str) -> str:
+        dec = urllib.parse.unquote_plus(text) if "%" in text else text
+        for cls_name, rx in CLASS_INFER_RULES:
+            if rx.search(text) or (dec is not text and rx.search(dec)):
+                return cls_name
+        return "injection"
+
+    def resolve_semantic(
+        self, rec: Dict[str, Any], raw_blob: str = "", dec_blob: str = ""
+    ) -> Tuple[str, List[str], str]:
+        """Return `(eval_scope, expected_langs, eval_label_trust)`."""
+        if rec.get("label") == "benign" or rec.get("bucket") == "benign":
+            return "benign", [], "strict"
+        if rec.get("bucket") == "api_security":
+            return "api_security", [], "strict"
+
+        src = str(rec.get("source") or "")
+        ac = self.normalize_class(str(rec.get("attack_class") or "other"))
+        oc = str(rec.get("orig_class") or "")
+        has_lookup = bool(
+            (raw_blob and LOOKUP_SIGNAL_RE.search(raw_blob))
+            or (dec_blob and LOOKUP_SIGNAL_RE.search(dec_blob))
+        )
+
+        # waftester suite-file refinements (preserves exact legacy semantics + upgrades ldap/xpath/deser to in_scope)
+        if src == "waftester":
+            wt_file_map = {
+                "community/injection/sqli.json": ("in_scope", ["sql"], "strict"),
+                "community/injection/xxe.json": ("in_scope", ["xml"], "strict"),
+                "community/injection/oscmd.json": ("in_scope", ["shell"], "strict"),
+                "community/injection/nosqli.json": ("in_scope", ["nosql"], "strict"),
+                "community/injection/ssti.json": ("in_scope", ["template"], "strict"),
+                "community/injection/ldap.json": ("in_scope", ["ldap"], "strict"),
+                "community/injection/xpath.json": ("in_scope", ["xpath"], "strict"),
+                "community/injection/rce-polyglots.json": ("in_scope", list(self.languages), "multi"),
+                "community/injection/crlf.json": ("out_of_scope", [], "strict"),
+                "community/injection/upload-attacks.json": ("in_scope", ["code", "path"], "multi"),
+                "community/waf-bypass/sqlmap-tamper.json": ("in_scope", ["sql"], "strict"),
+                "community/waf-bypass/protocol-attacks.json": ("out_of_scope", [], "strict"),
+                "community/waf-bypass/hpp-bypass.json": ("out_of_scope", [], "strict"),
+                "community/fuzz/obfuscation.json": ("in_scope", list(self.languages), "multi"),
+                "community/fuzz/waf-bypass.json": ("in_scope", list(self.languages), "multi"),
+            }
+            if oc in wt_file_map:
+                return wt_file_map[oc]
+            if ac == "waf_validation" and has_lookup:
+                return "in_scope", ["lookup"], "strict"
+
+        if src == "modsec30d" and ac == "cmdi" and has_lookup:
+            return "in_scope", ["lookup"], "strict"
+
+        src_ov = self.source_overrides.get(src, {}).get(ac)
+        if src_ov is not None:
+            return src_ov["scope"], list(src_ov["langs"]), src_ov["trust"]
+
+        entry = self.class_to_semantic.get(ac)
+        if entry is not None:
+            langs = list(entry["langs"])
+            if has_lookup and ac in ("rce", "code_injection") and "lookup" not in langs:
+                langs.insert(0, "lookup")
+            return entry["scope"], langs, entry["trust"]
+
+        return "out_of_scope", [], "strict"
+
+
+def uri_path_skeleton(uri: str) -> str:
+    path = uri.split("?", 1)[0]
+    path = UUID_RE.sub("<U>", path)
+    path = ANON_HASH_RE.sub("<A>", path)
+    path = HEX_SEG_RE.sub("<H>", path)
+    path = NUM_SEG_RE.sub("<N>", path)
+    return path[:160]
+
+
+def payload_skeleton(rec: Dict[str, Any]) -> str:
+    """Normalize literals/numbers in URI+body to cluster near-duplicate templates."""
+    uri = str(rec.get("uri") or "")
+    body = str(rec.get("body") or "")[:512]
+    s = uri + "|" + body
+    s = UUID_RE.sub("<U>", s)
+    s = ANON_HASH_RE.sub("<A>", s)
+    s = HEX_SEG_RE.sub("<H>", s)
+    s = QUOTED_LIT_RE.sub("'<S>'", s)
+    s = NUM_SEG_RE.sub("<N>", s)
+    return hashlib.sha256(s.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def value_skeleton(val: str) -> str:
+    s = UUID_RE.sub("<U>", val[:512])
+    s = ANON_HASH_RE.sub("<A>", s)
+    s = HEX_SEG_RE.sub("<H>", s)
+    s = QUOTED_LIT_RE.sub("'<S>'", s)
+    s = NUM_SEG_RE.sub("<N>", s)
+    return hashlib.sha256(s.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def build_inspect_blobs(rec: Dict[str, Any]) -> Tuple[str, str, str, str]:
+    short_parts = [str(rec.get("uri") or "")]
+    cookie_parts: List[str] = []
+    for k, v in rec.get("headers") or ():
+        kl = k.lower()
+        if kl == "cookie":
+            cookie_parts.append(v)
+        elif kl in INSPECT_HEADERS:
+            short_parts.append(v[:8192])
+    body = rec.get("body") or ""
+    if body:
+        short_parts.append(body[:65536])
+    short_raw = "\n".join(short_parts)
+    short_dec = (
+        urllib.parse.unquote_plus(short_raw)
+        if ("%" in short_raw or "+" in str(rec.get("uri") or ""))
+        else short_raw
+    )
+    cookie_raw = "\n".join(cookie_parts)
+    cookie_dec = urllib.parse.unquote_plus(cookie_raw) if "%" in cookie_raw else cookie_raw
+    return short_raw, short_dec, cookie_raw, cookie_dec
+
+
+def _matches_any_strong(raw: str, dec: str) -> bool:
+    for rx in STRONG_CONSTRUCT_RES:
+        if rx.search(raw):
+            return True
+        if dec is not raw and rx.search(dec):
+            return True
+    return False
+
+
+def is_strong_construct(
+    source: str, short_raw: str, short_dec: str, cookie_raw: str, cookie_dec: str
+) -> bool:
+    if source in ("waftester", "payloads_curated", "openappsec_malicious"):
+        return True
+    if _matches_any_strong(short_raw, short_dec):
+        return True
+    if cookie_raw and _matches_any_strong(cookie_raw, cookie_dec):
+        return True
+    return False
+
+
+def is_hard_benign(rec: Dict[str, Any]) -> bool:
+    """True when a benign request carries syntactic triggers exercising semantic lexers."""
+    uri = str(rec.get("uri") or "")
+    body = str(rec.get("body") or "")[:32768]
+    parts = [uri]
+    if body:
+        parts.append(body)
+    for k, v in rec.get("headers") or ():
+        kl = k.lower()
+        if kl == "cookie":
+            parts.append(v)
+        elif kl in ("x-forwarded-for", "x-original-url", "x-rewrite-url"):
+            parts.append(v[:4096])
+    blob = "\n".join(parts)
+    if not _HARD_FAST_RE.search(blob):
+        return False
+    dec = urllib.parse.unquote_plus(blob) if "%" in blob else blob
+    for rx in HARD_BENIGN_RES:
+        if rx.search(blob) or (dec is not blob and rx.search(dec)):
+            return True
+    return False
+
+
+def has_attack_syntax_char(text: str) -> bool:
+    """Fast engine-independent syntax check for value-level filtering."""
+    for ch in "'\"<>;|`${}\\(":
+        if ch in text:
+            return True
+    if ".." in text or ":/" in text:
+        return True
+    low = text.lower()
+    for enc in ("%27", "%22", "%3c", "%2e", "%2f", "%24", "%7b"):
+        if enc in low:
+            return True
+    return False

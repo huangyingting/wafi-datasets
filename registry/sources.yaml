@@ -1,0 +1,398 @@
+# Declarative registry of ALL WaFi datasets.
+#
+# To onboard a new dataset:
+#   1. For standard formats (Parquet, JSONL, CSV, Wordlist, OpenAppSec ZIP, Nuclei YAML),
+#      add an entry below — ZERO Python code needed.
+#   2. For a custom raw format, run: `wafi-ds new-source <name>` to scaffold a 1-file adapter.
+#
+# Two strictly air-gapped tracks:
+#   - track: external_benchmark  (Track A) -> NEVER enters train/val; used for verbatim +
+#                                            protocol-split competitor comparisons AND feeds
+#                                            the Cross-Track Dedup Gate to prevent leakage.
+#   - track: lakehouse           (Track B) -> Ingested to Silver Canonical HTTP v3 ->
+#                                            deterministic leakage-free splits -> Gold ML Parquet.
+
+defaults:
+  raw_root: raw_data            # Override via WAFI_RAW_ROOT env var or --raw-root
+  data_root: artifacts          # Override via WAFI_DATA_ROOT / WAFI_DATASETS_DIR or --data-root
+  split_salt: wafi-semantic-eval-v1
+  val_ratio_of_dev: 0.125       # 12.5% of 80% dev = 10% total val, 70% total train, 20% holdout
+  holdout_ratio: 0.20
+
+sources:
+  # =========================================================================
+  # TRACK A: AIR-GAPPED EXTERNAL BENCHMARKS (NEVER TRAINED ON)
+  # =========================================================================
+
+  blazehttp:
+    enabled: true
+    track: external_benchmark
+    adapter: external_verbatim
+    path: blazehttp
+    license: GPL-3.0
+    description: Chaitin BlazeHTTP WAF benchmark (326 MB .white/.black HTTP testcases; OOD external eval only).
+    fetch:
+      kind: git_repo
+      repo_url: https://github.com/chaitin/blazehttp.git
+      dest: blazehttp
+      ref: afc88a94
+    benchmark:
+      runner: blazehttp
+      testcases_glob: "testcases/**/*.{white,black}"
+    fingerprint_format: blazehttp_dir
+
+  attackset_httpparams:
+    enabled: true
+    track: external_benchmark
+    adapter: external_verbatim
+    path: attackset/httpparams-full.csv
+    license: MIT
+    description: HttpParamsDataset (31,067 labelled parameter values; OOD external eval only).
+    fetch:
+      kind: http_file
+      url: https://raw.githubusercontent.com/Morzeux/HttpParamsDataset/926670a710283f87c05b554680facf3f9530548c/payload_full.csv
+      sha256: a4e62ba13435ad3dd583c5790db2175629020fc41c56e1b26baa02a9ae45f03d
+    benchmark:
+      runner: attackset
+      set_name: httpparams
+    fingerprint_format: httpparams_csv
+
+  attackset_csic2010:
+    enabled: true
+    track: external_benchmark
+    adapter: external_verbatim
+    path: attackset
+    license: Academic-Public
+    description: CSIC 2010 HTTP benchmark (historical OOD external eval only; never trained on).
+    fetch:
+      kind: http_multi
+      dest_dir: attackset
+      files:
+        csic-normal-test.txt:
+          url: https://raw.githubusercontent.com/msudol/Web-Application-Attack-Datasets/424c6e1c1951570473d9d6c0227eaaac6fdd6d02/OriginalDataSets/csic_2010/normalTrafficTest.txt
+          sha256: f05dfc312d5d14fd1ed8371de27a9e4deab3dc09265f5d7f9df2643df8385089
+        csic-anomalous-test.txt:
+          url: https://raw.githubusercontent.com/msudol/Web-Application-Attack-Datasets/424c6e1c1951570473d9d6c0227eaaac6fdd6d02/OriginalDataSets/csic_2010/anomalousTrafficTest.txt
+          sha256: 12fa4f0d496ceb859bb2652abf7f0f0ed8c59e1d9ce501b8a9a0ef38a625c046
+    benchmark:
+      runner: attackset
+      set_name: csic
+    fingerprint_format: csic_txt
+
+  wafi_cve_pocs:
+    enabled: true
+    track: external_benchmark
+    adapter: external_verbatim
+    path: artifacts/05_benchmarks/wafi_cve_pocs.jsonl.zst
+    license: Internal-WaFi
+    description: First-party curated & tool-generated CVE PoC suite (generated via `wafi-ds generate wafi_cve_pocs`).
+    benchmark:
+      runner: wafi_cve_pocs
+    fingerprint_format: canonical_jsonl
+
+  # =========================================================================
+  # TRACK B: LAKEHOUSE SOURCES (SILVER -> SPLITS -> GOLD)
+  # =========================================================================
+
+  openappsec_legit:
+    enabled: true
+    track: lakehouse
+    adapter: openappsec
+    path: openappsec/legitimate.zip
+    license: Apache-2.0
+    description: 1.04M real-world legitimate Chrome HTTP requests across 692 sites (2024).
+    fetch:
+      kind: http_file
+      url: https://downloads.openappsec.io/waf-comparison-project/legitimate.zip
+      sha256: 58faee18c54229759287a574f6f8cb1e3b951fa135e403ea9a679d2b18efd778
+    options:
+      role: benign
+      strip_mismatched_ce: true
+      workers: 8
+    split:
+      strategy: stratified_band_site
+      group_prefix: "site:"
+
+  wamm:
+    enabled: true
+    track: lakehouse
+    adapter: wamm
+    path: wamm/DS_Augmented_v2.db
+    license: Academic-Public
+    description: CyShield WAMM 2026 augmented HTTP dataset (704k benign + attack requests).
+    fetch:
+      kind: http_xz
+      url: https://github.com/CyShield-Security-R-D/WAMM-Dataset-Repository/raw/main/DS_Augmented_v2.db.xz
+      sha256: c692dcdebaf9984dff49ad01f1c21964c8a83ebe1c426bd12e26f9bff9ce335d
+    split:
+      strategy: hash_endpoint
+
+  modsec30d:
+    enabled: true
+    track: lakehouse
+    adapter: modsec_audit
+    path: modsec30d/owasp.zip
+    license: CC-BY-4.0
+    description: 30-day production ModSecurity CRS audit logs (Zenodo 17178461, Jul-Aug 2025).
+    fetch:
+      kind: http_file
+      url: https://zenodo.org/records/17178461/files/owasp.zip?download=1
+      sha256: 3c4c976f58cd2da61a543a237ede770529ceee59cdb09295a5998d420a8b30b8
+    split:
+      strategy: chronological
+      holdout_start: "2025-08-17"
+      val_start: "2025-08-14"
+
+  waftester:
+    enabled: true
+    track: lakehouse
+    adapter: waftester
+    path: waftester/repo/payloads
+    license: MIT
+    description: Curated modern WAF attack & evasion JSON suites (2026).
+    fetch:
+      kind: git_repo
+      repo_url: https://github.com/waftester/waftester.git
+      dest: waftester/repo
+      branch: main
+    split:
+      strategy: stratified_payload_skeleton
+
+  nuclei_cves:
+    enabled: true
+    track: lakehouse
+    adapter: nuclei_cve
+    path: nuclei-cves/repo/http/cves
+    license: MIT
+    description: Upstream projectdiscovery/nuclei-templates 2000-2026 ALL HTTP CVEs + CISA KEV (both injection & API security).
+    fetch:
+      kind: nuclei_git_and_kev
+      repo_url: https://github.com/projectdiscovery/nuclei-templates.git
+      repo_path: nuclei-cves/repo
+      kev_url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+      kev_path: nuclei-cves/cisa_kev.json
+      since_year: 2000
+      until_year: 2026
+    options:
+      kev_path: nuclei-cves/cisa_kev.json
+      since_year: 2000
+      until_year: 2026
+      oast_domain: a1b2c3d4.oast.pro
+      include_api_security: true
+    split:
+      strategy: temporal_and_stratified_cve
+      temporal_start_year: 2025
+
+  # --- Additional Lakehouse sources ---
+
+  openappsec_malicious:
+    enabled: true
+    track: lakehouse
+    adapter: openappsec
+    path: openappsec/malicious.zip
+    license: GPL-3.0-bundle (MIT upstream payloads)
+    description: 73k malicious WAF payloads (cmdexe, log4shell, shellshock, sqli, traversal, xss, xxe).
+    fetch:
+      kind: http_file
+      url: https://downloads.openappsec.io/waf-comparison-project/malicious.zip
+      sha256: 131314e5c13b07ec686e6b16b8010008063d977b5ff8eb552819c138c00b7b2b
+    options:
+      role: attack
+      strip_mismatched_ce: false
+      workers: 4
+    split:
+      strategy: stratified_payload_skeleton
+
+  crs_regression:
+    enabled: true
+    track: lakehouse
+    adapter: crs_regression
+    path: crs-tests/tests/regression/tests
+    license: Apache-2.0
+    description: OWASP CRS v4.32.0 regression YAML test suite (rule-tagged attacks + real-world FP benign cases).
+    fetch:
+      kind: github_tarball
+      repo: coreruleset/coreruleset
+      commit: 8721d76b6a308862871bf9ce7f00f4886a49da10
+      sha256: b72649a3ff48e64e00458e92a1dab0b2cc583e6ef0efc0642b93e5f8674f266e
+      dest: crs-tests
+      extract_paths:
+        - LICENSE
+        - tests/regression/tests
+    split:
+      strategy: stratified_group
+
+  hf_aiwaf:
+    enabled: true
+    track: lakehouse
+    adapter: hf_parquet
+    path: hf-aiwaf/train.parquet
+    license: Apache-2.0
+    description: HuggingFace muneeburrahman/ai-waf-dataset (XXE, NoSQLi + synthetic hard-benign requests).
+    fetch:
+      kind: http_file
+      url: https://huggingface.co/datasets/muneeburrahman/ai-waf-dataset/resolve/main/data/train-00000-of-00001.parquet
+      sha256: 78a2aca0816824b42cfc1083d863427d10577087ac0283186c366cadbf1e6fcf
+    options:
+      text_column: text
+      label_column: label
+      benign_values: ["benign", "normal", "0"]
+      infer_class_when_generic: true
+    split:
+      strategy: stratified_payload_skeleton
+
+  payloads_curated:
+    enabled: true
+    track: lakehouse
+    adapter: payload_wordlist
+    path: attackset
+    license: MIT
+    description: PayloadsAllTheThings & SecLists curated wordlists (fills long-tail ldap, nosql, xxe, ssti, shell, sqli, xss, lfi).
+    fetch:
+      kind: http_multi
+      dest_dir: attackset
+      files:
+        patt-sqli-union.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/SQL%20Injection/Intruder/Generic_UnionSelect.txt
+          sha256: 97c0c29b5a7dd86522968f697aa945c99279a46bcfdc23abc91380b5843ddf10
+        patt-sqli-error.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/SQL%20Injection/Intruder/Generic_ErrorBased.txt
+          sha256: 0db851ce365ffa9042b0609f692abc5e06e39c1af175503f12a9ae58e2459b32
+        patt-sqli-time.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/SQL%20Injection/Intruder/Generic_TimeBased.txt
+          sha256: 5151d74486f125e2cea74c5a4883036680892f36df2bd9aaa40fa42ecacda810
+        patt-sqli-auth.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/SQL%20Injection/Intruder/Auth_Bypass.txt
+          sha256: 37c699933b6985816b53235d21efbcd89a6c3fa7538abab913bc6796ca481d9e
+        patt-sqli-polyglots.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/SQL%20Injection/Intruder/SQLi_Polyglots.txt
+          sha256: 06891d333220a7094ff6623a3d03224738c672fc3977b6d4a9f8de91c77c4bdf
+        sl-sqli-generic.txt:
+          url: https://raw.githubusercontent.com/danielmiessler/SecLists/9d4bac77227046b9dfb13f9caa4e5f0f96377e09/Fuzzing/Databases/SQLi/Generic-SQLi.txt
+          sha256: 09e5930609e4ce0663505168432796881f493ec0e63643300166d36ed57d40ec
+        sl-sqli-quick.txt:
+          url: https://raw.githubusercontent.com/danielmiessler/SecLists/9d4bac77227046b9dfb13f9caa4e5f0f96377e09/Fuzzing/Databases/SQLi/quick-SQLi.txt
+          sha256: 99301faba9413833c02cf9d74a5a32a06482aea5b373f8e843edbca3ca2b0b7e
+        patt-xss-jhaddix.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/XSS%20Injection/Intruders/JHADDIX_XSS.txt
+          sha256: 8465814a841462c2996e43c04df12419b428a9fa1205dc809feac6d5748bbad6
+        patt-xss-rsnake.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/XSS%20Injection/Intruders/RSNAKE_XSS.txt
+          sha256: af3a62d97a170c4847343a653dd3bf0b5bd98671154327fde521fddff7818606
+        patt-xss-portswigger.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/XSS%20Injection/Intruders/port_swigger_xss_cheatsheet_event_handlers.txt
+          sha256: bf7ea694b7be2d88e96bcddf04ce7735023e075c2387c43429cb1c3e028148c4
+        patt-xss-polyglots.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/XSS%20Injection/Intruders/XSS_Polyglots.txt
+          sha256: 9f6c3b5e327827b24bd30f7786fd4e0834a13ea5d3ebceee401e0d63f4e754eb
+        sl-xss-polyglots.txt:
+          url: https://raw.githubusercontent.com/danielmiessler/SecLists/9d4bac77227046b9dfb13f9caa4e5f0f96377e09/Fuzzing/XSS/Polyglots/XSS-Polyglots.txt
+          sha256: 6c834cacfcbf17699d91d383a3af500116237d17df83b4c3498caaec5832eafb
+        patt-lfi-jhaddix.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/File%20Inclusion/Intruders/JHADDIX_LFI.txt
+          sha256: 72f8385f3660da85e65d9bae538f435830a9710b5edd1947b0388d3524085a6f
+        patt-traversal.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/Directory%20Traversal/Intruder/directory_traversal.txt
+          sha256: 9e97863bdb5ded069a1df215888aaa4feb2d000e067d2eefaafd1b37586fb204
+        sl-lfi-jhaddix.txt:
+          url: https://raw.githubusercontent.com/danielmiessler/SecLists/9d4bac77227046b9dfb13f9caa4e5f0f96377e09/Fuzzing/LFI/LFI-Jhaddix.txt
+          sha256: 2fe4a8e45cb25ced4cd21344744c7821acdf050ce07bf3299d7ef3529cacf1a3
+        patt-rce.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/Command%20Injection/Intruder/command_exec.txt
+          sha256: e67a624f363af20b3c35b0016445454a7a36cfe85f9e4ce996b91755e602cf33
+        patt-rce-unix.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/Command%20Injection/Intruder/command-execution-unix.txt
+          sha256: 93d437305481bcf88f2adb742cba0de8c447a0e62377b9acb481e82c887aa5d4
+        sl-unix-attacks.txt:
+          url: https://raw.githubusercontent.com/danielmiessler/SecLists/9d4bac77227046b9dfb13f9caa4e5f0f96377e09/Fuzzing/UnixAttacks.fuzzdb.txt
+          sha256: ad8f82b076aecb15094cdac8ec94aeaba5f52d742425154fdbf8a3d4361e259e
+        patt-ssti.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/Server%20Side%20Template%20Injection/Intruder/ssti.fuzz
+          sha256: c79d8cf64202da8333e50d7ae14ade1100e13f25676323846372b189fbb7d138
+        patt-xxe.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/XXE%20Injection/Intruders/XXE_Fuzzing.txt
+          sha256: 6fa2260a5405f62eb2b20038b041f4d292283ca423cbbe7fdb2c18644ba17769
+        patt-xxe-attacks.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/XXE%20Injection/Intruders/xml-attacks.txt
+          sha256: 9c05eddabe7ec82bb7f3f73ac7079c900e86b80031b6963c1cd3017f58ca9a17
+        patt-nosql.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/NoSQL%20Injection/Intruder/NoSQL.txt
+          sha256: ba5994a56478bf3bbb8622c60f8a8ee0d79173e575346d1e1010c1e8f00f5431
+        patt-ldap.txt:
+          url: https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a/LDAP%20Injection/Intruder/LDAP_FUZZ.txt
+          sha256: 57e33640bebbe7ea1a3468fc9e04439aeb8402fc3549ea83fc92a382fa8382cc
+    options:
+      file_class_map:
+        "patt-ldap.txt": ldap
+        "patt-nosql.txt": nosqli
+        "patt-xxe.txt": xxe
+        "patt-xxe-attacks.txt": xxe
+        "patt-ssti.txt": ssti
+        "patt-lfi-jhaddix.txt": lfi
+        "patt-traversal.txt": lfi
+        "sl-lfi-jhaddix.txt": lfi
+        "patt-rce.txt": cmdi
+        "patt-rce-unix.txt": cmdi
+        "sl-unix-attacks.txt": cmdi
+        "patt-sqli-auth.txt": sqli
+        "patt-sqli-error.txt": sqli
+        "patt-sqli-polyglots.txt": sqli
+        "patt-sqli-time.txt": sqli
+        "patt-sqli-union.txt": sqli
+        "sl-sqli-generic.txt": sqli
+        "sl-sqli-quick.txt": sqli
+        "patt-xss-jhaddix.txt": xss
+        "patt-xss-polyglots.txt": xss
+        "patt-xss-portswigger.txt": xss
+        "patt-xss-rsnake.txt": xss
+        "sl-xss-polyglots.txt": xss
+      seed: 20261230
+    split:
+      strategy: stratified_payload_skeleton
+
+  # =========================================================================
+  # READY-TO-ENABLE FUTURE SOURCES (flip enabled: true after downloading)
+  # =========================================================================
+
+  mendeley_llm:
+    enabled: false
+    track: lakehouse
+    adapter: generic_jsonl
+    path: mendeley-llm/baseline_dataset.csv
+    license: CC-BY-4.0
+    description: Mendeley zhzd5j9ffy multi-class web attacks + iterative LLM-generated adversarial payloads.
+    options:
+      format: csv
+      raw_http_column: request
+      label_column: label
+      class_column: attack_type
+      benign_values: ["Normal", "normal", "benign", "0"]
+    split:
+      strategy: stratified_payload_skeleton
+
+  secureai_http:
+    enabled: false
+    track: lakehouse
+    adapter: hf_parquet
+    path: secureai-http/train.parquet
+    license: Apache-2.0
+    description: HuggingFace SecureAI-SE/http-attack-requests (randomized-Host multi-class HTTP dataset).
+    options:
+      text_column: request
+      label_column: label
+      class_column: label
+      benign_values: ["normal", "benign", "0"]
+      infer_class_when_generic: true
+    split:
+      strategy: stratified_payload_skeleton
+
+  gotestwaf:
+    enabled: false
+    track: external_benchmark
+    adapter: external_verbatim
+    path: gotestwaf
+    license: MIT
+    description: Wallarm GoTestWAF API/GraphQL/WAF evasion benchmark (Track A OOD external eval only).
+    benchmark:
+      runner: gotestwaf
+    fingerprint_format: none

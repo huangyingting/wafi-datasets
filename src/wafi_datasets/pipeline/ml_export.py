@@ -1,0 +1,762 @@
+"""Layer 2b (Gold ML): value-level shortcut-free Parquet exporter (`wafi-ds export-ml`).
+
+Aligns surface extraction with production `wafi_inspect::model::RequestData`, enforces
+the Track A Cross-Track Dedup Gate, masks anonymization hashes, balances all 13
+semantic languages (with train-only evasion augmentation for underrepresented classes),
+writes sharded Zstd Parquet files, and runs an automatic Shortcut Leak Audit.
+"""
+
+from __future__ import annotations
+
+import collections
+import hashlib
+import json
+import math
+import random
+import re
+import time
+import urllib.parse
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from wafi_datasets.core.http_wire import ANON_HASH_TOKEN_RE, get_header, strip_anon_tokens
+from wafi_datasets.core.io_zstd import iter_jsonl_zst, sha256_file
+from wafi_datasets.core.models import RegistryConfig
+from wafi_datasets.core.taxonomy import (
+    TaxonomyResolver,
+    has_attack_syntax_char,
+    value_skeleton,
+)
+from wafi_datasets.pipeline.benchmark import ExternalFingerprints, collect_external_fingerprints
+
+
+INSPECTABLE_HEADERS = frozenset(
+    (
+        "user-agent",
+        "referer",
+        "origin",
+        "x-forwarded-for",
+        "x-forwarded-host",
+        "x-original-url",
+        "x-rewrite-url",
+        "x-api-version",
+        "x-real-ip",
+        "forwarded",
+    )
+)
+SKIP_X_HEADERS = frozenset(
+    ("x-requested-with", "x-csrf-token", "x-xsrf-token", "x-content-type-options")
+)
+
+ML_ARROW_SCHEMA = pa.schema(
+    [
+        ("record_id", pa.string()),
+        ("source", pa.string()),
+        ("split", pa.string()),
+        ("split_group", pa.string()),
+        ("label", pa.int8()),
+        ("is_hard_benign", pa.bool_()),
+        ("label_trust", pa.string()),
+        ("construct_grade", pa.string()),
+        ("sample_weight", pa.float32()),
+        ("langs", pa.list_(pa.string())),
+        ("lang_mask", pa.int32()),
+        ("surface", pa.string()),
+        ("method", pa.string()),
+        ("param_key", pa.string()),
+        ("value", pa.string()),
+        ("model_input", pa.string()),
+        ("is_augmented", pa.bool_()),
+        ("value_sha256", pa.string()),
+        ("source_raw_sha256", pa.string()),
+        ("payload_skeleton", pa.string()),
+    ]
+)
+
+_KEYWORD_JITTER_RE = re.compile(
+    r"\b(select|union|where|from|order|group|sleep|script|alert|onerror|onload|concat|system|eval|exec|entity|doctype)\b",
+    re.I,
+)
+
+
+def _is_inspectable_header(lower_name: str, dropped_headers: Set[str]) -> bool:
+    if lower_name in dropped_headers:
+        return False
+    if lower_name in INSPECTABLE_HEADERS:
+        return True
+    return lower_name.startswith("x-") and lower_name not in SKIP_X_HEADERS
+
+
+def _flatten_json(obj: Any, prefix: str, out: List[Tuple[str, str]], depth: int = 0) -> None:
+    if depth > 12 or len(out) >= 128:
+        return
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            ks = str(k)[:64]
+            nxt = f"{prefix}.{ks}" if prefix else ks
+            # Also inspect keys that carry MongoDB `$operator` or `__proto__` payloads!
+            if ks.startswith("$") or ks in ("__proto__", "constructor", "@type"):
+                out.append((nxt, f"{ks}:{v}" if not isinstance(v, (dict, list)) else json.dumps({ks: v})[:1024]))
+            _flatten_json(v, nxt, out, depth + 1)
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj[:32]):
+            _flatten_json(item, f"{prefix}[{idx}]", out, depth + 1)
+    elif isinstance(obj, str):
+        out.append((prefix or "json", obj))
+    elif obj is not None and not isinstance(obj, bool):
+        out.append((prefix or "json", str(obj)))
+
+
+def extract_http_values(
+    rec: Dict[str, Any],
+    dropped_headers: Set[str],
+) -> List[Tuple[str, str, str]]:
+    """Extract `(surface, param_key, value)` tuples matching `wafi_inspect::RequestData`."""
+    fields: List[Tuple[str, str, str]] = []
+    uri = str(rec.get("uri") or "/")
+    if "?" in uri:
+        path_part, qs = uri.split("?", 1)
+    else:
+        path_part, qs = uri, ""
+
+    if path_part and path_part != "/":
+        fields.append(("uri_path", "path", path_part))
+
+    if qs:
+        for pair in qs.split("&")[:128]:
+            if not pair:
+                continue
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                fields.append(("query", k[:64], v))
+            else:
+                fields.append(("query", "", pair))
+
+    body = str(rec.get("body") or "")
+    ct = get_header(rec.get("headers") or [], "content-type").lower()
+    if body:
+        structured = False
+        if "application/x-www-form-urlencoded" in ct or (
+            not ct and "=" in body and not body.lstrip().startswith(("{", "[", "<"))
+        ):
+            for pair in body.split("&")[:128]:
+                if not pair:
+                    continue
+                if "=" in pair:
+                    k, v = pair.split("=", 1)
+                    fields.append(("body_arg", k[:64], v))
+                else:
+                    fields.append(("body_arg", "", pair))
+            structured = True
+        elif "json" in ct or body.lstrip().startswith(("{", "[")):
+            try:
+                parsed_json = json.loads(body)
+                flat: List[Tuple[str, str]] = []
+                _flatten_json(parsed_json, "", flat)
+                for k, v in flat:
+                    fields.append(("body_arg", k, v))
+                structured = bool(flat)
+            except Exception:
+                structured = False
+        if not structured or "xml" in ct or body.lstrip().startswith("<") or "$" in body:
+            fields.append(("raw_body", "body", body[:16384]))
+
+    for k, v in rec.get("headers") or ():
+        kl = k.lower()
+        if kl == "cookie":
+            for cpair in v.split(";")[:64]:
+                cpair = cpair.strip()
+                if not cpair:
+                    continue
+                if "=" in cpair:
+                    ck, cv = cpair.split("=", 1)
+                    fields.append(("cookie", ck.strip()[:64], cv.strip()))
+                else:
+                    fields.append(("cookie", "", cpair))
+        elif _is_inspectable_header(kl, dropped_headers):
+            fields.append(("header", kl[:64], v[:4096]))
+
+    return fields
+
+
+def _clean_utf8(text: str) -> str:
+    """Replace unpaired UTF-16 surrogates (e.g. JSON \\udaaf) so Parquet UTF-8 never crashes."""
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
+def format_model_input(
+    surface: str,
+    method: str,
+    param_key: str,
+    value: str,
+    *,
+    include_param_key: bool = False,
+) -> str:
+    """Format value with compact slot context aligned to wafi-guard 510-token window.
+
+    Omits raw `param_key` by default so models cannot memorize dataset-specific
+    parameter names (e.g. `?p=` in openappsec_malicious vs `_ga` cookies in benign).
+    """
+    clean_v = _clean_utf8(value)
+    if include_param_key:
+        key_clean = re.sub(r"\s+", "_", _clean_utf8(param_key))[:48] if param_key else "_"
+        return f"[SLOT:{surface.upper()}] [METHOD:{method.upper()}] [KEY:{key_clean}] {clean_v}"
+    return f"[SLOT:{surface.upper()}] [METHOD:{method.upper()}] {clean_v}"
+
+
+def _augment_value(value: str, transform: str, rng: random.Random) -> Optional[str]:
+    """Deterministic, train-only semantic-preserving evasion transform."""
+    if transform == "url_encode_selective":
+        targets = set("'\"<>/;()$={}")
+        out = "".join(
+            f"%{ord(c):02X}" if (c in targets and rng.random() < 0.65) else c for c in value
+        )
+        return out if out != value else None
+    if transform == "double_url_encode":
+        targets = set("'\"<>./;(")
+        out = "".join(
+            f"%25{ord(c):02X}" if (c in targets and rng.random() < 0.5) else c for c in value
+        )
+        return out if out != value else None
+    if transform == "case_jitter_keywords":
+        def _jit(m: re.Match[str]) -> str:
+            w = m.group(0)
+            return "".join(c.upper() if (i % 2 == 0) else c.lower() for i, c in enumerate(w))
+
+        out = _KEYWORD_JITTER_RE.sub(_jit, value)
+        return out if out != value else None
+    if transform == "comment_or_whitespace_evasion":
+        if " " in value and len(value) < 512:
+            rep = rng.choice(("/**/", "\t", "%20"))
+            out = value.replace(" ", rep, 2)
+            return out if out != value else None
+    return None
+
+
+def _write_parquet_shards(
+    rows: List[Dict[str, Any]],
+    out_dir: Path,
+    split: str,
+    max_shard_rows: int,
+) -> List[Dict[str, Any]]:
+    shards: List[Dict[str, Any]] = []
+    if not rows:
+        path = out_dir / f"{split}-00000.parquet"
+        table = pa.Table.from_pylist([], schema=ML_ARROW_SCHEMA)
+        pq.write_table(table, path, compression="zstd")
+        shards.append(
+            {
+                "file": path.name,
+                "rows": 0,
+                "size_bytes": path.stat().st_size,
+                "sha256": sha256_file(path),
+            }
+        )
+        return shards
+
+    step = max_shard_rows if max_shard_rows > 0 else len(rows)
+    for idx, start in enumerate(range(0, len(rows), step)):
+        chunk = rows[start : start + step]
+        path = out_dir / f"{split}-{idx:05d}.parquet"
+        table = pa.Table.from_pylist(chunk, schema=ML_ARROW_SCHEMA)
+        pq.write_table(table, path, compression="zstd")
+        shards.append(
+            {
+                "file": path.name,
+                "rows": len(chunk),
+                "size_bytes": path.stat().st_size,
+                "sha256": sha256_file(path),
+            }
+        )
+    return shards
+
+
+def _compute_meta_auc(
+    train_rows: List[Dict[str, Any]],
+    hold_rows: List[Dict[str, Any]],
+    key_fn,
+) -> float:
+    meta_pos: collections.Counter[Any] = collections.Counter()
+    meta_tot: collections.Counter[Any] = collections.Counter()
+    tot_pos = 0
+    for r in train_rows:
+        key = key_fn(r)
+        meta_tot[key] += 1
+        if r["label"] == 1:
+            meta_pos[key] += 1
+            tot_pos += 1
+    prior = tot_pos / max(1, len(train_rows))
+
+    pos_scores: List[float] = []
+    neg_scores: List[float] = []
+    for r in hold_rows:
+        key = key_fn(r)
+        p = (meta_pos[key] + 2.0 * prior) / (meta_tot[key] + 2.0)
+        if r["label"] == 1:
+            pos_scores.append(p)
+        else:
+            neg_scores.append(p)
+
+    if not pos_scores or not neg_scores:
+        return 0.5
+    combined = sorted(
+        [(s, 1) for s in pos_scores] + [(s, 0) for s in neg_scores], key=lambda x: x[0]
+    )
+    rank_sum = 0.0
+    i = 0
+    n = len(combined)
+    while i < n:
+        j = i
+        while j < n and combined[j][0] == combined[i][0]:
+            j += 1
+        avg_rank = (i + 1 + j) / 2.0
+        pos_in_tie = sum(1 for k in range(i, j) if combined[k][1] == 1)
+        rank_sum += pos_in_tie * avg_rank
+        i = j
+    return round(
+        (rank_sum - len(pos_scores) * (len(pos_scores) + 1) / 2.0)
+        / (len(pos_scores) * len(neg_scores)),
+        4,
+    )
+
+
+def _run_shortcut_audit(
+    rows_by_split: Dict[str, List[Dict[str, Any]]],
+    ext_fps: ExternalFingerprints,
+    cross_track_dropped: int,
+    include_param_key: bool,
+) -> Dict[str, Any]:
+    """Verify zero anonymization hash leaks, zero cross-split value leaks, and metadata-only predictability."""
+    anon_leaks = 0
+    for rows in rows_by_split.values():
+        for r in rows:
+            if (
+                ANON_HASH_TOKEN_RE.search(r["value"])
+                or ANON_HASH_TOKEN_RE.search(r["param_key"])
+                or ANON_HASH_TOKEN_RE.search(r["model_input"])
+            ):
+                anon_leaks += 1
+
+    train_val_hashes = {r["value_sha256"] for r in rows_by_split.get("train", [])}
+    eval_hashes: Set[str] = set()
+    for sp in ("val", "locked_holdout", "eval_temporal"):
+        eval_hashes.update(r["value_sha256"] for r in rows_by_split.get(sp, []))
+    train_eval_value_overlap = len(train_val_hashes & eval_hashes)
+
+    # Verify zero Track A leak remained in train
+    train_track_a_leaks = 0
+    for r in rows_by_split.get("train", []):
+        if (
+            r["source_raw_sha256"] in ext_fps.raw_hashes
+            or r["payload_skeleton"] in ext_fps.payload_skeletons
+            or value_skeleton(r["value"]) in ext_fps.value_skeletons
+        ):
+            train_track_a_leaks += 1
+
+    train_rows = rows_by_split.get("train", [])
+    hold_rows = rows_by_split.get("locked_holdout", [])
+    slot_method_auc = _compute_meta_auc(
+        train_rows, hold_rows, lambda r: (r["method"], r["surface"])
+    )
+    with_key_auc = _compute_meta_auc(
+        train_rows, hold_rows, lambda r: (r["method"], r["surface"], r["param_key"])
+    )
+
+    return {
+        "anon_hash_token_leaks": anon_leaks,
+        "cross_track_dropped_during_export": cross_track_dropped,
+        "train_remaining_track_a_leaks": train_track_a_leaks,
+        "train_vs_eval_value_sha256_overlap": train_eval_value_overlap,
+        "include_param_key_in_model_input": include_param_key,
+        "metadata_auc_slot_method_only": slot_method_auc,
+        "metadata_auc_if_param_key_included": with_key_auc,
+        "passed": (
+            anon_leaks == 0
+            and train_track_a_leaks == 0
+            and train_eval_value_overlap == 0
+        ),
+    }
+
+
+def run_ml_export(
+    cfg: RegistryConfig,
+    *,
+    profile_name: str = "semantic_cascade_v1",
+) -> Dict[str, Any]:
+    t0 = time.monotonic()
+    if profile_name not in cfg.ml_profiles:
+        raise KeyError(
+            f"Unknown ML profile {profile_name!r}. Available: {sorted(cfg.ml_profiles)}"
+        )
+    prof = cfg.ml_profiles[profile_name]
+    splits_dir = cfg.data_root / "02_splits"
+    if not (splits_dir / "manifest.json").exists():
+        raise FileNotFoundError(
+            f"Split manifest missing at {splits_dir / 'manifest.json'}. Run `wafi-ds split` first."
+        )
+
+    out_dir = cfg.data_root / "03_ml" / profile_name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # Remove any old parquet shards for this profile so counts are exact
+    for old_pq in out_dir.glob("*.parquet"):
+        old_pq.unlink()
+
+    taxonomy = TaxonomyResolver(cfg.taxonomy)
+    san = prof.get("sanitize") or {}
+    mask_anon = bool(san.get("mask_anon_hashes", True))
+    include_param_key = bool(san.get("include_param_key_in_model_input", False))
+    skip_large_bin = bool(san.get("skip_large_binary", True))
+    dropped_headers = {str(h).lower() for h in san.get("drop_shortcut_headers", [])}
+    min_len = int(prof.get("min_value_bytes", 2))
+    max_len = int(prof.get("max_value_bytes", 16384))
+    max_shard_rows = int(prof.get("max_shard_rows", 100000))
+
+    tf = prof.get("train_filters") or {}
+    excl_trust = set(tf.get("exclude_trust") or [])
+    excl_grade = set(tf.get("exclude_construct_grade") or [])
+    req_syntax_wide_cookie = bool(tf.get("require_attack_syntax_on_wide_cookies", True))
+
+    bal = prof.get("balancing") or {}
+    seed = int(bal.get("seed", 20261230))
+    rng = random.Random(seed)
+    weights = bal.get("weights") or {}
+    w_atk_strict = float(weights.get("attack_strict", 1.0))
+    w_atk_multi = float(weights.get("attack_multi", 0.8))
+    w_atk_aug = float(weights.get("attack_augmented", 0.85))
+    w_ben_hard = float(weights.get("benign_hard", 1.5))
+    w_ben_easy = float(weights.get("benign_easy", 0.8))
+
+    # Collect Track A Air-Gap fingerprints for Cross-Track Dedup Gate
+    ext_fps = (
+        collect_external_fingerprints(cfg)
+        if prof.get("cross_track_dedup", True)
+        else ExternalFingerprints(set(), set(), set(), {})
+    )
+    print(
+        f"[export-ml] Track A fingerprints loaded: {ext_fps.counts_by_source} "
+        f"(raw={len(ext_fps.raw_hashes):,}, skel={len(ext_fps.payload_skeletons):,}, "
+        f"val_skel={len(ext_fps.value_skeletons):,})",
+        flush=True,
+    )
+
+    # Extract eval splits FIRST (eval_temporal -> locked_holdout -> val) so we can guarantee
+    # 0 value_sha256 leakage from eval into train!
+    protected_eval_value_hashes: Set[str] = set()
+    rows_by_split: Dict[str, List[Dict[str, Any]]] = {}
+    cross_track_dropped = 0
+    eval_overlap_dropped = 0
+
+    def _extract_split(split_name: str, is_train: bool) -> List[Dict[str, Any]]:
+        nonlocal cross_track_dropped, eval_overlap_dropped
+        atk_rows: List[Dict[str, Any]] = []
+        hard_ben_rows: List[Dict[str, Any]] = []
+        easy_ben_rows: List[Dict[str, Any]] = []
+        seen_val_sha: Set[str] = set()
+
+        atk_path = splits_dir / split_name / "attacks_in_scope.jsonl.zst"
+        if atk_path.exists():
+            for rec in iter_jsonl_zst(atk_path):
+                if skip_large_bin and rec.get("is_large_binary"):
+                    continue
+                trust = str(rec.get("eval_label_trust") or "strict")
+                grade = str(rec.get("construct_grade") or "n/a")
+                if is_train and (trust in excl_trust or grade in excl_grade):
+                    continue
+                pskel = str(rec.get("payload_skeleton") or "")
+                raw_sha = str(rec["raw_sha256"])
+                if is_train and (
+                    raw_sha in ext_fps.raw_hashes or pskel in ext_fps.payload_skeletons
+                ):
+                    cross_track_dropped += 1
+                    continue
+
+                langs = list(rec.get("expected_langs") or [])
+                lang_mask = taxonomy.langs_to_mask(langs)
+                if lang_mask == 0:
+                    continue
+
+                fields = extract_http_values(rec, dropped_headers)
+                wide = len(fields) > 8
+                for surf, key, val in fields:
+                    if len(val) < min_len or len(val) > max_len:
+                        continue
+                    if req_syntax_wide_cookie and wide and surf == "cookie" and not has_attack_syntax_char(val):
+                        continue
+                    if surf != "raw_body" and not has_attack_syntax_char(val):
+                        continue
+                    clean_val = _clean_utf8(strip_anon_tokens(val) if mask_anon else val)
+                    clean_key = _clean_utf8(strip_anon_tokens(key) if mask_anon else key)
+                    if is_train and value_skeleton(clean_val) in ext_fps.value_skeletons:
+                        cross_track_dropped += 1
+                        continue
+                    vsha = hashlib.sha256(clean_val.encode("utf-8", "replace")).hexdigest()
+                    if is_train and vsha in protected_eval_value_hashes:
+                        eval_overlap_dropped += 1
+                        continue
+                    if vsha in seen_val_sha:
+                        continue
+                    seen_val_sha.add(vsha)
+                    if not is_train:
+                        protected_eval_value_hashes.add(vsha)
+
+                    atk_rows.append(
+                        {
+                            "record_id": _clean_utf8(rec["id"]),
+                            "source": rec["source"],
+                            "split": split_name,
+                            "split_group": _clean_utf8(str(rec.get("split_group") or rec["group_id"])),
+                            "label": 1,
+                            "is_hard_benign": False,
+                            "label_trust": trust,
+                            "construct_grade": grade,
+                            "sample_weight": w_atk_strict if trust == "strict" else w_atk_multi,
+                            "langs": langs,
+                            "lang_mask": lang_mask,
+                            "surface": surf,
+                            "method": rec["method"],
+                            "param_key": clean_key,
+                            "value": clean_val,
+                            "model_input": format_model_input(
+                                surf,
+                                rec["method"],
+                                clean_key,
+                                clean_val,
+                                include_param_key=include_param_key,
+                            ),
+                            "is_augmented": False,
+                            "value_sha256": vsha,
+                            "source_raw_sha256": raw_sha,
+                            "payload_skeleton": pskel,
+                        }
+                    )
+
+        # Benign extraction: hard benign first, then easy benign up to configured budget
+        hard_path = splits_dir / split_name / "benign_hard.jsonl.zst"
+        full_path = splits_dir / split_name / "benign_full.jsonl.zst"
+
+        # Compute benign extraction cap early to keep memory bounded on 870k+ requests
+        if is_train:
+            max_hard_cap = max(60000, int(len(atk_rows) * float(bal.get("hard_benign_to_attack_ratio", 1.5)) * 2.5))
+            max_easy_cap = max(30000, int(len(atk_rows) * float(bal.get("easy_benign_to_attack_ratio", 0.75)) * 2.5))
+        elif split_name == "val":
+            cap = int(bal.get("max_val_benign", 60000)) or 200000
+            max_hard_cap, max_easy_cap = int(cap * 0.7), int(cap * 0.3)
+        elif split_name == "locked_holdout":
+            cap = int(bal.get("max_holdout_benign", 80000)) or 250000
+            max_hard_cap, max_easy_cap = int(cap * 0.7), int(cap * 0.3)
+        else:
+            max_hard_cap, max_easy_cap = 20000, 10000
+
+        def _collect_benign(path: Path, is_hard: bool, cap: int, target: List[Dict[str, Any]]) -> None:
+            nonlocal cross_track_dropped, eval_overlap_dropped
+            if not path.exists() or cap <= 0:
+                return
+            for rec in iter_jsonl_zst(path):
+                if len(target) >= cap:
+                    break
+                if skip_large_bin and rec.get("is_large_binary"):
+                    continue
+                if not is_hard and rec.get("is_hard_benign"):
+                    continue
+                pskel = str(rec.get("payload_skeleton") or "")
+                raw_sha = str(rec["raw_sha256"])
+                if is_train and (
+                    raw_sha in ext_fps.raw_hashes or pskel in ext_fps.payload_skeletons
+                ):
+                    cross_track_dropped += 1
+                    continue
+                for surf, key, val in extract_http_values(rec, dropped_headers):
+                    if len(target) >= cap:
+                        break
+                    if len(val) < max(3, min_len) or len(val) > max_len:
+                        continue
+                    if is_hard and not has_attack_syntax_char(val):
+                        continue
+                    clean_val = _clean_utf8(strip_anon_tokens(val) if mask_anon else val)
+                    clean_key = _clean_utf8(strip_anon_tokens(key) if mask_anon else key)
+                    if is_train and value_skeleton(clean_val) in ext_fps.value_skeletons:
+                        cross_track_dropped += 1
+                        continue
+                    vsha = hashlib.sha256(clean_val.encode("utf-8", "replace")).hexdigest()
+                    if is_train and vsha in protected_eval_value_hashes:
+                        eval_overlap_dropped += 1
+                        continue
+                    if vsha in seen_val_sha:
+                        continue
+                    seen_val_sha.add(vsha)
+                    if not is_train:
+                        protected_eval_value_hashes.add(vsha)
+                    target.append(
+                        {
+                            "record_id": _clean_utf8(rec["id"]),
+                            "source": rec["source"],
+                            "split": split_name,
+                            "split_group": _clean_utf8(str(rec.get("split_group") or rec["group_id"])),
+                            "label": 0,
+                            "is_hard_benign": is_hard,
+                            "label_trust": "strict",
+                            "construct_grade": "n/a",
+                            "sample_weight": w_ben_hard if is_hard else w_ben_easy,
+                            "langs": [],
+                            "lang_mask": 0,
+                            "surface": surf,
+                            "method": rec["method"],
+                            "param_key": clean_key,
+                            "value": clean_val,
+                            "model_input": format_model_input(
+                                surf,
+                                rec["method"],
+                                clean_key,
+                                clean_val,
+                                include_param_key=include_param_key,
+                            ),
+                            "is_augmented": False,
+                            "value_sha256": vsha,
+                            "source_raw_sha256": raw_sha,
+                            "payload_skeleton": pskel,
+                        }
+                    )
+
+        _collect_benign(hard_path, True, max_hard_cap, hard_ben_rows)
+        _collect_benign(full_path, False, max_easy_cap, easy_ben_rows)
+
+        if not is_train:
+            combined = atk_rows + hard_ben_rows + easy_ben_rows
+            rng.shuffle(combined)
+            return combined
+
+        # --- Train-only balancing & underrepresented-language evasion augmentation ---
+        max_per_lang = int(bal.get("max_train_per_lang", 0))
+        by_primary: Dict[str, List[Dict[str, Any]]] = collections.defaultdict(list)
+        for r in atk_rows:
+            primary = r["langs"][0] if len(r["langs"]) == 1 else "multi"
+            by_primary[primary].append(r)
+
+        balanced_attacks: List[Dict[str, Any]] = []
+        aug_cfg = prof.get("train_augmentation") or {}
+        aug_enabled = bool(aug_cfg.get("enabled", False))
+        aug_thresh = int(aug_cfg.get("only_underrepresented_below", 2500))
+        aug_max_var = int(aug_cfg.get("max_variants_per_value", 3))
+        aug_transforms = list(aug_cfg.get("transforms") or [])
+
+        for lang_key in sorted(by_primary.keys()):
+            bucket_rows = by_primary[lang_key]
+            rng.shuffle(bucket_rows)
+            if max_per_lang > 0 and len(bucket_rows) > max_per_lang:
+                bucket_rows = bucket_rows[:max_per_lang]
+            balanced_attacks.extend(bucket_rows)
+
+            if aug_enabled and lang_key != "multi" and len(bucket_rows) < aug_thresh and aug_transforms:
+                needed = min(aug_thresh - len(bucket_rows), len(bucket_rows) * aug_max_var)
+                added = 0
+                for base in bucket_rows:
+                    if added >= needed:
+                        break
+                    for tr in aug_transforms[:aug_max_var]:
+                        if added >= needed:
+                            break
+                        mut = _augment_value(base["value"], tr, rng)
+                        if not mut:
+                            continue
+                        if value_skeleton(mut) in ext_fps.value_skeletons:
+                            continue
+                        msha = hashlib.sha256(mut.encode("utf-8", "replace")).hexdigest()
+                        if msha in seen_val_sha or msha in protected_eval_value_hashes:
+                            continue
+                        seen_val_sha.add(msha)
+                        aug_row = dict(base)
+                        aug_row["record_id"] = f"{base['record_id']}#aug:{tr}"
+                        aug_row["value"] = mut
+                        aug_row["model_input"] = format_model_input(
+                            base["surface"],
+                            base["method"],
+                            base["param_key"],
+                            mut,
+                            include_param_key=include_param_key,
+                        )
+                        aug_row["sample_weight"] = w_atk_aug
+                        aug_row["is_augmented"] = True
+                        aug_row["value_sha256"] = msha
+                        balanced_attacks.append(aug_row)
+                        added += 1
+
+        # Match benign ratios to final balanced attack count
+        hb_ratio = float(bal.get("hard_benign_to_attack_ratio", 0.0))
+        eb_ratio = float(bal.get("easy_benign_to_attack_ratio", 0.0))
+        rng.shuffle(hard_ben_rows)
+        rng.shuffle(easy_ben_rows)
+        if hb_ratio > 0:
+            hard_ben_rows = hard_ben_rows[: int(math.ceil(len(balanced_attacks) * hb_ratio))]
+        if eb_ratio > 0:
+            easy_ben_rows = easy_ben_rows[: int(math.ceil(len(balanced_attacks) * eb_ratio))]
+
+        combined_train = balanced_attacks + hard_ben_rows + easy_ben_rows
+        rng.shuffle(combined_train)
+        return combined_train
+
+    for sp in ("eval_temporal", "locked_holdout", "val", "train"):
+        rows = _extract_split(sp, is_train=(sp == "train"))
+        rows_by_split[sp] = rows
+        atk_n = sum(1 for r in rows if r["label"] == 1)
+        aug_n = sum(1 for r in rows if r["is_augmented"])
+        hb_n = sum(1 for r in rows if r["label"] == 0 and r["is_hard_benign"])
+        eb_n = len(rows) - atk_n - hb_n
+        print(
+            f"[export-ml] {sp:15}: total={len(rows):7,} (attack={atk_n:6,}, aug={aug_n:5,}, "
+            f"hard_benign={hb_n:6,}, easy_benign={eb_n:6,})",
+            flush=True,
+        )
+
+    # Write Parquet shards + compute per-split & per-language stats
+    splits_manifest: Dict[str, Any] = {}
+    for sp in ("train", "val", "locked_holdout", "eval_temporal"):
+        rows = rows_by_split[sp]
+        shards = _write_parquet_shards(rows, out_dir, sp, max_shard_rows)
+        lang_counts: collections.Counter[str] = collections.Counter()
+        for r in rows:
+            if r["label"] == 0:
+                lang_counts["benign_hard" if r["is_hard_benign"] else "benign_easy"] += 1
+            else:
+                for lg in r["langs"]:
+                    lang_counts[lg] += 1
+        splits_manifest[sp] = {
+            "total_rows": len(rows),
+            "attack_rows": sum(1 for r in rows if r["label"] == 1),
+            "augmented_rows": sum(1 for r in rows if r["is_augmented"]),
+            "benign_hard_rows": sum(1 for r in rows if r["label"] == 0 and r["is_hard_benign"]),
+            "benign_easy_rows": sum(1 for r in rows if r["label"] == 0 and not r["is_hard_benign"]),
+            "by_language_or_benign": dict(sorted(lang_counts.items())),
+            "shards": shards,
+        }
+
+    shortcut_audit = _run_shortcut_audit(
+        rows_by_split, ext_fps, cross_track_dropped, include_param_key
+    )
+    audit_path = out_dir / "shortcut_audit.json"
+    audit_path.write_text(json.dumps(shortcut_audit, indent=2) + "\n", "utf-8")
+
+    manifest = {
+        "ml_schema_version": 1,
+        "profile": profile_name,
+        "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "elapsed_sec": round(time.monotonic() - t0, 2),
+        "semantic_languages": taxonomy.languages,
+        "cross_track_dedup_dropped": cross_track_dropped,
+        "eval_value_overlap_dropped": eval_overlap_dropped,
+        "shortcut_audit_file": audit_path.name,
+        "shortcut_audit_passed": shortcut_audit["passed"],
+        "splits": splits_manifest,
+    }
+    mpath = out_dir / "manifest.json"
+    mpath.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
+    print(
+        f"[export-ml] DONE profile={profile_name} ({manifest['elapsed_sec']}s) "
+        f"shortcut_audit={shortcut_audit}",
+        flush=True,
+    )
+    if not shortcut_audit["passed"]:
+        raise AssertionError(f"ML Shortcut/Leakage audit FAILED: {shortcut_audit}")
+    return manifest

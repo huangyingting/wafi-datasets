@@ -1,0 +1,147 @@
+# Single Source of Truth for Fair Multi-WAF Benchmarking.
+#
+# Every engine under test MUST satisfy these settings and pass the 5-check
+# pre-flight Fairness Gate (`wafi-ds benchmark verify-engine`) before a single
+# dataset request is scored. Any baseline change updates `baseline_fingerprint`
+# so mismatched historical scores are never silently compared.
+
+baseline_version: 1
+
+common_proxy:
+  listen_host: 127.0.0.1
+  listen_port: 18081
+  backend_host: 127.0.0.1
+  backend_port: 18080
+  max_body_bytes: 16777216          # 16 MiB identical across all proxies
+  rate_limiting: off                # Mandatory: prevents 429/IP-ban from inflating TPR/FPR
+  fresh_state_per_suite: true       # Mandatory for adaptive WAFs (open-appsec prevent-learn)
+  concurrency: 32
+  request_timeout_sec: 10.0
+
+crs_baseline:
+  repo: coreruleset/coreruleset
+  version: v4.32.0
+  commit: 8721d76b6a308862871bf9ce7f00f4886a49da10
+  tarball_sha256: b72649a3ff48e64e00458e92a1dab0b2cc583e6ef0efc0642b93e5f8674f266e
+  paranoia_level: 1
+  inbound_anomaly_threshold: 5
+  request_body_access: true
+  response_body_access: false
+  request_body_limit: 13107200
+  request_body_no_files_limit: 131072
+  body_error_rules: [200000, 200001, 200002, 200003, 200004]
+  shared_conf_template: benchmarks/shared/waf.conf.in
+
+engines:
+  wafi-waf:
+    category: crs
+    description: WaFi Gateway (wafi-modsec + pinned OWASP CRS v4.32.0 PL1)
+    runner_script: benchmarks/engines/wafi_waf.sh
+    crs_source: pinned:v4.32.0
+    requires_private_wafi: true
+
+  wafi-semantic:
+    category: semantic
+    description: WaFi Gateway (wafi-semantic 13-language engine, canonical rules, no CRS)
+    runner_script: benchmarks/engines/wafi_waf.sh
+    crs_source: none
+    requires_private_wafi: true
+
+  wafi-crs+semantic:
+    category: hybrid
+    description: WaFi Gateway (pinned OWASP CRS v4.32.0 PL1 + wafi-semantic 13-language engine)
+    runner_script: benchmarks/engines/wafi_waf.sh
+    crs_source: pinned:v4.32.0
+    requires_private_wafi: true
+
+  nginx-waf:
+    category: crs
+    description: NGINX + libmodsecurity v3 + pinned OWASP CRS v4.32.0 PL1
+    runner_script: benchmarks/engines/nginx_waf.sh
+    crs_source: pinned:v4.32.0
+    requires_private_wafi: false
+
+  caddy-waf:
+    category: crs
+    description: Caddy + Coraza v3 (Go) + pinned OWASP CRS v4.32.0 PL1
+    runner_script: benchmarks/engines/caddy_waf.sh
+    crs_source: pinned:v4.32.0
+    requires_private_wafi: false
+
+  envoy-waf:
+    category: crs
+    description: Envoy + coraza-proxy-wasm (same PL1 / threshold 5 / body checks 200000-200004)
+    runner_script: benchmarks/engines/envoy_waf.sh
+    crs_source: embedded:@owasp_crs
+    requires_private_wafi: false
+
+  openappsec-waf:
+    category: ml
+    description: Check Point open-appsec 1.1.38 (local prevent policy, cloud=false, fresh state/suite)
+    runner_script: benchmarks/engines/openappsec_waf.sh
+    version: "1.1.38"
+    agent_image: ghcr.io/openappsec/agent@sha256:e8f2ef2b33a6d96ad22a3289bceb44e5364d25691e82a8d881f682c3f015433a
+    nginx_image: ghcr.io/openappsec/nginx-attachment@sha256:91db83b58cc6e8bccdbb639577144a538e7a741cf559dc5faff0163a6f0fac46
+    policy_sha256: 48d3b512b8ae996ffb9dbdefdf59d57bfbe4407d3dcbeb8c14def0e709c95fd0
+    crs_source: none
+    requires_private_wafi: false
+
+  safeline-waf:
+    category: semantic
+    description: Chaitin SafeLine CE 9.4.7 (default balanced semantic mode, rate-limit/bot off)
+    runner_script: benchmarks/engines/safeline_waf.sh
+    version: "9.4.7"
+    crs_source: none
+    requires_private_wafi: false
+
+  libinjection:
+    category: library
+    description: libinjection v4.0.2 (BSD-3-Clause C SQLi/XSS baseline library)
+    source_repo: libinjection/libinjection
+    commit: 7244a1e3c633ea13b3c89d2f670da25789e152fc
+    tarball_sha256: ebf76cda88341f32dc985af7da9fa627ebd1d12df332e8523ac60b463c5fbec7
+    crs_source: none
+    requires_private_wafi: false
+
+suites:
+  wafi_cve_pocs:
+    track: external_benchmark
+    format: canonical_jsonl
+    path: 05_benchmarks/wafi_cve_pocs.jsonl.zst
+    ci_limit: 0                     # Always run 100% (41 requests)
+    seed: 20261230
+
+  eval_temporal_cves:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/eval_temporal/attacks_in_scope.jsonl.zst
+    ci_limit: 0                     # Always run 100% (all 2025-2026+ unseen CVEs)
+    seed: 20261230
+
+  holdout_attacks:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/locked_holdout/attacks_in_scope.jsonl.zst
+    ci_limit: 5000                  # Deterministic stratified sample in CI; 0 with --full
+    seed: 20261230
+
+  holdout_benign_hard:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/locked_holdout/benign_hard.jsonl.zst
+    ci_limit: 5000                  # Deterministic sample of hard-benign requests in CI
+    seed: 20261230
+
+  httpparams:
+    track: external_benchmark
+    format: httpparams_csv
+    raw_path: attackset/httpparams-full.csv
+    ci_limit: 5000                  # Balanced 2500 attack + 2500 benign in CI; 0 with --full
+    seed: 20261230
+
+  blazehttp:
+    track: external_benchmark
+    format: blazehttp_dir
+    raw_path: blazehttp
+    ci_limit: 5000                  # All .black attacks + deterministic .white sample in CI
+    seed: 20261230

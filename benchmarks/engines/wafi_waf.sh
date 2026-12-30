@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Fair baseline runner for WaFi Gateway profiles:
+#   - `wafi-waf`          : pinned OWASP CRS v4.32.0 PL1 (identical waf.conf as nginx/caddy!)
+#   - `wafi-semantic`     : canonical wafi-semantic 13-language ruleset only
+#   - `wafi-crs+semantic` : pinned OWASP CRS v4.32.0 PL1 + canonical wafi-semantic ruleset
+#
+# Env:
+#   WAFI_GATEWAY_BIN      path to compiled `wafi-gateway` binary
+#   WAFI_SEMANTIC_CONF    path to WaFi's canonical `semantic-rules.conf` (required for semantic profiles)
+# Usage: wafi_waf.sh start|stop|version <profile> <work_dir>
+set -euo pipefail
+
+ACTION=${1:?usage: wafi_waf.sh start|stop|version <profile> <work_dir>}
+PROFILE=${2:-wafi-waf}
+WORK=${3:-/tmp/wafi-bench-wafi}
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+LISTEN_PORT=${BENCH_LISTEN_PORT:-18081}
+BACKEND_ADDR=${BENCH_BACKEND_ADDR:-127.0.0.1:18080}
+WAFI_BIN=${WAFI_GATEWAY_BIN:-wafi-gateway}
+SEM_CONF=${WAFI_SEMANTIC_CONF:-}
+
+case "$ACTION" in
+  start)
+    mkdir -p "$WORK"
+    bash "$SCRIPT_DIR/setup_crs.sh" "$WORK/crs" "$WORK/waf.conf"
+    (umask 077 && head -c 32 /dev/urandom | base64 > "$WORK/admin.token")
+    [[ -f "$WORK/keys.json" ]] || "$WAFI_BIN" keys --file "$WORK/keys.json" create --name bench >/dev/null
+
+    case "$PROFILE" in
+      wafi-waf)
+        RULES_TOML="[\"$WORK/waf.conf\"]"
+        ;;
+      wafi-semantic)
+        [[ -n "$SEM_CONF" && -f "$SEM_CONF" ]] || { echo "WAFI_SEMANTIC_CONF required for wafi-semantic" >&2; exit 2; }
+        RULES_TOML="[\"$SEM_CONF\"]"
+        ;;
+      wafi-crs+semantic)
+        [[ -n "$SEM_CONF" && -f "$SEM_CONF" ]] || { echo "WAFI_SEMANTIC_CONF required for wafi-crs+semantic" >&2; exit 2; }
+        RULES_TOML="[\"$WORK/waf.conf\", \"$SEM_CONF\"]"
+        ;;
+      *)
+        echo "unknown wafi profile: $PROFILE" >&2; exit 2
+        ;;
+    esac
+
+    cat > "$WORK/wafi.toml" <<TOML
+listen = "127.0.0.1:${LISTEN_PORT}"
+admin_listen = "127.0.0.1:19101"
+admin_token_file = "$WORK/admin.token"
+keys_file = "$WORK/keys.json"
+max_body_bytes = 16777216
+
+[edge]
+requests_per_minute_per_ip = 1000000000
+max_connections = 1000000
+max_connections_per_ip = 1000000
+
+[waf]
+mode = "block"
+rules = ${RULES_TOML}
+
+[[sites]]
+kind = "proxy"
+upstreams = ["http://${BACKEND_ADDR}"]
+TOML
+    "$WAFI_BIN" check --config "$WORK/wafi.toml" >/dev/null
+    nohup "$WAFI_BIN" serve --config "$WORK/wafi.toml" > "$WORK/wafi.log" 2>&1 &
+    echo $! > "$WORK/wafi.pid"
+    echo "[${PROFILE}] started pid=$(cat "$WORK/wafi.pid") on 127.0.0.1:${LISTEN_PORT} -> ${BACKEND_ADDR}"
+    ;;
+  stop)
+    if [[ -f "$WORK/wafi.pid" ]]; then
+      kill "$(cat "$WORK/wafi.pid")" 2>/dev/null || true
+      rm -f "$WORK/wafi.pid"
+    fi
+    ;;
+  version)
+    "$WAFI_BIN" --version 2>/dev/null || echo "wafi-gateway"
+    ;;
+  *)
+    echo "unknown action: $ACTION" >&2; exit 2
+    ;;
+esac
