@@ -380,6 +380,55 @@ def classify_benign_hard_subtype(rec: Dict[str, Any]) -> str:
     return "none"
 
 
+_STD_UA_BOILERPLATE_RE = re.compile(
+    r"^Mozilla/5\.0 \([A-Za-z0-9;._ /:-]{4,100}\)(?: AppleWebKit/[\d.]+ \(KHTML, like Gecko\))?(?: (?:Chrome|Firefox|Safari|Version|Edg|Mobile|Gecko|OPR)/[\d.A-Za-z]+)*\s*$",
+    re.I,
+)
+_PLAIN_URL_RE = re.compile(r"^https?://[A-Za-z0-9._:-]+(?:/[A-Za-z0-9._~:/?#\[\]@!$&()*+,;=%-]*)?$", re.I)
+
+
+def value_has_strong_attack_construct(value: str, surface: str = "query", param_key: str = "") -> bool:
+    """Field-level attack attribution: True ONLY when THIS specific field value carries concrete attack syntax.
+
+    Prevents bag-level -> field-level label pollution (e.g. normal `User-Agent: Mozilla/5.0 (...)`,
+    plain `Referer: https://site/page`, or normal base64 session cookies inside attack requests).
+    """
+    if not value or len(value) < 2:
+        return False
+    kl = param_key.lower()
+    if surface == "header":
+        if kl == "user-agent" and _STD_UA_BOILERPLATE_RE.match(value.strip()):
+            return False
+        if kl in ("referer", "origin") and _PLAIN_URL_RE.match(value.strip()):
+            # Only treat Referer/Origin as attack if it actually embeds a concrete attack construct
+            pass
+
+    dec1 = urllib.parse.unquote_plus(value) if ("%" in value or "+" in value) else value
+    dec2 = urllib.parse.unquote_plus(dec1) if ("%" in dec1 and dec1 != value) else dec1
+
+    for rx in STRONG_CONSTRUCT_RES:
+        if rx.search(value):
+            return True
+        if dec1 is not value and rx.search(dec1):
+            return True
+        if dec2 is not dec1 and rx.search(dec2):
+            return True
+    return False
+
+
+def refine_field_langs(value: str, default_langs: List[str]) -> List[str]:
+    """Correct unmistakable upstream cross-labeling (e.g. WAMM labeling XXE XInclude as SSRF)."""
+    dec = urllib.parse.unquote_plus(value) if "%" in value else value
+    # Unmistakable XML / XXE constructs mislabeled as SSRF in upstream corpora
+    if ("<!ENTITY" in dec.upper() or "<!DOCTYPE" in dec.upper() or "xi:include" in dec.lower()):
+        if "xml" not in default_langs:
+            return ["xml"]
+    if LOOKUP_SIGNAL_RE.search(value) or LOOKUP_SIGNAL_RE.search(dec):
+        if "lookup" not in default_langs and len(default_langs) == 1:
+            return ["lookup"]
+    return default_langs
+
+
 def has_attack_syntax_char(text: str) -> bool:
     """Fast engine-independent syntax check for value-level filtering."""
     for ch in "'\"<>;|`${}\\(":

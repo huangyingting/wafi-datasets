@@ -1,0 +1,382 @@
+{
+  "manifest_version": 1,
+  "snapshot_id": "20261230_v1.2",
+  "generated_at_utc": "2026-12-30T05:55:09Z",
+  "split_salt": "wafi-semantic-eval-v1",
+  "silver_sources": {
+    "openappsec_legit": {
+      "file": "01_canonical/openappsec_legit.jsonl.zst",
+      "records_unique": 964008,
+      "size_bytes": 781725771,
+      "sha256": "37b5b63b1f4573793f206c76234189472ff6bfd8a4ec02216524316b307abd06",
+      "license": "Apache-2.0"
+    },
+    "wamm": {
+      "file": "01_canonical/wamm.jsonl.zst",
+      "records_unique": 312111,
+      "size_bytes": 28501931,
+      "sha256": "c8ec865582abef8c009578404c8145a81a7b5c2521beb9f2419782b2d94fc26e",
+      "license": "Academic-Public"
+    },
+    "modsec30d": {
+      "file": "01_canonical/modsec30d.jsonl.zst",
+      "records_unique": 59158,
+      "size_bytes": 6947699,
+      "sha256": "9bd8eca84efa3af9fb0e604c2d0ae3c80edbfa47891d70bde79d5c459a8b7c54",
+      "license": "CC-BY-4.0"
+    },
+    "waftester": {
+      "file": "01_canonical/waftester.jsonl.zst",
+      "records_unique": 3103,
+      "size_bytes": 222295,
+      "sha256": "1adb8cb3906d7a5248dfe3d139d2bb57768d190f830cfd462c909f16272b1571",
+      "license": "MIT"
+    },
+    "nuclei_cves": {
+      "file": "01_canonical/nuclei_cves.jsonl.zst",
+      "records_unique": 5567,
+      "size_bytes": 848393,
+      "sha256": "e1fd8447d6a0efca4c377ef1c7f94b5c5c2ed9e0ac7cb09a1d9690e77fc5c1b5",
+      "license": "MIT"
+    },
+    "openappsec_malicious": {
+      "file": "01_canonical/openappsec_malicious.jsonl.zst",
+      "records_unique": 73924,
+      "size_bytes": 4062766,
+      "sha256": "83e77ed3f3016406532c098567fcf57eab2294a0c73209d29b620edc3281f6a7",
+      "license": "GPL-3.0-bundle (MIT upstream payloads)"
+    },
+    "crs_regression": {
+      "file": "01_canonical/crs_regression.jsonl.zst",
+      "records_unique": 4887,
+      "size_bytes": 441055,
+      "sha256": "a69d6fbfb704e0bbf827df6145d51b9a1cc03fb359a5ab89ad1f7122dadac7d1",
+      "license": "Apache-2.0"
+    },
+    "hf_aiwaf": {
+      "file": "01_canonical/hf_aiwaf.jsonl.zst",
+      "records_unique": 11946,
+      "size_bytes": 1705673,
+      "sha256": "de61b77f6c2e1ce844d443b2aec8e96d150f74ccdbcacc70a1188694d21ac1e4",
+      "license": "Apache-2.0"
+    },
+    "payloads_curated": {
+      "file": "01_canonical/payloads_curated.jsonl.zst",
+      "records_unique": 4670,
+      "size_bytes": 354929,
+      "sha256": "bc14011a3a1856bed428a3f66ab53185852bbb8978b1fc5259a4fcdf931f03bc",
+      "license": "MIT"
+    },
+    "nuclei_vulns": {
+      "file": "01_canonical/nuclei_vulns.jsonl.zst",
+      "records_unique": 1017,
+      "size_bytes": 163754,
+      "sha256": "57da00ddc1c0a3e70e9375352398ff083debd2b0e1744c6858f692b003038a64",
+      "license": "MIT"
+    },
+    "wafi_hard_benign": {
+      "file": "01_canonical/wafi_hard_benign.jsonl.zst",
+      "records_unique": 564,
+      "size_bytes": 39017,
+      "sha256": "29f565959ec6b604d1aca3b07727ddbed7d57ead6592aaaeb29a35e53325ca04",
+      "license": "Apache-2.0"
+    },
+    "wafi_evasion_synth": {
+      "file": "01_canonical/wafi_evasion_synth.jsonl.zst",
+      "records_unique": 1017,
+      "size_bytes": 79426,
+      "sha256": "4a975b97983399d218780e1e20c71f34870255a5d861c156f6add49c34be0a82",
+      "license": "Apache-2.0"
+    }
+  },
+  "splits": {
+    "train/attacks_in_scope": {
+      "file": "02_splits/train/attacks_in_scope.jsonl.zst",
+      "records": 219143,
+      "size_bytes": 20096369,
+      "sha256": "e12ac2ed6c33a7b4e8f922104b951bb44c34ff461d2e4b2032adade4468ca109"
+    },
+    "train/attacks_out_of_scope": {
+      "file": "02_splits/train/attacks_out_of_scope.jsonl.zst",
+      "records": 19381,
+      "size_bytes": 1721201,
+      "sha256": "2bbab221308c4e30ed556dbce524bed49af32bf6a9e23755f283f16e4292a49d"
+    },
+    "train/benign_hard": {
+      "file": "02_splits/train/benign_hard.jsonl.zst",
+      "records": 225880,
+      "size_bytes": 154078198,
+      "sha256": "11cbb9e60ace63f7aa977022ad7bbff3db856cbea5b8b55df7478015a5da64f7"
+    },
+    "train/benign_hard_prose": {
+      "file": "02_splits/train/benign_hard_prose.jsonl.zst",
+      "records": 35737,
+      "size_bytes": 62857112,
+      "sha256": "a7f93a1cb3d62aae82b1c53769f5271f2a798f41f4bd44dafb25db4c2ff95071"
+    },
+    "train/benign_hard_cookies": {
+      "file": "02_splits/train/benign_hard_cookies.jsonl.zst",
+      "records": 121059,
+      "size_bytes": 38605853,
+      "sha256": "09d2d8241c96e76cbc1e7d47afa65824fb54808e43dd247e23b0e7fd13ac9fee"
+    },
+    "train/benign_hard_api": {
+      "file": "02_splits/train/benign_hard_api.jsonl.zst",
+      "records": 69084,
+      "size_bytes": 57661194,
+      "sha256": "9b92b94af7ec10e525bf87fe80c6d03033055b52707c2fbd3dd39d341057e0b4"
+    },
+    "train/benign_full": {
+      "file": "02_splits/train/benign_full.jsonl.zst",
+      "records": 780153,
+      "size_bytes": 625280150,
+      "sha256": "bab578980f88dc3c7d7c8db15d9056efd755c069d3b19bb2475d29e538c354e2"
+    },
+    "val/attacks_in_scope": {
+      "file": "02_splits/val/attacks_in_scope.jsonl.zst",
+      "records": 28944,
+      "size_bytes": 2734780,
+      "sha256": "56c1447a11fbbb081465da263188d5fc83e43cac3b1e4a7671a37cbbc2994870"
+    },
+    "val/attacks_out_of_scope": {
+      "file": "02_splits/val/attacks_out_of_scope.jsonl.zst",
+      "records": 3365,
+      "size_bytes": 371072,
+      "sha256": "32d6409b3aa7a8c4528b8005b6677280bde4500420d158aa4570181cfbf909fd"
+    },
+    "val/benign_hard": {
+      "file": "02_splits/val/benign_hard.jsonl.zst",
+      "records": 30532,
+      "size_bytes": 13030404,
+      "sha256": "a445caf3ab58a491a3b0ea315c604953e9a699444c9920b07519e23a4c09507b"
+    },
+    "val/benign_hard_prose": {
+      "file": "02_splits/val/benign_hard_prose.jsonl.zst",
+      "records": 3612,
+      "size_bytes": 1245422,
+      "sha256": "e145c1d366bcb93e7e521a541e5c0fc13b6540d0715c674054eaafe5eb203093"
+    },
+    "val/benign_hard_cookies": {
+      "file": "02_splits/val/benign_hard_cookies.jsonl.zst",
+      "records": 15827,
+      "size_bytes": 4021124,
+      "sha256": "df7cc480b095a2511cf70bf46c24e74db05c226c818e1b79892a1072605f7b24"
+    },
+    "val/benign_hard_api": {
+      "file": "02_splits/val/benign_hard_api.jsonl.zst",
+      "records": 11093,
+      "size_bytes": 8216216,
+      "sha256": "1a2a125eaedc79e04f66f42077ee2efa1c14d51130abf7bc5e69698cd2610757"
+    },
+    "val/benign_full": {
+      "file": "02_splits/val/benign_full.jsonl.zst",
+      "records": 104512,
+      "size_bytes": 37781649,
+      "sha256": "86a0d21caf410eff959ab4dec30d618448a8f851b63ba24dbbdf74c135d71117"
+    },
+    "locked_holdout/attacks_in_scope": {
+      "file": "02_splits/locked_holdout/attacks_in_scope.jsonl.zst",
+      "records": 59009,
+      "size_bytes": 5641591,
+      "sha256": "674c8089c25b4e5eef1855965ed9eeb8fb83e3e44f1ef8a38c98418cbed773ea"
+    },
+    "locked_holdout/attacks_out_of_scope": {
+      "file": "02_splits/locked_holdout/attacks_out_of_scope.jsonl.zst",
+      "records": 5038,
+      "size_bytes": 452503,
+      "sha256": "2cbdad173a39e788ebfe903550b3f457717431101acbc9f22cebcfe5dc13c9ac"
+    },
+    "locked_holdout/benign_hard": {
+      "file": "02_splits/locked_holdout/benign_hard.jsonl.zst",
+      "records": 85294,
+      "size_bytes": 30133041,
+      "sha256": "1561adb14ac083b75d01825b4051b48000c79862a369d35b0b91f4b7ed001fb9"
+    },
+    "locked_holdout/benign_hard_prose": {
+      "file": "02_splits/locked_holdout/benign_hard_prose.jsonl.zst",
+      "records": 10314,
+      "size_bytes": 3656613,
+      "sha256": "f5d7dd26fd4d8f711c1dceaa3e4f56dd0909248750b728abafab7a6e2e2cdc37"
+    },
+    "locked_holdout/benign_hard_cookies": {
+      "file": "02_splits/locked_holdout/benign_hard_cookies.jsonl.zst",
+      "records": 51564,
+      "size_bytes": 10910404,
+      "sha256": "8b2a3949a9770fa43a665ecfd373444a6e858f9f817076479d1abf3d6ef382ba"
+    },
+    "locked_holdout/benign_hard_api": {
+      "file": "02_splits/locked_holdout/benign_hard_api.jsonl.zst",
+      "records": 23416,
+      "size_bytes": 16594309,
+      "sha256": "8071d68b9443c3767a74eae44f6628a97ff320ef068b6bf857dbb39e5b0be0a5"
+    },
+    "locked_holdout/benign_full": {
+      "file": "02_splits/locked_holdout/benign_full.jsonl.zst",
+      "records": 219635,
+      "size_bytes": 183339567,
+      "sha256": "0894f64a0ea02b7303ebdcaa7454ced28d37e2474ef2f36d251cb701e9164f8b"
+    },
+    "eval_temporal/attacks_in_scope": {
+      "file": "02_splits/eval_temporal/attacks_in_scope.jsonl.zst",
+      "records": 1007,
+      "size_bytes": 181517,
+      "sha256": "5868697812ad654ad1b7bd09ada341bc94bfa6a4a01ffc0b3348f9b74c23cb77"
+    },
+    "eval_temporal/attacks_out_of_scope": {
+      "file": "02_splits/eval_temporal/attacks_out_of_scope.jsonl.zst",
+      "records": 0,
+      "size_bytes": 13,
+      "sha256": "f96deff1816083fdff8bc3e46c3fe6ca46a6bb49f4d5a00627616c13237a512c"
+    },
+    "eval_temporal/benign_hard": {
+      "file": "02_splits/eval_temporal/benign_hard.jsonl.zst",
+      "records": 62,
+      "size_bytes": 6874,
+      "sha256": "370f58eff0ad5390cbeb717a25565112ef7f0d1fa4a2703335b4d9f4fb2f3948"
+    },
+    "eval_temporal/benign_hard_prose": {
+      "file": "02_splits/eval_temporal/benign_hard_prose.jsonl.zst",
+      "records": 44,
+      "size_bytes": 4776,
+      "sha256": "83192648e6c94543d2b0352980597896f809ea7a4649c2cb618de86611585684"
+    },
+    "eval_temporal/benign_hard_cookies": {
+      "file": "02_splits/eval_temporal/benign_hard_cookies.jsonl.zst",
+      "records": 6,
+      "size_bytes": 1249,
+      "sha256": "afbd691aa082076550fd8e377289e0f2e34691722010f9f8dfdf914f5d96a6a4"
+    },
+    "eval_temporal/benign_hard_api": {
+      "file": "02_splits/eval_temporal/benign_hard_api.jsonl.zst",
+      "records": 12,
+      "size_bytes": 2114,
+      "sha256": "6924af0c498bc4c550947274108a4c4a32b128779254d06735f8668e74678820"
+    },
+    "eval_temporal/benign_full": {
+      "file": "02_splits/eval_temporal/benign_full.jsonl.zst",
+      "records": 94,
+      "size_bytes": 10099,
+      "sha256": "f68e73456c2b52e989c2bbb860e622c2fcb072bceebd521eb961b35725f47cf4"
+    },
+    "api_security/cves_api_security": {
+      "file": "02_splits/api_security/cves_api_security.jsonl.zst",
+      "records": 1625,
+      "size_bytes": 217840,
+      "sha256": "c61441c2c97cc698817c612925ca4ede16ab5b728408f38dcbbd538bf62d8816"
+    },
+    "api_security/cves_api_security_temporal": {
+      "file": "02_splits/api_security/cves_api_security_temporal.jsonl.zst",
+      "records": 681,
+      "size_bytes": 92406,
+      "sha256": "b0b18b7bae78ec8f08a3ea459d9bb69c2dc11f9cca55d846dd9d09c21d0b2a91"
+    }
+  },
+  "gold_ml": {
+    "semantic_cascade_v1": {
+      "train": {
+        "total_rows": 233715,
+        "attack_rows": 91772,
+        "benign_hard_rows": 64933,
+        "shards": [
+          {
+            "file": "train-00000.parquet",
+            "rows": 100000,
+            "size_bytes": 30601696,
+            "sha256": "aa5fc74d0dad86f7bfa6d3b18287789698bfb3064c38142b1bc6ce5d533b4ebe"
+          },
+          {
+            "file": "train-00001.parquet",
+            "rows": 100000,
+            "size_bytes": 30863963,
+            "sha256": "b0bbd20fe4ebb9ad116333d2584d65335ff8eed07191732980840b6b5fe833ed"
+          },
+          {
+            "file": "train-00002.parquet",
+            "rows": 33715,
+            "size_bytes": 10344840,
+            "sha256": "c34d388e5c6307137253533b253081a816249f9f3048e9cc3d0d27ec29162c9a"
+          }
+        ]
+      },
+      "val": {
+        "total_rows": 57413,
+        "attack_rows": 19721,
+        "benign_hard_rows": 19692,
+        "shards": [
+          {
+            "file": "val-00000.parquet",
+            "rows": 57413,
+            "size_bytes": 31541652,
+            "sha256": "8694636bd3bcd97d814da644e488647ccead600d15ca92063d95a802670f157c"
+          }
+        ]
+      },
+      "locked_holdout": {
+        "total_rows": 106445,
+        "attack_rows": 40036,
+        "benign_hard_rows": 42409,
+        "shards": [
+          {
+            "file": "locked_holdout-00000.parquet",
+            "rows": 100000,
+            "size_bytes": 56589392,
+            "sha256": "d3256f4942a34c415bb9604725f854d9e53309ea655acf36c3f53be51df8805c"
+          },
+          {
+            "file": "locked_holdout-00001.parquet",
+            "rows": 6445,
+            "size_bytes": 3527236,
+            "sha256": "33477969295c1100cb7735f7c535f5651fe63c3d9bccf82c94958d2ad698fc31"
+          }
+        ]
+      },
+      "eval_temporal": {
+        "total_rows": 815,
+        "attack_rows": 750,
+        "benign_hard_rows": 29,
+        "shards": [
+          {
+            "file": "eval_temporal-00000.parquet",
+            "rows": 815,
+            "size_bytes": 187924,
+            "sha256": "abadab72f9761a702b26a4da8232a564389e830e00fadc4b6cefefd114f77f45"
+          }
+        ]
+      }
+    }
+  },
+  "external_benchmarks": {
+    "blazehttp": {
+      "path": "blazehttp",
+      "license": "GPL-3.0",
+      "enabled": true
+    },
+    "attackset_httpparams": {
+      "path": "attackset/httpparams-full.csv",
+      "license": "MIT",
+      "enabled": true
+    },
+    "attackset_csic2010": {
+      "path": "attackset",
+      "license": "Academic-Public",
+      "enabled": true
+    },
+    "wafi_cve_pocs": {
+      "path": "artifacts/05_benchmarks/wafi_cve_pocs.jsonl.zst",
+      "license": "Internal-WaFi",
+      "enabled": true
+    },
+    "gotestwaf": {
+      "path": "gotestwaf",
+      "license": "MIT",
+      "enabled": false
+    }
+  },
+  "leakage_audit": {
+    "passed": true,
+    "group_overlaps": 0,
+    "hash_overlaps": 0,
+    "cve_overlaps": 0,
+    "cross_track_overlaps": 0
+  }
+}

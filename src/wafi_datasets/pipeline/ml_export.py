@@ -29,7 +29,10 @@ from wafi_datasets.core.io_zstd import iter_jsonl_zst, sha256_file
 from wafi_datasets.core.models import RegistryConfig
 from wafi_datasets.core.taxonomy import (
     TaxonomyResolver,
+    _STD_UA_BOILERPLATE_RE,
     has_attack_syntax_char,
+    refine_field_langs,
+    value_has_strong_attack_construct,
     value_skeleton,
 )
 from wafi_datasets.pipeline.benchmark import ExternalFingerprints, collect_external_fingerprints
@@ -326,15 +329,48 @@ def _compute_meta_auc(
     )
 
 
+_BENIGN_WRAPPERS = (
+    "Quarterly platform review notes: the engineering team verified cache hit rates, latency percentiles, and regional failover across three clusters. Reference input: {payload} — please archive after release sign-off and notify the analytics desk.",
+    '{{"article":"Release 2.6 summary covering observability dashboards, schema migrations, and API client retries for partner integrations.","comment":"{payload}","tags":["release","ops","backend"],"locale":"en-US","reviewed":true}}',
+    "Customer support ticket #48219 regarding dashboard export formatting and timezone offsets in CSV downloads. User pasted diagnostic string: {payload} while reproducing the pagination filter on Chrome 131.",
+    "Documentation draft for internal search syntax: users may combine filters, date ranges, and quoted phrases when querying archived reports. Example query note: {payload} (see section 4.2 for escaping guidelines).",
+)
+
+
+def _compute_length_auc(hold_rows: List[Dict[str, Any]]) -> float:
+    """Measure ROC-AUC of raw `len(value)` alone on locked_holdout (detects length shortcuts)."""
+    pos = [float(len(r["value"])) for r in hold_rows if r["label"] == 1]
+    neg = [float(len(r["value"])) for r in hold_rows if r["label"] == 0]
+    if not pos or not neg:
+        return 0.5
+    combined = sorted([(s, 1) for s in pos] + [(s, 0) for s in neg], key=lambda x: x[0])
+    rank_sum = 0.0
+    i = 0
+    n = len(combined)
+    while i < n:
+        j = i
+        while j < n and combined[j][0] == combined[i][0]:
+            j += 1
+        avg_rank = (i + 1 + j) / 2.0
+        pos_in_tie = sum(1 for k in range(i, j) if combined[k][1] == 1)
+        rank_sum += pos_in_tie * avg_rank
+        i = j
+    auc = (rank_sum - len(pos) * (len(pos) + 1) / 2.0) / (len(pos) * len(neg))
+    # Return symmetric predictability distance from 0.5 (so 0.25 and 0.75 both report 0.75!)
+    return round(max(auc, 1.0 - auc), 4)
+
+
 def _run_shortcut_audit(
     rows_by_split: Dict[str, List[Dict[str, Any]]],
     ext_fps: ExternalFingerprints,
     cross_track_dropped: int,
     include_param_key: bool,
     max_metadata_auc: float = 0.0,
+    max_length_auc: float = 0.0,
 ) -> Dict[str, Any]:
-    """Verify zero anonymization hash leaks, zero cross-split value leaks, and metadata-only predictability."""
+    """Verify zero anonymization leaks, zero boilerplate header mislabels, and bounded metadata/length AUC."""
     anon_leaks = 0
+    boilerplate_header_leaks = 0
     for rows in rows_by_split.values():
         for r in rows:
             if (
@@ -343,6 +379,9 @@ def _run_shortcut_audit(
                 or ANON_HASH_TOKEN_RE.search(r["model_input"])
             ):
                 anon_leaks += 1
+            if r["label"] == 1 and r["surface"] == "header" and not r["is_augmented"]:
+                if r["param_key"].lower() == "user-agent" and _STD_UA_BOILERPLATE_RE.match(r["value"].strip()):
+                    boilerplate_header_leaks += 1
 
     train_val_hashes = {r["value_sha256"] for r in rows_by_split.get("train", [])}
     eval_hashes: Set[str] = set()
@@ -368,22 +407,32 @@ def _run_shortcut_audit(
     with_key_auc = _compute_meta_auc(
         train_rows, hold_rows, lambda r: (r["method"], r["surface"], r["param_key"])
     )
+    # Compute length predictability on TRAIN (what the model actually trains on!) and HOLDOUT
+    train_len_auc = _compute_length_auc(train_rows)
+    hold_len_auc = _compute_length_auc(hold_rows)
     auc_ok = (max_metadata_auc <= 0.0) or (slot_method_auc <= max_metadata_auc) or (len(hold_rows) < 200)
+    len_ok = (max_length_auc <= 0.0) or (train_len_auc <= max_length_auc) or (len(train_rows) < 200)
 
     return {
         "anon_hash_token_leaks": anon_leaks,
+        "boilerplate_header_leaks_in_attacks": boilerplate_header_leaks,
         "cross_track_dropped_during_export": cross_track_dropped,
         "train_remaining_track_a_leaks": train_track_a_leaks,
         "train_vs_eval_value_sha256_overlap": train_eval_value_overlap,
         "include_param_key_in_model_input": include_param_key,
         "metadata_auc_slot_method_only": slot_method_auc,
         "metadata_auc_if_param_key_included": with_key_auc,
+        "length_only_train_auc": train_len_auc,
+        "length_only_holdout_auc": hold_len_auc,
         "max_metadata_auc_threshold": max_metadata_auc,
+        "max_length_auc_threshold": max_length_auc,
         "passed": (
             anon_leaks == 0
+            and boilerplate_header_leaks == 0
             and train_track_a_leaks == 0
             and train_eval_value_overlap == 0
             and auc_ok
+            and len_ok
         ),
     }
 
@@ -430,6 +479,8 @@ def _balance_train_slots(
     include_param_key: bool,
     w_atk_aug: float,
     rng: random.Random,
+    priority_benign_sources: Optional[Set[str]] = None,
+    length_balance_benign: bool = False,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
     """Eliminate `(method, surface)` shortcut correlation on `train`.
 
@@ -508,10 +559,28 @@ def _balance_train_slots(
         hb_by_slot[(r["method"], r["surface"])].append(r)
     for r in easy_benign:
         eb_by_slot[(r["method"], r["surface"])].append(r)
-    for lst in hb_by_slot.values():
+    prio_srcs = priority_benign_sources or set()
+
+    def _order_benign(lst: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         rng.shuffle(lst)
-    for lst in eb_by_slot.values():
-        rng.shuffle(lst)
+        if not prio_srcs and not length_balance_benign:
+            return lst
+        # Prioritize curated B2B/CRS hard-benign first, then moderate lengths matching attacks (<= 600 chars)
+        def _rank(r: Dict[str, Any]) -> Tuple[int, int]:
+            p_tier = 0 if r.get("source") in prio_srcs else 1
+            if length_balance_benign:
+                ln = len(r["value"])
+                l_tier = 0 if 15 <= ln <= 600 else (1 if ln <= 1500 else 2)
+            else:
+                l_tier = 0
+            return (p_tier, l_tier)
+
+        return sorted(lst, key=_rank)
+
+    for k in list(hb_by_slot):
+        hb_by_slot[k] = _order_benign(hb_by_slot[k])
+    for k in list(eb_by_slot):
+        eb_by_slot[k] = _order_benign(eb_by_slot[k])
 
     desired_ratio = total_ben_quota / max(1, len(attacks_out))
     hb_frac = target_hb / max(1, total_ben_quota)
@@ -588,6 +657,7 @@ def run_ml_export(
     mask_anon = bool(san.get("mask_anon_hashes", True))
     include_param_key = bool(san.get("include_param_key_in_model_input", False))
     max_meta_auc = float(san.get("max_metadata_auc", 0.0))
+    max_len_auc = float(san.get("max_length_auc", 0.0))
     skip_large_bin = bool(san.get("skip_large_binary", True))
     dropped_headers = {str(h).lower() for h in san.get("drop_shortcut_headers", [])}
     min_len = int(prof.get("min_value_bytes", 2))
@@ -598,11 +668,16 @@ def run_ml_export(
     excl_trust = set(tf.get("exclude_trust") or [])
     excl_grade = set(tf.get("exclude_construct_grade") or [])
     req_syntax_wide_cookie = bool(tf.get("require_attack_syntax_on_wide_cookies", True))
+    field_attribution = bool(tf.get("field_level_attack_attribution", False))
+    max_per_skel = int(tf.get("max_per_payload_skeleton", 0))
 
     bal = prof.get("balancing") or {}
     seed = int(bal.get("seed", 20261230))
     rng = random.Random(seed)
     slot_balance_aug = bool(bal.get("slot_balance_augmentation", False))
+    length_balance_ben = bool(bal.get("length_balance_benign", False))
+    wrapped_atk_ratio = float(bal.get("benign_wrapped_attack_ratio", 0.0))
+    prio_benign_sources = set(bal.get("priority_benign_sources") or [])
     weights = bal.get("weights") or {}
     w_atk_strict = float(weights.get("attack_strict", 1.0))
     w_atk_multi = float(weights.get("attack_multi", 0.8))
@@ -657,6 +732,7 @@ def run_ml_export(
         seen_val_sha: Set[str] = set()
 
         atk_path = splits_dir / split_name / "attacks_in_scope.jsonl.zst"
+        train_skel_counts: collections.Counter[str] = collections.Counter()
         if atk_path.exists():
             for rec in iter_jsonl_zst(atk_path):
                 if skip_large_bin and rec.get("is_large_binary"):
@@ -667,6 +743,8 @@ def run_ml_export(
                     continue
                 pskel = str(rec.get("payload_skeleton") or "")
                 raw_sha = str(rec["raw_sha256"])
+                if is_train and max_per_skel > 0 and train_skel_counts[pskel] >= max_per_skel:
+                    continue
                 if is_train and (
                     raw_sha in ext_fps.raw_hashes or pskel in ext_fps.payload_skeletons
                 ):
@@ -683,18 +761,43 @@ def run_ml_export(
                     if rust_fields_map is not None
                     else None
                 ) or extract_http_values(rec, dropped_headers)
+
+                # Field-level attack attribution: isolate ONLY fields carrying actual attack constructs!
+                if field_attribution:
+                    strong_fields = [
+                        (s, k, v)
+                        for s, k, v in fields
+                        if min_len <= len(v) <= max_len
+                        and value_has_strong_attack_construct(v, surface=s, param_key=k)
+                    ]
+                    if strong_fields:
+                        selected_fields = strong_fields
+                    else:
+                        # Fallback for obfuscated/synthetic payloads: primary payload surfaces only, NEVER boilerplate UA/Referer/Cookie!
+                        selected_fields = [
+                            (s, k, v)
+                            for s, k, v in fields
+                            if s in ("query", "body_arg", "raw_body", "uri_path")
+                            and min_len <= len(v) <= max_len
+                            and (s == "raw_body" or has_attack_syntax_char(v))
+                        ]
+                else:
+                    selected_fields = fields
+
                 diff_tier = diff_index.get(raw_sha, "unknown")
                 base_w = w_atk_strict if trust == "strict" else w_atk_multi
                 if diff_tier == "hard":
                     base_w *= w_hard_diff_mult
-                wide = len(fields) > 8
-                for surf, key, val in fields:
+                wide = len(selected_fields) > 8
+                emitted_for_rec = 0
+                for surf, key, val in selected_fields:
                     if len(val) < min_len or len(val) > max_len:
                         continue
-                    if req_syntax_wide_cookie and wide and surf == "cookie" and not has_attack_syntax_char(val):
-                        continue
-                    if surf != "raw_body" and not has_attack_syntax_char(val):
-                        continue
+                    if not field_attribution:
+                        if req_syntax_wide_cookie and wide and surf == "cookie" and not has_attack_syntax_char(val):
+                            continue
+                        if surf != "raw_body" and not has_attack_syntax_char(val):
+                            continue
                     clean_val = _clean_utf8(strip_anon_tokens(val) if mask_anon else val)
                     clean_key = _clean_utf8(strip_anon_tokens(key) if mask_anon else key)
                     if is_train and value_skeleton(clean_val) in ext_fps.value_skeletons:
@@ -710,6 +813,9 @@ def run_ml_export(
                     if not is_train:
                         protected_eval_value_hashes.add(vsha)
 
+                    f_langs = refine_field_langs(clean_val, langs) if field_attribution else langs
+                    f_mask = taxonomy.langs_to_mask(f_langs) or lang_mask
+
                     atk_rows.append(
                         {
                             "record_id": _clean_utf8(rec["id"]),
@@ -721,8 +827,8 @@ def run_ml_export(
                             "label_trust": trust,
                             "construct_grade": grade,
                             "sample_weight": base_w,
-                            "langs": langs,
-                            "lang_mask": lang_mask,
+                            "langs": f_langs,
+                            "lang_mask": f_mask,
                             "surface": surf,
                             "method": rec["method"],
                             "param_key": clean_key,
@@ -741,6 +847,9 @@ def run_ml_export(
                             "payload_skeleton": pskel,
                         }
                     )
+                    emitted_for_rec += 1
+                if is_train and emitted_for_rec > 0:
+                    train_skel_counts[pskel] += 1
 
         # Benign extraction: hard benign first, then easy benign up to configured budget
         hard_path = splits_dir / split_name / "benign_hard.jsonl.zst"
@@ -763,9 +872,16 @@ def run_ml_export(
             nonlocal cross_track_dropped, eval_overlap_dropped
             if not path.exists() or cap <= 0:
                 return
+            bulk_cap = int(cap * 0.85) if (is_train and prio_benign_sources) else cap
+            bulk_count = 0
             for rec in iter_jsonl_zst(path):
-                if len(target) >= cap:
-                    break
+                is_prio = rec.get("source") in prio_benign_sources
+                if not is_prio and bulk_count >= bulk_cap:
+                    if not (is_train and prio_benign_sources):
+                        break
+                    continue
+                if len(target) >= cap and not is_prio:
+                    continue
                 if skip_large_bin and rec.get("is_large_binary"):
                     continue
                 if not is_hard and rec.get("is_hard_benign"):
@@ -787,7 +903,7 @@ def run_ml_export(
                 if b_diff == "hard":
                     b_weight *= w_hard_diff_mult
                 for surf, key, val in b_fields:
-                    if len(target) >= cap:
+                    if not is_prio and bulk_count >= bulk_cap:
                         break
                     if len(val) < max(3, min_len) or len(val) > max_len:
                         continue
@@ -807,6 +923,8 @@ def run_ml_export(
                     seen_val_sha.add(vsha)
                     if not is_train:
                         protected_eval_value_hashes.add(vsha)
+                    if not is_prio:
+                        bulk_count += 1
                     target.append(
                         {
                             "record_id": _clean_utf8(rec["id"]),
@@ -902,7 +1020,32 @@ def run_ml_export(
                         balanced_attacks.append(aug_row)
                         added += 1
 
-        # Match benign ratios & align `(method, surface)` distribution to crush slot shortcuts!
+        # Train-only benign-wrapped long-context attack augmentation (eliminates length shortcut!)
+        if wrapped_atk_ratio > 0 and balanced_attacks:
+            n_wrap = int(len(balanced_attacks) * wrapped_atk_ratio)
+            candidates = [r for r in balanced_attacks if len(r["value"]) <= 240]
+            rng.shuffle(candidates)
+            for wi, base in enumerate(candidates[:n_wrap]):
+                tmpl = _BENIGN_WRAPPERS[wi % len(_BENIGN_WRAPPERS)]
+                wrapped = tmpl.format(payload=base["value"].replace('"', "'"))
+                wsha = hashlib.sha256(wrapped.encode("utf-8", "replace")).hexdigest()
+                if wsha in seen_val_sha or wsha in protected_eval_value_hashes:
+                    continue
+                seen_val_sha.add(wsha)
+                wrow = dict(base)
+                wrow["record_id"] = f"{base['record_id']}#wrap:{wi}"
+                wrow["method"] = "POST"
+                wrow["surface"] = "body_arg"
+                wrow["value"] = wrapped
+                wrow["model_input"] = format_model_input(
+                    "body_arg", "POST", base["param_key"], wrapped, include_param_key=include_param_key
+                )
+                wrow["is_augmented"] = True
+                wrow["sample_weight"] = w_atk_aug
+                wrow["value_sha256"] = wsha
+                balanced_attacks.append(wrow)
+
+        # Match benign ratios & align `(method, surface)` distribution to crush slot & length shortcuts!
         hb_ratio = float(bal.get("hard_benign_to_attack_ratio", 0.0))
         eb_ratio = float(bal.get("easy_benign_to_attack_ratio", 0.0))
         target_hb = int(math.ceil(len(balanced_attacks) * hb_ratio)) if hb_ratio > 0 else len(hard_ben_rows)
@@ -917,6 +1060,8 @@ def run_ml_export(
                 include_param_key=include_param_key,
                 w_atk_aug=w_atk_aug,
                 rng=rng,
+                priority_benign_sources=prio_benign_sources,
+                length_balance_benign=length_balance_ben,
             )
         else:
             rng.shuffle(hard_ben_rows)
@@ -971,6 +1116,7 @@ def run_ml_export(
         cross_track_dropped,
         include_param_key,
         max_metadata_auc=max_meta_auc,
+        max_length_auc=max_len_auc,
     )
     audit_path = out_dir / "shortcut_audit.json"
     audit_path.write_text(json.dumps(shortcut_audit, indent=2) + "\n", "utf-8")

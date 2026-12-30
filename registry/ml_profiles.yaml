@@ -17,6 +17,7 @@ profiles:
       include_param_key_in_model_input: false
       skip_large_binary: true
       max_metadata_auc: 0.60
+      max_length_auc: 0.65
       drop_shortcut_headers:
         - host
         - connection
@@ -29,11 +30,16 @@ profiles:
       exclude_trust: [noisy]
       exclude_construct_grade: [minimal_probe]
       require_attack_syntax_on_wide_cookies: true
+      field_level_attack_attribution: true
+      max_per_payload_skeleton: 5
     balancing:
       seed: 20261230
       max_train_per_lang: 25000
       min_train_target_per_lang: 2500
       slot_balance_augmentation: true
+      length_balance_benign: true
+      benign_wrapped_attack_ratio: 0.15
+      priority_benign_sources: [wafi_hard_benign, crs_regression, hf_aiwaf]
       hard_benign_to_attack_ratio: 1.5
       easy_benign_to_attack_ratio: 0.75
       max_val_benign: 60000

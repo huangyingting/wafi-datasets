@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
-  "snapshot_id": "20261230_v1.1",
-  "generated_at_utc": "2026-12-30T05:15:48Z",
+  "snapshot_id": "20261230_v1.2",
+  "generated_at_utc": "2026-12-30T05:55:09Z",
   "split_salt": "wafi-semantic-eval-v1",
   "silver_sources": {
     "openappsec_legit": {
@@ -274,72 +274,72 @@
   "gold_ml": {
     "semantic_cascade_v1": {
       "train": {
-        "total_rows": 217363,
-        "attack_rows": 84844,
-        "benign_hard_rows": 62277,
+        "total_rows": 233715,
+        "attack_rows": 91772,
+        "benign_hard_rows": 64933,
         "shards": [
           {
             "file": "train-00000.parquet",
             "rows": 100000,
-            "size_bytes": 46369321,
-            "sha256": "5c02d673bf6d4c3002088a87bed91f1d720758605911678e132000b522d31776"
+            "size_bytes": 30601696,
+            "sha256": "aa5fc74d0dad86f7bfa6d3b18287789698bfb3064c38142b1bc6ce5d533b4ebe"
           },
           {
             "file": "train-00001.parquet",
             "rows": 100000,
-            "size_bytes": 46515095,
-            "sha256": "177bffc495a536370a83dde845b6f9e4d5e1108b911acf745afc46e35cb46a03"
+            "size_bytes": 30863963,
+            "sha256": "b0bbd20fe4ebb9ad116333d2584d65335ff8eed07191732980840b6b5fe833ed"
           },
           {
             "file": "train-00002.parquet",
-            "rows": 17363,
-            "size_bytes": 8295769,
-            "sha256": "d96af8ad46d9219032338c056b16a34d2536f0855a26b758677976ff4aa42c19"
+            "rows": 33715,
+            "size_bytes": 10344840,
+            "sha256": "c34d388e5c6307137253533b253081a816249f9f3048e9cc3d0d27ec29162c9a"
           }
         ]
       },
       "val": {
-        "total_rows": 55624,
-        "attack_rows": 18011,
-        "benign_hard_rows": 19613,
+        "total_rows": 57413,
+        "attack_rows": 19721,
+        "benign_hard_rows": 19692,
         "shards": [
           {
             "file": "val-00000.parquet",
-            "rows": 55624,
-            "size_bytes": 31350543,
-            "sha256": "0263805aed308aca1d42366e1f96720e406b34a5301721657d8a92aa7327022e"
+            "rows": 57413,
+            "size_bytes": 31541652,
+            "sha256": "8694636bd3bcd97d814da644e488647ccead600d15ca92063d95a802670f157c"
           }
         ]
       },
       "locked_holdout": {
-        "total_rows": 101919,
-        "attack_rows": 35593,
-        "benign_hard_rows": 42326,
+        "total_rows": 106445,
+        "attack_rows": 40036,
+        "benign_hard_rows": 42409,
         "shards": [
           {
             "file": "locked_holdout-00000.parquet",
             "rows": 100000,
-            "size_bytes": 58367768,
-            "sha256": "e74f222908aba5e55260b99e8a92272624df153cf518b2c994351b55de47766e"
+            "size_bytes": 56589392,
+            "sha256": "d3256f4942a34c415bb9604725f854d9e53309ea655acf36c3f53be51df8805c"
           },
           {
             "file": "locked_holdout-00001.parquet",
-            "rows": 1919,
-            "size_bytes": 1107185,
-            "sha256": "3def18d84fd4163198bce48915ad6d5bb4fb7998aea82eb30dabb8e99a0d32c4"
+            "rows": 6445,
+            "size_bytes": 3527236,
+            "sha256": "33477969295c1100cb7735f7c535f5651fe63c3d9bccf82c94958d2ad698fc31"
           }
         ]
       },
       "eval_temporal": {
-        "total_rows": 829,
-        "attack_rows": 764,
+        "total_rows": 815,
+        "attack_rows": 750,
         "benign_hard_rows": 29,
         "shards": [
           {
             "file": "eval_temporal-00000.parquet",
-            "rows": 829,
-            "size_bytes": 186766,
-            "sha256": "dd2f297f4b241b3b2c796bbf9f58eaff097b4f39e5311c7ed7fd7060a83d5738"
+            "rows": 815,
+            "size_bytes": 187924,
+            "sha256": "abadab72f9761a702b26a4da8232a564389e830e00fadc4b6cefefd114f77f45"
           }
         ]
       }
