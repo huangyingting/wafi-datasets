@@ -1,0 +1,35 @@
+{
+  "suite": "eval_temporal_cves",
+  "engine": "libinjection",
+  "scored_at_utc": "2026-12-30T11:03:22Z",
+  "attacks": {
+    "total": 1007,
+    "verbatim_blocked": 255,
+    "verbatim_tpr_pct": 25.3227,
+    "waf_403_blocked": 255,
+    "waf_tpr_pct": 25.3227,
+    "protocol_rejected": 0,
+    "protocol_reject_pct": 0.0
+  },
+  "benign": {
+    "total": 0,
+    "verbatim_blocked": 0,
+    "verbatim_fpr_pct": 0.0,
+    "waf_403_blocked": 0,
+    "waf_fpr_pct": 0.0,
+    "protocol_rejected": 0,
+    "protocol_reject_pct": 0.0
+  },
+  "snapshot_id": "20261230_v2.0",
+  "baseline_fingerprint": "20ed02eced005c0c",
+  "engine_meta": {
+    "category": "library",
+    "crs_source": "none",
+    "version": "libinjection v4.0.2"
+  },
+  "sampled_records": 1007,
+  "total_available_records": 1007,
+  "is_full_suite": true,
+  "conn_errors": 0,
+  "elapsed_sec": 0.02
+}

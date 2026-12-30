@@ -1,0 +1,35 @@
+{
+  "suite": "holdout_benign_prose",
+  "engine": "caddy-waf",
+  "scored_at_utc": "2026-12-30T11:06:43Z",
+  "attacks": {
+    "total": 0,
+    "verbatim_blocked": 0,
+    "verbatim_tpr_pct": 0.0,
+    "waf_403_blocked": 0,
+    "waf_tpr_pct": 0.0,
+    "protocol_rejected": 0,
+    "protocol_reject_pct": 0.0
+  },
+  "benign": {
+    "total": 2000,
+    "verbatim_blocked": 534,
+    "verbatim_fpr_pct": 26.7,
+    "waf_403_blocked": 533,
+    "waf_fpr_pct": 26.65,
+    "protocol_rejected": 1,
+    "protocol_reject_pct": 0.05
+  },
+  "snapshot_id": "20261230_v2.0",
+  "baseline_fingerprint": "20ed02eced005c0c",
+  "engine_meta": {
+    "category": "crs",
+    "crs_source": "pinned:v4.32.0",
+    "version": "v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE="
+  },
+  "sampled_records": 2000,
+  "total_available_records": 9255,
+  "is_full_suite": false,
+  "conn_errors": 0,
+  "elapsed_sec": 16.37
+}

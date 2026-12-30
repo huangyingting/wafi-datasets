@@ -12,39 +12,51 @@
 <line x1="60" y1="42.0" x2="650" y2="42.0" stroke="#e5e7eb" stroke-width="1"/>
 <text x="52" y="46.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#6b7280">100%</text>
 <text x="60.0" y="327" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#374151">20261230_v1.0</text>
-<text x="650.0" y="327" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#374151">20261230_v2.0</text>
+<text x="355.0" y="327" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#374151">20261230_v2.0</text>
+<text x="650.0" y="327" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#374151">20261230_v2.1</text>
 <circle cx="60.0" cy="133.9" r="4.5" fill="#2563eb"/>
+<circle cx="355.0" cy="133.9" r="4.5" fill="#2563eb"/>
 <circle cx="650.0" cy="133.9" r="4.5" fill="#2563eb"/>
-<polyline fill="none" stroke="#2563eb" stroke-width="2.2" points="60.0,133.9 650.0,133.9"/>
+<polyline fill="none" stroke="#2563eb" stroke-width="2.2" points="60.0,133.9 355.0,133.9 650.0,133.9"/>
 <rect x="668" y="49" width="12" height="12" rx="2" fill="#2563eb"/>
 <text x="686" y="59" font-family="sans-serif" font-size="11" fill="#111827">caddy-waf (65.0%)</text>
 <circle cx="60.0" cy="135.5" r="4.5" fill="#16a34a"/>
+<circle cx="355.0" cy="135.5" r="4.5" fill="#16a34a"/>
 <circle cx="650.0" cy="135.5" r="4.5" fill="#16a34a"/>
-<polyline fill="none" stroke="#16a34a" stroke-width="2.2" points="60.0,135.5 650.0,135.5"/>
+<polyline fill="none" stroke="#16a34a" stroke-width="2.2" points="60.0,135.5 355.0,135.5 650.0,135.5"/>
 <rect x="668" y="71" width="12" height="12" rx="2" fill="#16a34a"/>
 <text x="686" y="81" font-family="sans-serif" font-size="11" fill="#111827">envoy-waf (64.4%)</text>
 <circle cx="60.0" cy="238.4" r="4.5" fill="#dc2626"/>
+<circle cx="355.0" cy="238.4" r="4.5" fill="#dc2626"/>
 <circle cx="650.0" cy="238.4" r="4.5" fill="#dc2626"/>
-<polyline fill="none" stroke="#dc2626" stroke-width="2.2" points="60.0,238.4 650.0,238.4"/>
+<polyline fill="none" stroke="#dc2626" stroke-width="2.2" points="60.0,238.4 355.0,238.4 650.0,238.4"/>
 <rect x="668" y="93" width="12" height="12" rx="2" fill="#dc2626"/>
 <text x="686" y="103" font-family="sans-serif" font-size="11" fill="#111827">libinjection (25.3%)</text>
 <circle cx="60.0" cy="151.7" r="4.5" fill="#9333ea"/>
+<circle cx="355.0" cy="151.7" r="4.5" fill="#9333ea"/>
 <circle cx="650.0" cy="151.7" r="4.5" fill="#9333ea"/>
-<polyline fill="none" stroke="#9333ea" stroke-width="2.2" points="60.0,151.7 650.0,151.7"/>
+<polyline fill="none" stroke="#9333ea" stroke-width="2.2" points="60.0,151.7 355.0,151.7 650.0,151.7"/>
 <rect x="668" y="115" width="12" height="12" rx="2" fill="#9333ea"/>
 <text x="686" y="125" font-family="sans-serif" font-size="11" fill="#111827">nginx-waf (58.3%)</text>
 <circle cx="60.0" cy="113.0" r="4.5" fill="#ea580c"/>
-<circle cx="650.0" cy="113.3" r="4.5" fill="#ea580c"/>
-<polyline fill="none" stroke="#ea580c" stroke-width="2.2" points="60.0,113.0 650.0,113.3"/>
+<circle cx="355.0" cy="113.3" r="4.5" fill="#ea580c"/>
+<circle cx="650.0" cy="112.5" r="4.5" fill="#ea580c"/>
+<polyline fill="none" stroke="#ea580c" stroke-width="2.2" points="60.0,113.0 355.0,113.3 650.0,112.5"/>
 <rect x="668" y="137" width="12" height="12" rx="2" fill="#ea580c"/>
-<text x="686" y="147" font-family="sans-serif" font-size="11" fill="#111827">openappsec-waf (72.9%)</text>
+<text x="686" y="147" font-family="sans-serif" font-size="11" fill="#111827">openappsec-waf (73.2%)</text>
 <circle cx="60.0" cy="114.3" r="4.5" fill="#0891b2"/>
+<circle cx="355.0" cy="129.2" r="4.5" fill="#0891b2"/>
+<polyline fill="none" stroke="#0891b2" stroke-width="2.2" points="60.0,114.3 355.0,129.2"/>
 <rect x="668" y="159" width="12" height="12" rx="2" fill="#0891b2"/>
 <text x="686" y="169" font-family="sans-serif" font-size="11" fill="#111827">wafi-crs+semantic</text>
 <circle cx="60.0" cy="135.0" r="4.5" fill="#ca8a04"/>
+<circle cx="355.0" cy="142.0" r="4.5" fill="#ca8a04"/>
+<polyline fill="none" stroke="#ca8a04" stroke-width="2.2" points="60.0,135.0 355.0,142.0"/>
 <rect x="668" y="181" width="12" height="12" rx="2" fill="#ca8a04"/>
 <text x="686" y="191" font-family="sans-serif" font-size="11" fill="#111827">wafi-semantic</text>
 <circle cx="60.0" cy="144.9" r="4.5" fill="#4b5563"/>
+<circle cx="355.0" cy="145.4" r="4.5" fill="#4b5563"/>
+<polyline fill="none" stroke="#4b5563" stroke-width="2.2" points="60.0,144.9 355.0,145.4"/>
 <rect x="668" y="203" width="12" height="12" rx="2" fill="#4b5563"/>
 <text x="686" y="213" font-family="sans-serif" font-size="11" fill="#111827">wafi-waf</text>
 </svg>
