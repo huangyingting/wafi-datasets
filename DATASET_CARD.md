@@ -6,7 +6,7 @@
 
 1. **External WAF Benchmarking (Track A — Air-Gapped)**: Unmodified external suites (`blazehttp`, `attackset_httpparams`, `attackset_csic2010`) evaluated verbatim and with protocol-split scoring (`400/413/414/431` protocol rejections separated from `403` WAF detections). **Never used for training or tuning.**
 2. **Internal Evaluation, Regression & Profiling (Track B — Silver & Splits)**: Lossless Canonical HTTP v3 records split with mathematical zero-leakage guarantees (`train` ~70%, `val` ~10%, `locked_holdout` ~20%, `eval_temporal` 2025+ CVEs, plus `api_security`).
-3. **ML Attack Detection Training (Track B — Gold ML Parquet)**: Value-level contextual records (`[SLOT:...] [METHOD:...] [KEY:...] <value>`) aligned with `wafi-inspect` and `wafi-guard` (DeBERTa-v3 CPU inference).
+3. **ML Attack Detection Training (Track B — Gold ML Parquet)**: Value-level contextual records (`[SLOT:...] [METHOD:...] <value>`, with raw `param_key` omitted from `model_input` by default to prevent parameter-name shortcuts) aligned with `wafi-inspect` and `wafi-guard` (DeBERTa-v3 CPU inference).
 
 ---
 
@@ -19,12 +19,16 @@ Every build verified by `wafi-ds verify` enforces:
 - **Zero CVE Overlap**: No `CVE-ID` can exist in both `train` and `locked_holdout`/`eval_temporal`.
 - **Cross-Track Dedup Gate**: Any `train` request or parameter value whose `raw_sha256`, `payload_skeleton`, or `value_skeleton` matches Track A external benchmarks is purged prior to Parquet export.
 - **Zero Value-Hash Overlap**: No `value_sha256` present in `val`, `locked_holdout`, or `eval_temporal` is allowed in `train`.
-- **Shortcut Sanitization**:
-  - Anonymization hash tokens (`\b[a-z]_[0-9a-f]{8,}\b`) are replaced with `<ANON>` in ML views.
-  - Shortcut headers (`Host`, `Connection`, `Sec-CH-UA*`) are excluded from value-level ML features.
+- **Shortcut Sanitization & Purification (`v1.2 → v2.0`)**:
+  - **Salt-Invariant Exact Dyadic Slot Balancing (`v2.0`)**: Every `(method, surface)` slot in `train` is balanced in exact dyadic rational units (`3:5` → exact IEEE-754 `0.375`, `1:1` → `0.5`, `1:3` → `0.25`) with scarce-benign orphan attacks re-homed to a benign-rich slot of the same surface. Guarantees `train_max_slot_rate_deviation == 0.0` and `metadata_auc_slot_method_only == 0.5000` on BOTH `locked_holdout` and `val` under any split salt (gated at `<= 0.60`, verified by multi-salt tests).
+  - **Field-Level Attack Attribution (`v1.2`)**: Only fields carrying actual attack constructs are labeled positive in attack requests; normal `User-Agent`, `Referer`, and session `Cookie` values inside attack requests are never mislabeled (`boilerplate_header_leaks_in_attacks == 0`), and multi-label languages are refined per field (e.g., XXE inside SSRF).
+  - **Length-Shortcut Mitigation & Long-Context Wrapping (`v1.2 → v2.0`)**: Near-duplicate payload skeletons are capped (`max_per_payload_skeleton: 5`), benign lengths are prioritized toward attack-comparable ranges, and 15% of train attacks are embedded into 200B–2.2 KiB realistic prose/JSON wrappers (at beginning, middle, and tail), keeping `length_only_train_auc <= 0.65` and `length_only_holdout_auc <= 0.65`.
+  - **CRS Negative-Test & Hard-Benign Hygiene (`v2.0`)**: Rule-narrowing OWASP CRS `no_expect_ids` tests carrying real RCE/SQLi/Shellshock/PHP exploits are excluded from benign ingestion, while `wafi_hard_benign` includes developer prose, modern APIs, cookies, **symmetrically encoded benign** (URL/Base64/Hex), and **quoted-attack support-ticket/doc prose** (`priority_benign_sources` reserved ahead of cap truncation).
+  - Anonymization hash tokens (`\b[a-z]_[0-9a-f]{8,}\b`) are replaced with `<ANON>` in ML views (`anon_hash_token_leaks == 0`).
+  - Shortcut headers (`Host`, `Connection`, `Content-Length`, `Accept-Encoding`, `Sec-CH-UA*`) are excluded from value-level ML features.
   - Oversized binary uploads (`is_large_binary`) are excluded from text ML training while kept lossless in Silver HTTP.
   - Known noisy classes (`wamm` CWE-248/CWE-94 cross-labeled SQLi) and single-character `minimal_probe` rows are excluded from `semantic_cascade_v1` training while preserved for stratified evaluation in `locked_holdout`.
-- **Train-Only Augmentation**: Evasion transforms (selective/double URL encoding, keyword case jitter, comment/whitespace substitution) run **only** on underrepresented `train` classes and never touch `val`, `locked_holdout`, or `eval_temporal`.
+- **Train-Only Augmentation**: Evasion transforms (selective/double URL encoding, keyword case jitter, comment/whitespace substitution, and long-context wrapping) run **only** on `train` and never touch `val`, `locked_holdout`, or `eval_temporal`.
 
 ---
 
