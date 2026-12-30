@@ -53,8 +53,13 @@ CONF
       BEFORE_CRS="[\"$WORK/parity.conf\"]"
     fi
 
+    cat > "$WORK/security-block.toml" <<'SEC'
+[defaults]
+waf = { mode = "block" }
+SEC
     _write_wafi_toml() {
       local mode_line="$1"
+      local sec_block="$2"
       cat > "$WORK/wafi.toml" <<TOML
 listen = "127.0.0.1:${LISTEN_PORT}"
 admin_listen = "127.0.0.1:19101"
@@ -72,6 +77,7 @@ ${mode_line}
 ${CRS_TOML}
 semantic = ${SEMANTIC}
 before_crs = ${BEFORE_CRS}
+${sec_block}
 
 [[sites]]
 name = "bench"
@@ -79,9 +85,9 @@ kind = "proxy"
 upstreams = ["http://${BACKEND_ADDR}"]
 TOML
     }
-    _write_wafi_toml ""
+    _write_wafi_toml "" $'\n[security]\npolicy_file = "'"$WORK"'/security-block.toml"'
     if ! "$WAFI_BIN" check --config "$WORK/wafi.toml" >/dev/null 2>&1; then
-      _write_wafi_toml 'mode = "block"'
+      _write_wafi_toml 'mode = "block"' ""
       "$WAFI_BIN" check --config "$WORK/wafi.toml" >/dev/null
     fi
     nohup "$WAFI_BIN" serve --config "$WORK/wafi.toml" > "$WORK/wafi.log" 2>&1 &
