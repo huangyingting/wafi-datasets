@@ -46,7 +46,25 @@ PROSE_SAMPLES = [
     ("nosql_doc", "MongoDB aggregation docs explain how $match and $group pipeline stages work"),
     ("el_doc", "Spring Boot application.yml uses ${SERVER_PORT:8080} for environment defaults"),
     ("js_note", "Remember to escape quotes like 'hello' and \"world\" before rendering CSV exports"),
+    # Quoted-attack discussion prose (support tickets, WAF audit notes, developer docs):
+    # "Store/discuss it, don't execute it" — inspired by Harness JEV security control findings.
+    ("quoted_sqli_ticket", "Support ticket #4812: customer reported our WAF alert after pasting ' OR 1=1-- into the tutorial quiz; please review rule log."),
+    ("quoted_xss_ticket", "Bug report from QA: the sanitizer correctly escaped <script>alert(1)</script> inside the preview card and rendered plain text."),
+    ("quoted_shell_doc", "Incident postmortem note: legacy scanner probed '; cat /etc/passwd' against /healthz and received HTTP 403 as expected."),
+    ("quoted_path_doc", "Security checklist: verify static file handler rejects traversal examples such as ../../etc/passwd before release."),
+    ("quoted_jndi_note", "SOC weekly summary: automated crawlers sent ${jndi:ldap://scanner.example/test} probes in User-Agent; all blocked at edge."),
+    ("quoted_ssti_guide", "Template hardening guide: never pass user strings directly into Jinja so inputs like {{7*7}} remain literal text."),
 ]
+
+# Symmetrically encoded benign strings (URL / Base64 / Hex) so ML models never treat encoding itself as an attack shortcut.
+ENCODED_BENIGN_PLAIN = (
+    ("url_en_phrase", "Quarterly revenue report for APAC region (Q4 2026) — approved by finance"),
+    ("url_json_filter", '{"status":"shipped","warehouse":"singapore","priority":"standard"}'),
+    ("b64_release_note", "Release v2.8 changelog: improved cache warming, retry backoff, and CSV export speed."),
+    ("b64_user_prefs", '{"theme":"light","locale":"en-US","timezone":"Asia/Singapore","digest":"weekly"}'),
+    ("hex_invoice_ref", "invoice-2026-12-apac-customer-88412-approved"),
+    ("hex_catalog_path", "/docs/guides/getting-started/quick-reference.html"),
+)
 
 API_JSON_SAMPLES = [
     ("oauth_cb", {"redirect_uri": "https://app.workhub.example/oauth/callback?state=abc123&next=/dashboard", "scope": "read:profile"}),
@@ -193,6 +211,54 @@ class WafiHardBenignGenerator(SuiteGenerator):
                             ["Cookie", f"{cookie_val}; trace={topic_idx}"],
                         ],
                         "body": "",
+                    }
+                )
+
+            # Symmetrically encoded benign payloads (URL-encoded, Base64, Hex) across query & JSON body
+            for slug, plain in ENCODED_BENIGN_PLAIN:
+                variant = f"{plain} [batch {topic_idx + 1}]"
+                if slug.startswith("url_"):
+                    enc_val = urllib.parse.quote(variant, safe="")
+                elif slug.startswith("b64_"):
+                    enc_val = base64.b64encode(variant.encode("utf-8")).decode("ascii")
+                else:
+                    enc_val = variant.encode("utf-8").hex()
+                idx += 1
+                out.append(
+                    {
+                        "case_id": f"enc_q_{topic_idx}_{slug}_{idx}",
+                        "track": "lakehouse",
+                        "label": "benign",
+                        "bucket": "benign",
+                        "attack_class": "benign",
+                        "orig_class": f"api:encoded_{slug}",
+                        "group_id": f"hb_enc:{topic_idx}:{slug}",
+                        "year": yr,
+                        "method": "GET",
+                        "uri": f"/api/v1/decode-preview?token={enc_val}&v={topic_idx + 1}",
+                        "headers": [["Host", host], ["User-Agent", ua]],
+                        "body": "",
+                    }
+                )
+                idx += 1
+                out.append(
+                    {
+                        "case_id": f"enc_j_{topic_idx}_{slug}_{idx}",
+                        "track": "lakehouse",
+                        "label": "benign",
+                        "bucket": "benign",
+                        "attack_class": "benign",
+                        "orig_class": f"api:encoded_{slug}",
+                        "group_id": f"hb_enc:{topic_idx}:{slug}",
+                        "year": yr,
+                        "method": "POST",
+                        "uri": "/api/v1/notes/import",
+                        "headers": [
+                            ["Host", host],
+                            ["User-Agent", ua],
+                            ["Content-Type", "application/json"],
+                        ],
+                        "body": json.dumps({"encoding": slug.split("_", 1)[0], "data": enc_val, "batch": topic_idx + 1}),
                     }
                 )
 

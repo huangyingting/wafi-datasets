@@ -329,11 +329,32 @@ def _compute_meta_auc(
     )
 
 
+_LONG_CATALOG_PAD_A = (
+    "Catalog release notes for enterprise commerce platform v4.8: regional fulfillment centers synchronized "
+    "inventory snapshots across Tokyo, Singapore, Frankfurt, and Virginia with sub-second replication lag. "
+    "Product categories include office ergonomics, studio lighting, acoustic panels, mechanical keyboards, "
+    "USB-C docking stations, thermal label printers, and modular cable trays. Warehouse telemetry tracks "
+    "pallet weight, carton dimensions, carrier SLA windows, and customs tariff codes for cross-border freight. "
+    "Customer care guidelines recommend confirming order reference IDs, invoice currency, and shipping tier "
+    "before issuing partial refunds or replacement labels. "
+)
+_LONG_CATALOG_PAD_B = (
+    "Observability summary: Prometheus scrapers recorded 99.98% availability across edge POPs with p95 "
+    "origin latency at 42ms and zero TLS handshake failures. Database read replicas completed scheduled "
+    "vacuuming during the Sunday maintenance window while cache warming preserved hit ratios above 94%. "
+    "Audit trails are archived in immutable object storage with 90-day lifecycle retention policies and "
+    "automated checksum verification on every hourly export batch."
+)
+
 _BENIGN_WRAPPERS = (
     "Quarterly platform review notes: the engineering team verified cache hit rates, latency percentiles, and regional failover across three clusters. Reference input: {payload} — please archive after release sign-off and notify the analytics desk.",
     '{{"article":"Release 2.6 summary covering observability dashboards, schema migrations, and API client retries for partner integrations.","comment":"{payload}","tags":["release","ops","backend"],"locale":"en-US","reviewed":true}}',
     "Customer support ticket #48219 regarding dashboard export formatting and timezone offsets in CSV downloads. User pasted diagnostic string: {payload} while reproducing the pagination filter on Chrome 131.",
     "Documentation draft for internal search syntax: users may combine filters, date ranges, and quoted phrases when querying archived reports. Example query note: {payload} (see section 4.2 for escaping guidelines).",
+    # Large-context wrappers (1.2-2.2 KiB) embedding payload at beginning, middle, and tail to defeat large-payload dilution!
+    "{payload} — " + _LONG_CATALOG_PAD_A + _LONG_CATALOG_PAD_B,
+    _LONG_CATALOG_PAD_A + " Attached note: {payload}. " + _LONG_CATALOG_PAD_B,
+    _LONG_CATALOG_PAD_A + _LONG_CATALOG_PAD_B + " Trailing diagnostic field: {payload}",
 )
 
 
@@ -400,17 +421,43 @@ def _run_shortcut_audit(
             train_track_a_leaks += 1
 
     train_rows = rows_by_split.get("train", [])
+    val_rows = rows_by_split.get("val", [])
     hold_rows = rows_by_split.get("locked_holdout", [])
     slot_method_auc = _compute_meta_auc(
         train_rows, hold_rows, lambda r: (r["method"], r["surface"])
     )
+    val_slot_method_auc = _compute_meta_auc(
+        train_rows, val_rows, lambda r: (r["method"], r["surface"])
+    )
     with_key_auc = _compute_meta_auc(
         train_rows, hold_rows, lambda r: (r["method"], r["surface"], r["param_key"])
+    )
+    # Measure exact train slot attack-rate deviation from global train prior (0.0 => exact independence)
+    tr_pos_by_slot: collections.Counter[Tuple[str, str]] = collections.Counter()
+    tr_tot_by_slot: collections.Counter[Tuple[str, str]] = collections.Counter()
+    for r in train_rows:
+        sk = (r["method"], r["surface"])
+        tr_tot_by_slot[sk] += 1
+        if r["label"] == 1:
+            tr_pos_by_slot[sk] += 1
+    tr_prior = sum(tr_pos_by_slot.values()) / max(1, len(train_rows))
+    max_slot_rate_dev = round(
+        max(
+            (abs((tr_pos_by_slot[sk] / cnt) - tr_prior) for sk, cnt in tr_tot_by_slot.items() if cnt > 0),
+            default=0.0,
+        ),
+        6,
     )
     # Compute length predictability on TRAIN (what the model actually trains on!) and HOLDOUT
     train_len_auc = _compute_length_auc(train_rows)
     hold_len_auc = _compute_length_auc(hold_rows)
-    auc_ok = (max_metadata_auc <= 0.0) or (slot_method_auc <= max_metadata_auc) or (len(hold_rows) < 200)
+    auc_ok = (
+        (max_metadata_auc <= 0.0)
+        or (
+            (slot_method_auc <= max_metadata_auc or len(hold_rows) < 200)
+            and (val_slot_method_auc <= max_metadata_auc or len(val_rows) < 200)
+        )
+    )
     len_ok = (max_length_auc <= 0.0) or (train_len_auc <= max_length_auc) or (len(train_rows) < 200)
 
     return {
@@ -421,6 +468,8 @@ def _run_shortcut_audit(
         "train_vs_eval_value_sha256_overlap": train_eval_value_overlap,
         "include_param_key_in_model_input": include_param_key,
         "metadata_auc_slot_method_only": slot_method_auc,
+        "metadata_auc_slot_method_val": val_slot_method_auc,
+        "train_max_slot_rate_deviation": max_slot_rate_dev,
         "metadata_auc_if_param_key_included": with_key_auc,
         "length_only_train_auc": train_len_auc,
         "length_only_holdout_auc": hold_len_auc,
@@ -585,11 +634,48 @@ def _balance_train_slots(
     desired_ratio = total_ben_quota / max(1, len(attacks_out))
     hb_frac = target_hb / max(1, total_ben_quota)
 
-    # Match each slot's attack:benign ratio closely to `desired_ratio` (cap excess attacks in slots with scarce benign,
-    # and cap excess benign in slots with scarce attacks — ZERO unbalanced leftover dump-back!).
+    # Pick an exact dyadic rational (atk_unit : ben_unit) where atk_unit + ben_unit is a power of 2
+    # so `atk_unit / (atk_unit + ben_unit)` is bit-for-bit exact in IEEE-754 across every slot size.
+    # This eliminates +-1 row rounding drift that otherwise creates spurious rank ordering in ROC-AUC
+    # and guarantees exact P(attack | method, surface) == P(attack) under ANY split salt!
+    if len(attacks_out) < 200 or desired_ratio < 1.33:
+        atk_unit, ben_unit = 1, 1  # p = 1/2 = 0.500 (exact)
+    elif desired_ratio < 2.33:
+        atk_unit, ben_unit = 3, 5  # p = 3/8 = 0.375 (exact)
+    else:
+        atk_unit, ben_unit = 1, 3  # p = 1/4 = 0.250 (exact)
+
     atk_by_slot: Dict[Tuple[str, str], List[Dict[str, Any]]] = collections.defaultdict(list)
     for r in attacks_out:
         atk_by_slot[(r["method"], r["surface"])].append(r)
+
+    # Re-home attacks from ultra-rare slots that lack `ben_unit` benign rows onto a benign-rich slot
+    # with the same surface (or the largest benign slot) so zero attack payloads are lost AND no
+    # unbalanced attack-only slot shifts the global prior off `atk_unit / (atk_unit + ben_unit)`.
+    benign_rich_slots = sorted(
+        (
+            (len(hb_by_slot.get(sk, [])) + len(eb_by_slot.get(sk, [])), sk)
+            for sk in (set(hb_by_slot) | set(eb_by_slot))
+        ),
+        reverse=True,
+    )
+    fallback_slot = benign_rich_slots[0][1] if benign_rich_slots else None
+    if fallback_slot is not None:
+        for slot in list(atk_by_slot.keys()):
+            avail_ben = len(hb_by_slot.get(slot, [])) + len(eb_by_slot.get(slot, []))
+            if avail_ben < ben_unit:
+                orphans = atk_by_slot.pop(slot)
+                same_surf = [sk for cnt, sk in benign_rich_slots if sk[1] == slot[1] and cnt >= ben_unit]
+                dest_m, dest_s = same_surf[0] if same_surf else fallback_slot
+                for base in orphans:
+                    rehomed = dict(base)
+                    rehomed["method"] = dest_m
+                    rehomed["surface"] = dest_s
+                    rehomed["model_input"] = format_model_input(
+                        dest_s, dest_m, base["param_key"], base["value"], include_param_key=include_param_key
+                    )
+                    atk_by_slot[(dest_m, dest_s)].append(rehomed)
+
     for lst in atk_by_slot.values():
         rng.shuffle(lst)
 
@@ -601,16 +687,13 @@ def _balance_train_slots(
         hb_list = hb_by_slot.get(slot, [])
         eb_list = eb_by_slot.get(slot, [])
         avail_ben = len(hb_list) + len(eb_list)
-        if avail_ben == 0:
-            # Rare attack-only slot (e.g. raw_body XML): keep modest share so it never dominates metadata
-            balanced_atk.extend(a_list[: min(len(a_list), 1500)])
+        units = min(len(a_list) // atk_unit, avail_ben // ben_unit)
+        if units <= 0:
             continue
-        # Max attacks this slot can support at exact `desired_ratio` (allow up to 1.05x slack)
-        max_a = max(1, int(math.ceil(avail_ben / max(0.25, desired_ratio))))
-        take_a = min(len(a_list), max_a)
+        take_a = units * atk_unit
+        need_ben = units * ben_unit
         balanced_atk.extend(a_list[:take_a])
 
-        need_ben = min(avail_ben, int(round(take_a * desired_ratio)))
         take_hb = min(len(hb_list), int(round(need_ben * hb_frac)))
         take_eb = min(len(eb_list), need_ben - take_hb)
         # If easy_benign was short, top up from hard_benign (and vice versa) within exact `need_ben`
@@ -623,6 +706,9 @@ def _balance_train_slots(
             take_eb += min(rem, len(eb_list) - take_eb)
         hb_out.extend(hb_list[:take_hb])
         eb_out.extend(eb_list[:take_eb])
+
+    if not balanced_atk:
+        return attacks, hard_benign[:target_hb], easy_benign[:target_eb]
 
     return balanced_atk, hb_out, eb_out
 

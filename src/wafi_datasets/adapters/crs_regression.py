@@ -7,6 +7,7 @@ false-positive benign tests (`no_expect_ids`), preserving rule family taxonomy.
 from __future__ import annotations
 
 import base64
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -15,6 +16,22 @@ import yaml
 from wafi_datasets.adapters import register_adapter
 from wafi_datasets.adapters.base import IngestContext, SourceAdapter
 from wafi_datasets.core.http_wire import normalize_http_bytes
+
+
+# Rule-narrowing / PL-boundary CRS `no_expect_ids` tests that actually carry real exploit payloads
+# (caught by sibling CRS rules or higher paranoia levels) — never mislabel them as benign!
+_CRS_NARROWING_ATTACK_DESC_RE = re.compile(
+    r"(?:(?<!false\s)positive\s+test|true\s+positive|false[- ]negative|cannot\s+be\s+catched|"
+    r"should\s+not\s+be\s+detected\s+at\s+pl|system\s+command\s+injection|"
+    r"unix\s+command\s+injection|detects\s+chained\s+sql|path\s+traversal\s+attack|"
+    r"ssrf\s*-\s*negative\s+test|rce\s+(?:from|passed)|concatenation\s+with\s+rce)",
+    re.I,
+)
+_CRS_EMBEDDED_EXPLOIT_RE = re.compile(
+    r"(?:union\s+all\s+select\s+null|pg_sleep\s*\(|dbms_ldap|select\s*\(\s*sleep\s*\(|"
+    r"\(\)\s*(?:%20|\s)*\{\s*(?:%20|\s)*:;\s*\};|xp_cmdshell|<\?php\s+(?:var_dump|system|eval|exec|shell_exec)\b)",
+    re.I,
+)
 
 
 CRS_DIR_TO_CLASS: List[Tuple[str, str, str]] = [
@@ -108,15 +125,21 @@ class CrsRegressionAdapter(SourceAdapter):
 
                     expect_ids = log.get("expect_ids") or []
                     no_expect_ids = log.get("no_expect_ids") or []
+                    match_regex = log.get("match_regex")
                     status = out.get("status")
+                    desc_s = str(test.get("desc") or "")
 
-                    if expect_ids or (
-                        isinstance(status, int) and status in (400, 403, 405, 413)
+                    if (
+                        expect_ids
+                        or match_regex
+                        or (isinstance(status, int) and status in (400, 403, 405, 413))
                     ):
                         label = "attack"
                         bucket = default_bucket
                         atk_cls = default_cls
                     elif no_expect_ids or log.get("no_match_regex") or status == 200:
+                        if _CRS_NARROWING_ATTACK_DESC_RE.search(desc_s):
+                            continue
                         label = "benign"
                         bucket = "benign"
                         atk_cls = "benign"
@@ -125,6 +148,10 @@ class CrsRegressionAdapter(SourceAdapter):
 
                     raw_b = _stage_to_raw_http(inp)
                     if not raw_b:
+                        continue
+                    if label == "benign" and _CRS_EMBEDDED_EXPLOIT_RE.search(
+                        raw_b.decode("latin-1", "replace")
+                    ):
                         continue
                     idx += 1
                     ctx.bump_raw()
