@@ -72,6 +72,7 @@ semantic = ${SEMANTIC}
 before_crs = ${BEFORE_CRS}
 
 [[sites]]
+name = "bench"
 kind = "proxy"
 upstreams = ["http://${BACKEND_ADDR}"]
 TOML
