@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # Fair baseline runner for WaFi Gateway profiles:
-#   - `wafi-waf`          : pinned OWASP CRS v4.32.0 PL1 (identical waf.conf as nginx/caddy!)
-#   - `wafi-semantic`     : canonical wafi-semantic 13-language ruleset only
-#   - `wafi-crs+semantic` : pinned OWASP CRS v4.32.0 PL1 + canonical wafi-semantic ruleset
+#   - `wafi-waf`          : pinned OWASP CRS v4.32.0 PL1 (same CRS checkout as nginx/caddy), semantic off
+#   - `wafi-semantic`     : WaFi's built-in wafi-semantic 13-language rules only, no CRS
+#   - `wafi-crs+semantic` : pinned OWASP CRS v4.32.0 PL1 + built-in semantic rules (before REQUEST-949)
+#
+# The gateway assembles its own rule set from `[waf] crs`/`semantic`: its built-in engine
+# settings (body processors, body-error rules 200002-200016, SecRequestBodyLimit = max_body_bytes)
+# replace the shared waf.conf's engine block, whose 200002-200004 would clash with them.
+# The CRS itself (crs-setup.conf.example + rules/*.conf, PL1, threshold 5) is identical.
 #
 # Env:
 #   WAFI_GATEWAY_BIN      path to compiled `wafi-gateway` binary
-#   WAFI_SEMANTIC_CONF    path to WaFi's canonical `semantic-rules.conf` (required for semantic profiles)
+#   WAFI_BENCH_PARITY=1   also load the shared waf.conf's remaining engine settings as `before_crs`
+#                         (SecRequestBodyLimit 13107200, SecRequestBodyNoFilesLimit 131072,
+#                         XML body processor rule 200000); off by default (the gateway as shipped)
 # Usage: wafi_waf.sh start|stop|version <profile> <work_dir>
 set -euo pipefail
 
@@ -17,7 +24,7 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 LISTEN_PORT=${BENCH_LISTEN_PORT:-18081}
 BACKEND_ADDR=${BENCH_BACKEND_ADDR:-127.0.0.1:18080}
 WAFI_BIN=${WAFI_GATEWAY_BIN:-wafi-gateway}
-SEM_CONF=${WAFI_SEMANTIC_CONF:-}
+PARITY=${WAFI_BENCH_PARITY:-0}
 
 case "$ACTION" in
   start)
@@ -27,21 +34,24 @@ case "$ACTION" in
     [[ -f "$WORK/keys.json" ]] || "$WAFI_BIN" keys --file "$WORK/keys.json" create --name bench >/dev/null
 
     case "$PROFILE" in
-      wafi-waf)
-        RULES_TOML="[\"$WORK/waf.conf\"]"
-        ;;
-      wafi-semantic)
-        [[ -n "$SEM_CONF" && -f "$SEM_CONF" ]] || { echo "WAFI_SEMANTIC_CONF required for wafi-semantic" >&2; exit 2; }
-        RULES_TOML="[\"$SEM_CONF\"]"
-        ;;
-      wafi-crs+semantic)
-        [[ -n "$SEM_CONF" && -f "$SEM_CONF" ]] || { echo "WAFI_SEMANTIC_CONF required for wafi-crs+semantic" >&2; exit 2; }
-        RULES_TOML="[\"$WORK/waf.conf\", \"$SEM_CONF\"]"
-        ;;
+      wafi-waf)          CRS_TOML="crs = \"$WORK/crs\""; SEMANTIC=false ;;
+      wafi-semantic)     CRS_TOML="";                     SEMANTIC=true ;;
+      wafi-crs+semantic) CRS_TOML="crs = \"$WORK/crs\""; SEMANTIC=true ;;
       *)
         echo "unknown wafi profile: $PROFILE" >&2; exit 2
         ;;
     esac
+
+    BEFORE_CRS="[]"
+    if [[ "$PARITY" == "1" ]]; then
+      cat > "$WORK/parity.conf" <<'CONF'
+SecRequestBodyLimit 13107200
+SecRequestBodyNoFilesLimit 131072
+SecRule REQUEST_HEADERS:Content-Type "^(?:application(?:/soap\+|/)|text/)xml" \
+  "id:'200000',phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML"
+CONF
+      BEFORE_CRS="[\"$WORK/parity.conf\"]"
+    fi
 
     cat > "$WORK/wafi.toml" <<TOML
 listen = "127.0.0.1:${LISTEN_PORT}"
@@ -57,7 +67,9 @@ max_connections_per_ip = 1000000
 
 [waf]
 mode = "block"
-rules = ${RULES_TOML}
+${CRS_TOML}
+semantic = ${SEMANTIC}
+before_crs = ${BEFORE_CRS}
 
 [[sites]]
 kind = "proxy"

@@ -97,7 +97,6 @@ jobs:
             echo "$WAFI_READ_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin >/dev/null 2>&1
             CID=$(docker create "$WAFI_IMAGE")
             docker cp "$CID:/usr/local/bin/wafi-gateway" /tmp/wafi-bin/wafi-gateway
-            docker cp "$CID:/etc/wafi/semantic-rules.conf" /tmp/wafi-bin/semantic-rules.conf 2>/dev/null || true
             docker rm -f "$CID" >/dev/null
             chmod +x /tmp/wafi-bin/wafi-gateway
             echo "wafi_sha=$WAFI_IMAGE" >> "$GITHUB_OUTPUT"
@@ -129,7 +128,6 @@ jobs:
               (cd /tmp/wafi-src && cargo build --release --quiet -p wafi-core --example api_cve_eval >/dev/null)
               cp /tmp/wafi-src/target/release/examples/api_cve_eval /tmp/wafi-bin/api_cve_eval
             fi
-            cp /tmp/wafi-src/scripts/bench/eval/semantic-rules.conf /tmp/wafi-bin/semantic-rules.conf
             # Immediately wipe ephemeral private source tree before running benchmarks
             rm -rf /tmp/wafi-src
           fi
@@ -145,7 +143,6 @@ jobs:
           [[ "$FULL_SUITE" == "true" ]] && FULL_FLAG="--full"
 
           export WAFI_GATEWAY_BIN=/tmp/wafi-bin/wafi-gateway
-          export WAFI_SEMANTIC_CONF=/tmp/wafi-bin/semantic-rules.conf
 
           IFS=',' read -ra PROFS <<< "$WAFI_PROFILES"
           for PROF in "${PROFS[@]}"; do
