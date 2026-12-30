@@ -7,7 +7,13 @@ import json
 import yaml
 
 from wafi_datasets.core.registry import load_registry
-from wafi_datasets.core.taxonomy import refine_field_langs, value_has_strong_attack_construct
+from wafi_datasets.core.taxonomy import (
+    benign_value_skeleton,
+    has_fallback_attack_operator,
+    is_plain_external_url_or_path,
+    refine_field_langs,
+    value_has_strong_attack_construct,
+)
 from wafi_datasets.pipeline.ingest import run_ingest
 from wafi_datasets.pipeline.ml_export import _balance_train_slots, _compute_length_auc, _compute_meta_auc, run_ml_export
 from wafi_datasets.pipeline.split import run_split
@@ -197,17 +203,18 @@ def test_ml_shortcut_audit_passes_under_multiple_salts(tmp_path: Path):
             }
         )
     for i in range(750):
-        # Skew benign heavily toward GET/cookie, POST/body_arg, and GET/header with varied realistic lengths
-        pad = (" overview release notes section" * ((i % 8) + 1))[: (i % 7) * 45]
+        # Skew benign heavily toward GET/cookie, POST/body_arg, and GET/header with varied realistic lengths & words
+        tok = f"{chr(97 + (i % 26))}{chr(97 + ((i // 26) % 26))}{chr(97 + ((i // 7) % 26))}"
+        pad = (f" {tok} overview release notes section" * ((i % 8) + 1))[: (i % 7) * 45]
         if i % 3 == 0:
-            method, uri, body = "GET", f"/home/page_{i}?tab=select+news+from+archive+{i}" + pad.replace(" ", "+"), ""
-            hdrs = [["Host", f"site{i % 25}.example"], ["Cookie", f"prefs=theme='dark'&id={i}&note={pad.replace(' ', '_')}; _ga=GA1.2.{i}.1735689600"]]
+            method, uri, body = "GET", f"/home/page_{i}?tab=select+{tok}+news+from+archive+{i}" + pad.replace(" ", "+"), ""
+            hdrs = [["Host", f"site{i % 25}.example"], ["Cookie", f"prefs=theme='{tok}'&id={i}&note={pad.replace(' ', '+')}; _ga=GA1.2.{i}.1735689600"]]
         elif i % 3 == 1:
-            method, uri, body = "POST", "/forum/post", f"text=O'Brien+wrote+about+select+from+table+{i}+<b>ok</b>+" + pad.replace(" ", "+")
+            method, uri, body = "POST", "/forum/post", f"text=O'Brien+wrote+{tok}+about+select+from+table+{i}+<b>ok</b>+" + pad.replace(" ", "+")
             hdrs = [["Host", f"site{i % 25}.example"], ["Content-Type", "application/x-www-form-urlencoded"]]
         else:
-            method, uri, body = "GET", f"/docs/guide_{i}?q=item+{i}+" + pad.replace(" ", "+"), ""
-            hdrs = [["Host", f"site{i % 25}.example"], ["User-Agent", f"DocReader/1.{i} (custom 'check'{pad[:60]})"]]
+            method, uri, body = "GET", f"/docs/guide_{i}?q=item+{tok}+{i}+" + pad.replace(" ", "+"), ""
+            hdrs = [["Host", f"site{i % 25}.example"], ["User-Agent", f"DocReader-{tok}/1.{i} (custom 'check'{pad[:60]})"]]
         records.append(
             {
                 "id": f"ben_{i}",
@@ -348,4 +355,25 @@ def test_crs_regression_skips_rule_narrowing_exploit_negative_tests(tmp_path: Pa
     assert len(recs) == 1
     assert recs[0]["label"] == "benign"
     assert "release+notes" in recs[0]["body"]
+
+
+def test_v2_1_benign_skeleton_and_plain_url_fallback_purification():
+    # 1. Repeated telemetry YQL & localhost WS ports collapse to one skeleton so val 0.1% threshold isn't hijacked
+    s1 = benign_value_skeleton("select%20*%20from%20x%20where%20a%20%3D%20'%7B%22bp%22%3A%7B%22_a1s%22%3A%22d%3DAQABBFUzjWYCEDLPXTNwNtHFzhasMyhVB3AFEgEBAQ%22%7D%7D'")
+    s2 = benign_value_skeleton("select%20*%20from%20x%20where%20a%20%3D%20'%7B%22bp%22%3A%7B%22_a1s%22%3A%22d%3DZZZZZZZZZZZ1234567890ABCDEFGHIJKLMNOP%22%7D%7D'")
+    assert s1 == s2
+    assert benign_value_skeleton("wss://127.0.0.1:5900/") == benign_value_skeleton("wss://127.0.0.1:63333/")
+
+    # 2. Plain public URLs and relative paths MUST NOT trigger fallback attack attribution!
+    assert is_plain_external_url_or_path("https%3A%2F%2Fpicturesofmen.bestsexyblog.com") is True
+    assert is_plain_external_url_or_path("%2Fphoto%2F%3Ffbid%3D1278159210986364%26set%3Decnf.100064523511007") is True
+    assert is_plain_external_url_or_path("https://policies.google.com/") is True
+    assert has_fallback_attack_operator("https%3A%2F%2Fpicturesofmen.bestsexyblog.com") is False
+    assert has_fallback_attack_operator("%2Fphoto%2F%3Ffbid%3D1278159210986364") is False
+
+    # 3. Genuine SSRF / LFI / Unicode-escaped SSTI MUST still pass!
+    assert is_plain_external_url_or_path("http://169.254.169.254/latest/meta-data") is False
+    assert is_plain_external_url_or_path("/../../etc/passwd") is False
+    assert has_fallback_attack_operator('{"instruction":"\\u007b\\u007b7*7\\u007d\\u007d"}') is True
+
 

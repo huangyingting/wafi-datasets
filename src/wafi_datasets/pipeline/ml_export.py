@@ -30,7 +30,10 @@ from wafi_datasets.core.models import RegistryConfig
 from wafi_datasets.core.taxonomy import (
     TaxonomyResolver,
     _STD_UA_BOILERPLATE_RE,
+    benign_value_skeleton,
     has_attack_syntax_char,
+    has_fallback_attack_operator,
+    is_plain_external_url_or_path,
     refine_field_langs,
     value_has_strong_attack_construct,
     value_skeleton,
@@ -756,6 +759,8 @@ def run_ml_export(
     req_syntax_wide_cookie = bool(tf.get("require_attack_syntax_on_wide_cookies", True))
     field_attribution = bool(tf.get("field_level_attack_attribution", False))
     max_per_skel = int(tf.get("max_per_payload_skeleton", 0))
+    max_ben_skel_train = int(tf.get("max_benign_per_value_skeleton_train", 0))
+    max_ben_skel_eval = int(tf.get("max_benign_per_value_skeleton_eval", 0))
 
     bal = prof.get("balancing") or {}
     seed = int(bal.get("seed", 20261230))
@@ -771,6 +776,7 @@ def run_ml_export(
     w_ben_hard = float(weights.get("benign_hard", 1.5))
     w_ben_easy = float(weights.get("benign_easy", 0.8))
     w_hard_diff_mult = float(weights.get("hard_difficulty_multiplier", 1.0))
+    w_prio_ben_mult = float(weights.get("priority_benign_weight_multiplier", 1.0))
 
     # Load optional cross-engine difficulty index (produced by `wafi-ds tag-difficulty`)
     diff_idx_path = splits_dir / "difficulty_index.json"
@@ -859,13 +865,18 @@ def run_ml_export(
                     if strong_fields:
                         selected_fields = strong_fields
                     else:
-                        # Fallback for obfuscated/synthetic payloads: primary payload surfaces only, NEVER boilerplate UA/Referer/Cookie!
+                        # Drop generic multi-lang phishing/open-redirect URLs (e.g. hf_aiwaf 13-lang fallback)
+                        if rec["source"] == "hf_aiwaf" and len(langs) >= 10:
+                            continue
+                        # Fallback for obfuscated/synthetic payloads: primary payload surfaces only,
+                        # NEVER boilerplate UA/Referer/Cookie and NEVER plain external URLs/paths!
                         selected_fields = [
                             (s, k, v)
                             for s, k, v in fields
                             if s in ("query", "body_arg", "raw_body", "uri_path")
                             and min_len <= len(v) <= max_len
-                            and (s == "raw_body" or has_attack_syntax_char(v))
+                            and not is_plain_external_url_or_path(v)
+                            and (s == "raw_body" or has_fallback_attack_operator(v))
                         ]
                 else:
                     selected_fields = fields
@@ -954,6 +965,9 @@ def run_ml_export(
         else:
             max_hard_cap, max_easy_cap = 20000, 10000
 
+        ben_val_skel_counts: collections.Counter[str] = collections.Counter()
+        ben_skel_cap = max_ben_skel_train if is_train else max_ben_skel_eval
+
         def _collect_benign(path: Path, is_hard: bool, cap: int, target: List[Dict[str, Any]]) -> None:
             nonlocal cross_track_dropped, eval_overlap_dropped
             if not path.exists() or cap <= 0:
@@ -988,6 +1002,8 @@ def run_ml_export(
                 b_weight = w_ben_hard if is_hard else w_ben_easy
                 if b_diff == "hard":
                     b_weight *= w_hard_diff_mult
+                if is_prio and rec.get("source") == "wafi_hard_benign":
+                    b_weight *= w_prio_ben_mult
                 for surf, key, val in b_fields:
                     if not is_prio and bulk_count >= bulk_cap:
                         break
@@ -1000,6 +1016,12 @@ def run_ml_export(
                     if is_train and value_skeleton(clean_val) in ext_fps.value_skeletons:
                         cross_track_dropped += 1
                         continue
+                    # Cap repeated benign value skeletons (prevents 50 copies of one telemetry YQL query
+                    # or localhost WS port from hijacking val's 0.1% FPR operating threshold!).
+                    if ben_skel_cap > 0 and rec.get("source") != "wafi_hard_benign":
+                        bskel = benign_value_skeleton(clean_val)
+                        if ben_val_skel_counts[bskel] >= ben_skel_cap:
+                            continue
                     vsha = hashlib.sha256(clean_val.encode("utf-8", "replace")).hexdigest()
                     if is_train and vsha in protected_eval_value_hashes:
                         eval_overlap_dropped += 1
@@ -1007,6 +1029,8 @@ def run_ml_export(
                     if vsha in seen_val_sha:
                         continue
                     seen_val_sha.add(vsha)
+                    if ben_skel_cap > 0 and rec.get("source") != "wafi_hard_benign":
+                        ben_val_skel_counts[bskel] += 1
                     if not is_train:
                         protected_eval_value_hashes.add(vsha)
                     if not is_prio:

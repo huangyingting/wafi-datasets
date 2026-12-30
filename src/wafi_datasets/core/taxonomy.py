@@ -429,6 +429,57 @@ def refine_field_langs(value: str, default_langs: List[str]) -> List[str]:
     return default_langs
 
 
+_LONG_OPAQUE_TOK_RE = re.compile(
+    r"(?:(?=[A-Za-z0-9+/=_-]{18,})(?=[A-Za-z0-9+/=_-]*[0-9])(?=[A-Za-z0-9+/=_-]*[A-Za-z])[A-Za-z0-9+/=_-]{18,}|[A-Za-z0-9+/]{24,}={0,2})",
+    re.ASCII,
+)
+_PLAIN_REL_PATH_RE = re.compile(r"^/[A-Za-z0-9._~/?#&=%+-]+$", re.ASCII)
+_PRIVATE_OR_SENSITIVE_URL_RE = re.compile(
+    r"(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\]|169\.254\.169\.254|100\.100\.100\.200|"
+    r"metadata\.google|oastify\.com|burpcollaborator|oast\.|interact\.sh|dnslog\.cn|ceye\.io|"
+    r"/etc/passwd|/etc/shadow|/proc/self|win\.ini|boot\.ini|web-inf|/\.env|/\.git/config|"
+    r"information_schema|(?:^|//)(?:10\.\d|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.))",
+    re.I,
+)
+
+
+def benign_value_skeleton(val: str) -> str:
+    """Cluster near-duplicate benign values (e.g. repeated telemetry YQL queries or local WS ports)."""
+    dec = urllib.parse.unquote_plus(val[:512]) if ("%" in val or "+" in val) else val[:512]
+    s = UUID_RE.sub("<U>", dec)
+    s = ANON_HASH_RE.sub("<A>", s)
+    s = HEX_SEG_RE.sub("<H>", s)
+    s = _LONG_OPAQUE_TOK_RE.sub("<T>", s)
+    s = QUOTED_LIT_RE.sub("'<S>'", s)
+    s = NUM_SEG_RE.sub("<N>", s)
+    return hashlib.sha256(s.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def is_plain_external_url_or_path(val: str) -> bool:
+    """True if value is merely a benign-shaped public URL or relative path with zero injection syntax."""
+    dec = urllib.parse.unquote_plus(val) if "%" in val else val
+    s = dec.strip()
+    if not s or ".." in s:
+        return False
+    for ch in "'\"<>;|`${}\\(":
+        if ch in s:
+            return False
+    if _PRIVATE_OR_SENSITIVE_URL_RE.search(s):
+        return False
+    return bool(_PLAIN_URL_RE.match(s) or _PLAIN_REL_PATH_RE.match(s))
+
+
+def has_fallback_attack_operator(text: str) -> bool:
+    """Stricter syntax-operator check for fallback attack attribution (does NOT trigger on bare `%2F` or `://`)."""
+    dec = urllib.parse.unquote_plus(text) if "%" in text else text
+    if is_plain_external_url_or_path(dec):
+        return False
+    for ch in "'\"<>;|`${}\\(":
+        if ch in dec:
+            return True
+    return ".." in dec or "\\u00" in text.lower()
+
+
 def has_attack_syntax_char(text: str) -> bool:
     """Fast engine-independent syntax check for value-level filtering."""
     for ch in "'\"<>;|`${}\\(":

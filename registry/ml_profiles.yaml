@@ -32,6 +32,8 @@ profiles:
       require_attack_syntax_on_wide_cookies: true
       field_level_attack_attribution: true
       max_per_payload_skeleton: 5
+      max_benign_per_value_skeleton_train: 5
+      max_benign_per_value_skeleton_eval: 2
     balancing:
       seed: 20261230
       max_train_per_lang: 25000
@@ -51,6 +53,7 @@ profiles:
         benign_hard: 1.5
         benign_easy: 0.8
         hard_difficulty_multiplier: 1.5
+        priority_benign_weight_multiplier: 1.5
     train_augmentation:
       enabled: true
       only_underrepresented_below: 2500

@@ -29,7 +29,8 @@ _CRS_NARROWING_ATTACK_DESC_RE = re.compile(
 )
 _CRS_EMBEDDED_EXPLOIT_RE = re.compile(
     r"(?:union\s+all\s+select\s+null|pg_sleep\s*\(|dbms_ldap|select\s*\(\s*sleep\s*\(|"
-    r"\(\)\s*(?:%20|\s)*\{\s*(?:%20|\s)*:;\s*\};|xp_cmdshell|<\?php\s+(?:var_dump|system|eval|exec|shell_exec)\b)",
+    r"\(\)\s*(?:%20|\s)*\{\s*(?:%20|\s)*:;\s*\};|xp_cmdshell|<\?php\s+(?:var_dump|system|eval|exec|shell_exec)\b|"
+    r"\{\{[^}]{1,80}\|\s*repeat\s+\d+)",
     re.I,
 )
 
