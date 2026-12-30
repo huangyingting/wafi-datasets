@@ -17,9 +17,14 @@ from wafi_datasets.core.models import SCHEMA_VERSION_HTTP, RegistryConfig, Sourc
 from wafi_datasets.core.taxonomy import TaxonomyResolver
 
 
-def compute_raw_fingerprint(spec: SourceSpec, raw_root: Path) -> Dict[str, Any]:
+def compute_raw_fingerprint(
+    spec: SourceSpec,
+    raw_root: Path,
+    data_root: Optional[Path] = None,
+    repo_root: Optional[Path] = None,
+) -> Dict[str, Any]:
     """Fast, deterministic fingerprint of raw input + adapter config for incremental rebuilds."""
-    src_path = spec.resolve_path(raw_root)
+    src_path = spec.resolve_path(raw_root, data_root, repo_root)
     opt_hash = hashlib.sha256(
         json.dumps(
             {"adapter": spec.adapter, "options": spec.options},
@@ -123,12 +128,12 @@ def run_ingest(
     eff_workers = workers if workers > 0 else min(8, os.cpu_count() or 4)
 
     for spec in specs:
-        src_path = spec.resolve_path(cfg.raw_root)
+        src_path = spec.resolve_path(cfg.raw_root, cfg.data_root, cfg.repo_root)
         if not src_path.exists():
             print(f"[ingest] SKIP {spec.name}: raw path missing ({src_path})", flush=True)
             continue
 
-        fp = compute_raw_fingerprint(spec, cfg.raw_root)
+        fp = compute_raw_fingerprint(spec, cfg.raw_root, cfg.data_root, cfg.repo_root)
         out_path = out_dir / f"{spec.name}.jsonl.zst"
         quar_path = quar_dir / f"{spec.name}.dropped.jsonl.zst"
 

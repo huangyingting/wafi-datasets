@@ -45,7 +45,9 @@ HF_TOKEN=hf_xxx uv run wafi-ds publish-hf --repo-id huangyingting/wafi-datasets
 
 # Run individual stages & tests
 uv run wafi-ds status
-uv run wafi-ds generate wafi_cve_pocs --input <spec.jsonl>
+uv run wafi-ds tag-difficulty
+uv run wafi-ds export-ml --profile semantic_cascade_v1 --extractor wafi-inspect --wafi-eval-bin <path/to/semantic_eval>
+uv run wafi-ds generate all
 uv run wafi-ds verify --write-lock
 uv run pytest
 ```
@@ -58,8 +60,8 @@ Runs every **Monday 03:00 UTC** (and on manual `workflow_dispatch`): fetches fre
 ## Automated Multi-WAF Benchmarking & Leaderboard
 
 All engines run under an identical, audited configuration ([`registry/benchmark_baseline.yaml`](registry/benchmark_baseline.yaml) + [`benchmarks/shared/waf.conf.in`](benchmarks/shared/waf.conf.in)) and must pass a **5-point Pre-Flight Fairness Gate** before scoring:
-- **Latest Leaderboard**: [`baselines/LEADERBOARD.md`](baselines/LEADERBOARD.md) (archived per snapshot in `baselines/snapshots/<snapshot_id>/`, plus updates appended to the single pinned `[Leaderboard]` Issue).
-- **Competitor Matrix (`benchmark-competitors.yml`)**: Runs automatically whenever `weekly-sync.yml` publishes a new snapshot across `nginx-waf`, `caddy-waf`, `envoy-waf`, `openappsec-waf`, `safeline-waf`, and `libinjection`.
+- **Latest Leaderboard & Trend**: [`baselines/LEADERBOARD.md`](baselines/LEADERBOARD.md) · [`baselines/TREND.md`](baselines/TREND.md) (archived per snapshot in `baselines/snapshots/<snapshot_id>/`, plus updates appended to the single pinned `[Leaderboard]` Issue).
+- **Competitor Matrix (`benchmark-competitors.yml` + `benchmark-safeline.yml`)**: Runs automatically whenever `weekly-sync.yml` publishes a new snapshot across `nginx-waf`, `caddy-waf`, `envoy-waf`, `openappsec-waf`, `libinjection`, plus dedicated async `safeline-waf`.
 - **Reverse-Triggered WaFi Evaluation (`benchmark-wafi.yml`)**: Private `huangyingting/wafi` triggers `eval-wafi` via `repository_dispatch` to evaluate `wafi-waf`, `wafi-semantic`, `wafi-crs+semantic`, and `api_cve_eval` on free public runners and merge directly into `baselines/LEADERBOARD.md`. See [`docs/WAFI_INTEGRATION.md`](docs/WAFI_INTEGRATION.md) §4.
 
 ---

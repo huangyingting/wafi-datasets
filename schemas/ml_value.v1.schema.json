@@ -21,6 +21,7 @@
     "value",
     "model_input",
     "is_augmented",
+    "difficulty_tier",
     "value_sha256",
     "source_raw_sha256",
     "payload_skeleton"
@@ -49,6 +50,7 @@
     "value": { "type": "string" },
     "model_input": { "type": "string", "minLength": 1 },
     "is_augmented": { "type": "boolean" },
+    "difficulty_tier": { "type": "string", "enum": ["easy", "medium", "hard", "unknown"] },
     "value_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "source_raw_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "payload_skeleton": { "type": "string", "minLength": 1 }

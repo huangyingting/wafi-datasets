@@ -132,6 +132,27 @@ suites:
     ci_limit: 5000                  # Deterministic sample of hard-benign requests in CI
     seed: 20261230
 
+  holdout_benign_prose:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/locked_holdout/benign_hard_prose.jsonl.zst
+    ci_limit: 2000                  # Real prose / code-snippet / rich-text hard negatives
+    seed: 20261230
+
+  holdout_benign_cookies:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/locked_holdout/benign_hard_cookies.jsonl.zst
+    ci_limit: 2000                  # Complex browser tracking cookies & session headers
+    seed: 20261230
+
+  holdout_benign_api:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/locked_holdout/benign_hard_api.jsonl.zst
+    ci_limit: 2000                  # Modern JSON / GraphQL / OAuth-callback API traffic
+    seed: 20261230
+
   httpparams:
     track: external_benchmark
     format: httpparams_csv

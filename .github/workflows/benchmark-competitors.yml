@@ -84,10 +84,6 @@ jobs:
             script: benchmarks/engines/openappsec_waf.sh
             reset_per_suite: true
             optional: false
-          - engine: safeline-waf
-            script: benchmarks/engines/safeline_waf.sh
-            reset_per_suite: false
-            optional: true
           - engine: libinjection
             script: ""
             reset_per_suite: false
@@ -215,13 +211,19 @@ jobs:
             --snapshot-id "$SNAP" \
             --out baselines/LEADERBOARD.md
 
+          uv run wafi-ds benchmark trend \
+            --snapshots-dir baselines/snapshots \
+            --suite eval_temporal_cves \
+            --out baselines/TREND.md \
+            --svg baselines/trend.svg
+
           cat baselines/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit updated baselines & LEADERBOARD.md
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add baselines/LEADERBOARD.md "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}"
+          git add baselines/LEADERBOARD.md baselines/TREND.md baselines/trend.svg "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}"
           if git diff --cached --quiet; then
             echo "No leaderboard changes to commit."
             exit 0
@@ -234,7 +236,12 @@ jobs:
               --results-dir "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}" \
               --snapshot-id "${{ steps.lb.outputs.snapshot_id }}" \
               --out baselines/LEADERBOARD.md
-            git add baselines/LEADERBOARD.md "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}"
+            uv run wafi-ds benchmark trend \
+              --snapshots-dir baselines/snapshots \
+              --suite eval_temporal_cves \
+              --out baselines/TREND.md \
+              --svg baselines/trend.svg
+            git add baselines/LEADERBOARD.md baselines/TREND.md baselines/trend.svg "baselines/snapshots/${{ steps.lb.outputs.snapshot_id }}"
             git commit -m "chore(bench): update competitor leaderboard for ${{ steps.lb.outputs.snapshot_id }}"
             git push origin HEAD:main
           }

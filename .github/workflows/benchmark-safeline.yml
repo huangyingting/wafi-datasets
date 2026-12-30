@@ -1,0 +1,84 @@
+name: Benchmark SafeLine CE (Dedicated Async Runner)
+
+# Isolated from the main fast 5-engine matrix because SafeLine CE pulls >2 GiB
+# of Docker Compose images and needs longer warm-up time.
+on:
+  workflow_call:
+    inputs:
+      snapshot_id:
+        required: false
+        type: string
+        default: ""
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: "Comma-separated suites or 'all'"
+        required: false
+        type: string
+        default: "wafi_cve_pocs,eval_temporal_cves,holdout_attacks,holdout_benign_prose,httpparams,blazehttp"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: benchmark-safeline
+  cancel-in-progress: false
+
+jobs:
+  run-safeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RAW_ROOT: /tmp/wafi-raw
+      DATA_ROOT: /tmp/wafi-artifacts
+      HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO || 'huangyingting/wafi-datasets' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space for SafeLine images
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+      - name: Install system deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd xxd openssl curl
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: Pull public snapshot & Track A suites
+        run: |
+          mkdir -p "$RAW_ROOT" "$DATA_ROOT" /tmp/sl-out
+          uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+            pull-hf --repo-id "$HF_DATASET_REPO" --what all
+          uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+            fetch --track external_benchmark
+      - name: Run fair SafeLine CE replay
+        run: |
+          uv run wafi-ds benchmark serve-backend --host 127.0.0.1 --port 18080 > /tmp/backend.log 2>&1 &
+          BACKEND_PID=$!
+          trap 'bash benchmarks/engines/safeline_waf.sh stop /tmp/wafi-bench-sl || true; kill $BACKEND_PID 2>/dev/null || true' EXIT
+          sleep 1
+          bash benchmarks/engines/safeline_waf.sh start /tmp/wafi-bench-sl
+          ENG_VER=$(bash benchmarks/engines/safeline_waf.sh version /tmp/wafi-bench-sl || true)
+          uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" \
+            benchmark replay \
+            --engine safeline-waf \
+            --suite "${{ inputs.suites || 'wafi_cve_pocs,eval_temporal_cves,holdout_attacks,holdout_benign_prose,httpparams,blazehttp' }}" \
+            --out-dir /tmp/sl-out \
+            --engine-version "$ENG_VER" \
+            --wait-ready 240
+      - name: Merge SafeLine results into LEADERBOARD.md & TREND.md
+        run: |
+          git fetch origin main && git reset --hard origin/main
+          SNAP="${{ inputs.snapshot_id }}"
+          if [[ -z "$SNAP" && -f manifests/snapshots/latest.lock.json ]]; then
+            SNAP=$(python3 -c "import json; print(json.load(open('manifests/snapshots/latest.lock.json'))['snapshot_id'])")
+          fi
+          SNAP=${SNAP:-latest}
+          DEST="baselines/snapshots/${SNAP}"
+          mkdir -p "$DEST"
+          cp -f /tmp/sl-out/*.json "$DEST/"
+          uv run wafi-ds benchmark leaderboard --results-dir "$DEST" --snapshot-id "$SNAP" --out baselines/LEADERBOARD.md
+          uv run wafi-ds benchmark trend --snapshots-dir baselines/snapshots --suite eval_temporal_cves --out baselines/TREND.md --svg baselines/trend.svg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add baselines/LEADERBOARD.md baselines/TREND.md baselines/trend.svg "$DEST"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(bench): merge safeline-waf results for ${SNAP}"
+            git push origin HEAD:main
+          fi

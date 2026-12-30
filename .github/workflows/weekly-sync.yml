@@ -130,3 +130,11 @@ jobs:
       snapshot_id: ${{ needs.sync-and-publish.outputs.snapshot_id }}
       full_suite: false
     secrets: inherit
+
+  benchmark-safeline-on-update:
+    needs: [sync-and-publish]
+    if: needs.sync-and-publish.outputs.changed == 'true'
+    uses: ./.github/workflows/benchmark-safeline.yml
+    with:
+      snapshot_id: ${{ needs.sync-and-publish.outputs.snapshot_id }}
+    secrets: inherit

@@ -311,6 +311,7 @@ def test_regression_surrogate_utf8_early_break_and_blazehttp_white_black(tmp_pat
         "value": clean,
         "model_input": format_model_input("query", "GET", "q", bad),
         "is_augmented": False,
+        "difficulty_tier": "unknown",
         "value_sha256": "a" * 64,
         "source_raw_sha256": "b" * 64,
         "payload_skeleton": "0123456789abcdef",

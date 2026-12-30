@@ -37,7 +37,7 @@ from wafi_datasets.core.models import RegistryConfig, SourceSpec
 from wafi_datasets.core.taxonomy import (
     TaxonomyResolver,
     build_inspect_blobs,
-    is_hard_benign,
+    classify_benign_hard_subtype,
     is_strong_construct,
     payload_skeleton,
     uri_path_skeleton,
@@ -45,7 +45,15 @@ from wafi_datasets.core.taxonomy import (
 
 
 SPLIT_NAMES = ("train", "val", "locked_holdout", "eval_temporal")
-SLICE_NAMES = ("attacks_in_scope", "attacks_out_of_scope", "benign_hard", "benign_full")
+SLICE_NAMES = (
+    "attacks_in_scope",
+    "attacks_out_of_scope",
+    "benign_hard",
+    "benign_hard_prose",
+    "benign_hard_cookies",
+    "benign_hard_api",
+    "benign_full",
+)
 
 # Precedence when the exact same raw_sha256 appears in two different sources:
 # evaluation splits ALWAYS win so zero eval records ever leak into train/val.
@@ -432,7 +440,8 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                         expected_langs: List[str] = []
                         eval_label_trust = "strict"
                         construct_grade = "n/a"
-                        hard_b = is_hard_benign(rec)
+                        hard_subtype = classify_benign_hard_subtype(rec)
+                        hard_b = hard_subtype != "none"
                         is_p_uniq = True
                     else:
                         short_raw, short_dec, cookie_raw, cookie_dec = build_inspect_blobs(rec)
@@ -441,6 +450,7 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                         eval_scope, expected_langs, eval_label_trust = taxonomy.resolve_semantic(
                             rec, c_raw, c_dec
                         )
+                        hard_subtype = "none"
                         hard_b = False
                         if eval_scope == "in_scope":
                             strong = is_strong_construct(
@@ -463,6 +473,7 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                     out_rec["construct_grade"] = construct_grade
                     out_rec["is_payload_unique"] = is_p_uniq
                     out_rec["is_hard_benign"] = hard_b
+                    out_rec["benign_hard_subtype"] = hard_subtype
                     out_rec["split_group"] = split_group
                     out_rec["payload_skeleton"] = pskel
 
@@ -476,6 +487,8 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                         if hard_b:
                             writers[(eval_split, "benign_hard")].write_raw_line(line_b)
                             counts[f"{eval_split}.benign_hard"] += 1
+                            writers[(eval_split, f"benign_hard_{hard_subtype}")].write_raw_line(line_b)
+                            counts[f"{eval_split}.benign_hard_{hard_subtype}"] += 1
                     elif eval_scope == "in_scope":
                         writers[(eval_split, "attacks_in_scope")].write_raw_line(line_b)
                         counts[f"{eval_split}.attacks_in_scope"] += 1

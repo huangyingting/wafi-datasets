@@ -43,7 +43,7 @@ All Python files use lowercase `snake_case`, one cohesive responsibility per fil
   - `wafi_hard_benign` (developer prose / code-snippet / rich-text hard negatives)
   - `wafi_protocol_edge` (HTTP / Multipart / JSON parser-differential edge cases)
 - **`src/wafi_datasets/pipeline/`** — Ordered Medallion stage modules (stage verb/noun):
-  - `fetch.py`, `ingest.py`, `split.py`, `ml_export.py`, `fuzz_seeds.py`, `benchmark.py`, `hf_sync.py`, `audit.py`, `scaffold.py`
+  - `fetch.py`, `ingest.py`, `split.py`, `difficulty.py`, `ml_export.py`, `fuzz_seeds.py`, `benchmark.py`, `replay.py`, `hf_sync.py`, `audit.py`, `scaffold.py`
 - **`tests/`** — Mirror source structure: `test_<topic>.py` (e.g. `test_conventions.py`, `test_http_wire.py`, `test_split_and_leakage.py`).
 
 ---

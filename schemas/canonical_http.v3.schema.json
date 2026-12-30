@@ -95,6 +95,14 @@
     },
     "is_payload_unique": { "type": "boolean" },
     "is_hard_benign": { "type": "boolean" },
+    "benign_hard_subtype": {
+      "type": "string",
+      "enum": ["none", "prose", "cookies", "api"]
+    },
+    "difficulty_tier": {
+      "type": "string",
+      "enum": ["easy", "medium", "hard", "unknown"]
+    },
     "split_group": { "type": "string" },
     "payload_skeleton": { "type": "string" }
   }

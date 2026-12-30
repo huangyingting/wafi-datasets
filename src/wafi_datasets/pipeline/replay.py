@@ -344,6 +344,7 @@ def replay_suite(
     full: bool = False,
     rewrite_host: Optional[str] = "bench.test",
     engine_version: str = "",
+    verdicts_out: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Replay one benchmark suite against a running WAF proxy and compute dual metrics."""
     base_cfg, base_fp = load_baseline_config(cfg.repo_root)
@@ -359,13 +360,28 @@ def replay_suite(
     def _run_one(item: Tuple[str, str, bytes]) -> Dict[str, Any]:
         cid, lbl, raw = item
         st, err = send_raw_http(raw, host, port, timeout=timeout, rewrite_host=rewrite_host)
-        return {"id": cid, "label": lbl, "status": st, "error": err}
+        return {
+            "id": cid,
+            "raw_sha256": hashlib.sha256(raw).hexdigest(),
+            "label": lbl,
+            "status": st,
+            "error": err,
+            "engine": engine,
+            "suite": suite_name,
+        }
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, concurrency)) as ex:
         for res in ex.map(_run_one, cases):
             if res["status"] == 0:
                 conn_errors += 1
             rows.append(res)
+
+    if verdicts_out is not None:
+        from wafi_datasets.core.io_zstd import ZstdJsonlWriter
+
+        with ZstdJsonlWriter(verdicts_out, level=3) as vw:
+            for r in rows:
+                vw.write(r)
 
     elapsed = round(time.monotonic() - t0, 2)
     scored = score_benchmark_results(rows, suite=suite_name, engine=engine)
@@ -593,3 +609,115 @@ def render_leaderboard_markdown(
         lines.append("")
 
     return "\n".join(lines)
+
+
+def render_trend_markdown_and_svg(
+    snapshots_root: Path,
+    *,
+    suite: str = "eval_temporal_cves",
+) -> Tuple[str, str]:
+    """Build cross-snapshot trend Markdown (`TREND.md`) and pure-SVG chart (`trend.svg`)."""
+    snaps: List[str] = []
+    # series[engine][snap] = (tpr, fpr)
+    series: Dict[str, Dict[str, Tuple[float, float]]] = collections.defaultdict(dict)
+
+    if snapshots_root.is_dir():
+        for sdir in sorted(p for p in snapshots_root.iterdir() if p.is_dir()):
+            snap_id = sdir.name
+            found_any = False
+            for jf in sorted(sdir.glob(f"*__{suite}.json")):
+                try:
+                    doc = json.loads(jf.read_text("utf-8"))
+                except Exception:
+                    continue
+                eng = str(doc.get("engine") or "")
+                if not eng:
+                    continue
+                tpr = float((doc.get("attacks") or {}).get("waf_tpr_pct", 0.0))
+                fpr = float((doc.get("benign") or {}).get("waf_fpr_pct", 0.0))
+                series[eng][snap_id] = (tpr, fpr)
+                found_any = True
+            if found_any:
+                snaps.append(snap_id)
+
+    md_lines = [
+        f"# Multi-WAF Snapshot Trend (`{suite}`)",
+        "",
+        "Tracks genuine WAF detection (`403` TPR %) across weekly dataset snapshots "
+        "(including newly disclosed 2025–2026+ CVEs).",
+        "",
+        "![Multi-WAF Trend](./trend.svg)",
+        "",
+    ]
+    if snaps:
+        md_lines.append("| Engine | " + " | ".join(snaps) + " |")
+        md_lines.append("| --- | " + " | ".join("---:" for _ in snaps) + " |")
+        for eng in sorted(series):
+            cells = [
+                f"**{series[eng][s][0]:.2f}%**" if s in series[eng] else "-"
+                for s in snaps
+            ]
+            md_lines.append(f"| `{eng}` | " + " | ".join(cells) + " |")
+    else:
+        md_lines.append("_No snapshot results found yet._")
+    md_lines.append("")
+
+    # Pure dependency-free SVG chart (840x360)
+    w, h = 840, 360
+    pl, pr, pt, pb = 60, 190, 42, 55
+    cw, ch = w - pl - pr, h - pt - pb
+    palette = [
+        "#2563eb",
+        "#16a34a",
+        "#dc2626",
+        "#9333ea",
+        "#ea580c",
+        "#0891b2",
+        "#ca8a04",
+        "#4b5563",
+    ]
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
+        '<rect width="100%" height="100%" fill="#ffffff"/>',
+        f'<text x="{pl}" y="26" font-family="sans-serif" font-size="15" font-weight="bold" fill="#111827">'
+        f'Multi-WAF Detection Trend ({suite} — WAF 403 TPR %)</text>',
+    ]
+    for ytick in (0, 25, 50, 75, 100):
+        y = pt + ch - (ytick / 100.0) * ch
+        svg.append(
+            f'<line x1="{pl}" y1="{y:.1f}" x2="{pl + cw}" y2="{y:.1f}" stroke="#e5e7eb" stroke-width="1"/>'
+        )
+        svg.append(
+            f'<text x="{pl - 8}" y="{y + 4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11" fill="#6b7280">{ytick}%</text>'
+        )
+
+    n_snaps = max(1, len(snaps))
+    for i, s in enumerate(snaps):
+        x = pl + (cw * 0.5 if n_snaps == 1 else (i / (n_snaps - 1)) * cw)
+        svg.append(
+            f'<text x="{x:.1f}" y="{pt + ch + 22}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#374151">{s}</text>'
+        )
+
+    for eidx, eng in enumerate(sorted(series)):
+        color = palette[eidx % len(palette)]
+        pts: List[str] = []
+        for i, s in enumerate(snaps):
+            if s not in series[eng]:
+                continue
+            x = pl + (cw * 0.5 if n_snaps == 1 else (i / (n_snaps - 1)) * cw)
+            y = pt + ch - (series[eng][s][0] / 100.0) * ch
+            pts.append(f"{x:.1f},{y:.1f}")
+            svg.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{color}"/>')
+        if len(pts) >= 2:
+            svg.append(
+                f'<polyline fill="none" stroke="{color}" stroke-width="2.2" points="{" ".join(pts)}"/>'
+            )
+        ly = pt + 16 + eidx * 22
+        svg.append(f'<rect x="{pl + cw + 18}" y="{ly - 9}" width="12" height="12" rx="2" fill="{color}"/>')
+        last_v = f" ({series[eng][snaps[-1]][0]:.1f}%)" if (snaps and snaps[-1] in series[eng]) else ""
+        svg.append(
+            f'<text x="{pl + cw + 36}" y="{ly + 1}" font-family="sans-serif" font-size="11" fill="#111827">{eng}{last_v}</text>'
+        )
+
+    svg.append("</svg>")
+    return "\n".join(md_lines), "\n".join(svg) + "\n"

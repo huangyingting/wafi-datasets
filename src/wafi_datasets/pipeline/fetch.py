@@ -194,11 +194,14 @@ def _fetch_nuclei_and_kev(spec: SourceSpec, raw_root: Path) -> Dict[str, Any]:
     fcfg = spec.fetch
     repo_url = str(fcfg["repo_url"])
     repo_path = raw_root / str(fcfg["repo_path"])
-    kev_url = str(fcfg["kev_url"])
-    kev_path = raw_root / str(fcfg["kev_path"])
+    kev_url = fcfg.get("kev_url")
+    kev_path = raw_root / str(fcfg["kev_path"]) if fcfg.get("kev_path") else None
     since_y = int(fcfg.get("since_year", 2000))
     until_y = int(fcfg.get("until_year", 2026))
-    years = [f"http/cves/{y}" for y in range(since_y, until_y + 1)]
+    sparse_paths = [f"http/cves/{y}" for y in range(since_y, until_y + 1)]
+    for extra in fcfg.get("extra_sparse_paths") or []:
+        if str(extra) not in sparse_paths:
+            sparse_paths.append(str(extra))
 
     if not (repo_path / ".git").exists():
         repo_path.parent.mkdir(parents=True, exist_ok=True)
@@ -215,7 +218,7 @@ def _fetch_nuclei_and_kev(spec: SourceSpec, raw_root: Path) -> Dict[str, Any]:
             check=True,
         )
         subprocess.run(["git", "-C", str(repo_path), "sparse-checkout", "init", "--cone"], check=True)
-    subprocess.run(["git", "-C", str(repo_path), "sparse-checkout", "set", *years], check=True)
+    subprocess.run(["git", "-C", str(repo_path), "sparse-checkout", "set", *sparse_paths], check=True)
     subprocess.run(["git", "-C", str(repo_path), "fetch", "--depth=1", "origin", "main"], check=True)
     subprocess.run(["git", "-C", str(repo_path), "reset", "--hard", "origin/main"], check=True)
     head = (
@@ -224,18 +227,21 @@ def _fetch_nuclei_and_kev(spec: SourceSpec, raw_root: Path) -> Dict[str, Any]:
         .strip()
     )
 
-    kev_status = "updated"
-    try:
-        _stream_download(kev_url, kev_path, timeout=45)
-    except Exception as exc:
-        kev_status = f"cached ({exc})"
+    kev_status = "skipped"
+    if kev_url and kev_path is not None:
+        kev_path.parent.mkdir(parents=True, exist_ok=True)
+        kev_status = "updated"
+        try:
+            _stream_download(str(kev_url), kev_path, timeout=45)
+        except Exception as exc:
+            kev_status = f"cached ({exc})"
 
     return {
         "source": spec.name,
         "repo_head": head,
-        "years": [since_y, until_y],
+        "sparse_paths_count": len(sparse_paths),
         "kev_status": kev_status,
-        "kev_sha256": sha256_file(kev_path) if kev_path.exists() else None,
+        "kev_sha256": sha256_file(kev_path) if (kev_path and kev_path.exists()) else None,
     }
 
 

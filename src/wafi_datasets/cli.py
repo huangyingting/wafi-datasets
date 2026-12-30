@@ -14,6 +14,7 @@ from wafi_datasets.core.registry import load_registry
 from wafi_datasets.generators import get_generator, list_generators
 from wafi_datasets.pipeline.audit import run_verify
 from wafi_datasets.pipeline.benchmark import list_external_benchmarks, score_benchmark_results
+from wafi_datasets.pipeline.difficulty import run_tag_difficulty
 from wafi_datasets.pipeline.fetch import run_fetch
 from wafi_datasets.pipeline.fuzz_seeds import run_export_fuzz
 from wafi_datasets.pipeline.hf_sync import run_publish_hf, run_pull_hf
@@ -23,6 +24,7 @@ from wafi_datasets.pipeline.replay import (
     DummyBackendServer,
     load_baseline_config,
     render_leaderboard_markdown,
+    render_trend_markdown_and_svg,
     replay_suite,
     run_libinjection_suite,
     verify_engine_fairness,
@@ -42,7 +44,7 @@ def _cmd_status(args: argparse.Namespace) -> int:
     print("\n--- Registered Sources ---")
     print(f"{'SOURCE':24} {'TRACK':19} {'ENABLED':7} {'RAW':7} {'SILVER':7} {'ADAPTER':18} LICENSE")
     for spec in cfg.sources.values():
-        raw_ok = "OK" if spec.resolve_path(cfg.raw_root, cfg.data_root).exists() else "MISS"
+        raw_ok = "OK" if spec.resolve_path(cfg.raw_root, cfg.data_root, cfg.repo_root).exists() else "MISS"
         sil_ok = (
             "-"
             if spec.track == "external_benchmark"
@@ -106,9 +108,25 @@ def _cmd_split(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_tag_difficulty(args: argparse.Namespace) -> int:
+    cfg = load_registry(raw_root_override=args.raw_root, data_root_override=args.data_root)
+    summary = run_tag_difficulty(
+        cfg,
+        verdicts_dir=Path(args.verdicts_dir) if args.verdicts_dir else None,
+        use_libinjection=not args.no_libinjection,
+    )
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return 0
+
+
 def _cmd_export_ml(args: argparse.Namespace) -> int:
     cfg = load_registry(raw_root_override=args.raw_root, data_root_override=args.data_root)
-    run_ml_export(cfg, profile_name=args.profile)
+    run_ml_export(
+        cfg,
+        profile_name=args.profile,
+        extractor=args.extractor,
+        wafi_eval_bin=Path(args.wafi_eval_bin) if args.wafi_eval_bin else None,
+    )
     return 0
 
 
@@ -142,7 +160,14 @@ def _cmd_build(args: argparse.Namespace) -> int:
     srcs = [s.strip() for s in args.sources.split(",") if s.strip()] if args.sources else None
     run_ingest(cfg, sources=srcs, force=(args.force or args.clean), workers=args.workers)
     run_split(cfg)
-    run_ml_export(cfg, profile_name=args.profile)
+    if not args.skip_difficulty:
+        run_tag_difficulty(cfg)
+    run_ml_export(
+        cfg,
+        profile_name=args.profile,
+        extractor=args.extractor,
+        wafi_eval_bin=Path(args.wafi_eval_bin) if args.wafi_eval_bin else None,
+    )
     if not args.skip_fuzz:
         run_export_fuzz(cfg)
     report = run_verify(
@@ -217,6 +242,11 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
                 if not gate["passed"]:
                     print(json.dumps(gate, indent=2), file=sys.stderr)
                     raise RuntimeError(f"Fairness Gate FAILED for {args.engine} before suite {sname}")
+                v_out = (
+                    (out_dir / f"{args.engine}__{sname}.verdicts.jsonl.zst")
+                    if args.save_verdicts
+                    else None
+                )
                 res = replay_suite(
                     cfg,
                     engine=args.engine,
@@ -227,6 +257,7 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
                     full=args.full,
                     rewrite_host=args.rewrite_host,
                     engine_version=args.engine_version,
+                    verdicts_out=v_out,
                 )
             out_file = out_dir / f"{args.engine}__{sname}.json"
             out_file.write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n", "utf-8")
@@ -258,6 +289,20 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
         else:
             print(md)
         return 0
+    if args.bench_cmd == "trend":
+        md, svg = render_trend_markdown_and_svg(Path(args.snapshots_dir), suite=args.suite)
+        if args.svg:
+            svg_p = Path(args.svg)
+            svg_p.parent.mkdir(parents=True, exist_ok=True)
+            svg_p.write_text(svg, "utf-8")
+        if args.out:
+            out_p = Path(args.out)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(md, "utf-8")
+            print(f"[trend] wrote {out_p} + {args.svg or '(no svg)'}", flush=True)
+        else:
+            print(md)
+        return 0
     if args.bench_cmd == "score":
         inp = Path(args.input)
         rows = [json.loads(ln) for ln in inp.read_text("utf-8").splitlines() if ln.strip()]
@@ -274,12 +319,23 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
 
 def _cmd_generate(args: argparse.Namespace) -> int:
     cfg = load_registry(raw_root_override=args.raw_root, data_root_override=args.data_root)
-    gen = get_generator(args.name)
-    if args.input and hasattr(gen, "spec_path"):
-        gen.spec_path = Path(args.input)
-    dest = Path(args.out) if args.out else (cfg.data_root / "05_benchmarks" / f"{args.name}.jsonl.zst")
-    summary = gen.write_canonical(dest)
-    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    names = (
+        ["wafi_api_synth", "wafi_protocol_edge", "wafi_response_dlp"]
+        if args.name == "all"
+        else [args.name]
+    )
+    results = []
+    for gname in names:
+        gen = get_generator(gname)
+        if args.input and hasattr(gen, "spec_path"):
+            gen.spec_path = Path(args.input)
+        dest = (
+            Path(args.out)
+            if (args.out and len(names) == 1)
+            else (cfg.data_root / "05_benchmarks" / f"{gname}.jsonl.zst")
+        )
+        results.append(gen.write_canonical(dest))
+    print(json.dumps(results[0] if len(results) == 1 else results, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -339,8 +395,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--zstd-level", type=int, default=2, help="Zstd compression level")
     sp.set_defaults(func=_cmd_split)
 
+    sp = sub.add_parser("tag-difficulty", help="Grade cross-engine record difficulty (easy/medium/hard)")
+    sp.add_argument("--verdicts-dir", default=None, help="Optional dir of per-request verdict .jsonl.zst files")
+    sp.add_argument("--no-libinjection", action="store_true", help="Skip built-in libinjection baseline")
+    sp.set_defaults(func=_cmd_tag_difficulty)
+
     sp = sub.add_parser("export-ml", help="Layer 2b: export shortcut-free Parquet + audit in 03_ml/")
     sp.add_argument("--profile", default="semantic_cascade_v1", help="Profile in registry/ml_profiles.yaml")
+    sp.add_argument("--extractor", choices=["builtin", "wafi-inspect"], default="builtin")
+    sp.add_argument("--wafi-eval-bin", default=None, help="Path to compiled Rust semantic_eval binary")
     sp.set_defaults(func=_cmd_export_ml)
 
     sp = sub.add_parser("export-fuzz", help="Export minimized libFuzzer seed corpora to 04_fuzz_seeds/")
@@ -361,6 +424,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--clean", action="store_true", help="Wipe artifacts/ and rebuild everything from raw")
     sp.add_argument("--workers", type=int, default=0)
     sp.add_argument("--profile", default="semantic_cascade_v1")
+    sp.add_argument("--extractor", choices=["builtin", "wafi-inspect"], default="builtin")
+    sp.add_argument("--wafi-eval-bin", default=None)
+    sp.add_argument("--skip-difficulty", action="store_true")
     sp.add_argument("--skip-fuzz", action="store_true")
     sp.add_argument("--snapshot-tag", default=None)
     sp.set_defaults(func=_cmd_build)
@@ -391,12 +457,19 @@ def build_parser() -> argparse.ArgumentParser:
     brep.add_argument("--rewrite-host", default="bench.test")
     brep.add_argument("--reset-cmd", default=None, help="Optional shell command to reset engine state before each suite")
     brep.add_argument("--engine-version", default="")
+    brep.add_argument("--save-verdicts", action="store_true", help="Save per-request verdict .jsonl.zst for difficulty mining")
     brep.add_argument("--full", action="store_true", help="Run full suites (100%%) instead of CI sample cap")
 
     blb = bsub.add_parser("leaderboard", help="Render comparative Markdown leaderboard from JSON reports")
     blb.add_argument("--results-dir", required=True)
     blb.add_argument("--out", default=None)
     blb.add_argument("--snapshot-id", default=None)
+
+    btr = bsub.add_parser("trend", help="Render cross-snapshot trend Markdown & SVG chart")
+    btr.add_argument("--snapshots-dir", default="baselines/snapshots")
+    btr.add_argument("--suite", default="eval_temporal_cves")
+    btr.add_argument("--out", default="baselines/TREND.md")
+    btr.add_argument("--svg", default="baselines/trend.svg")
 
     bsp = bsub.add_parser("score", help="Score benchmark JSONL with Verbatim + Protocol-Split metrics")
     bsp.add_argument("--input", required=True, help="JSONL file with {label, status} rows")

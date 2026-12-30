@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="60" y="26" font-family="sans-serif" font-size="15" font-weight="bold" fill="#111827">Multi-WAF Detection Trend (eval_temporal_cves — WAF 403 TPR %)</text>
+<line x1="60" y1="305.0" x2="650" y2="305.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52" y="309.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#6b7280">0%</text>
+<line x1="60" y1="239.2" x2="650" y2="239.2" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52" y="243.2" text-anchor="end" font-family="sans-serif" font-size="11" fill="#6b7280">25%</text>
+<line x1="60" y1="173.5" x2="650" y2="173.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52" y="177.5" text-anchor="end" font-family="sans-serif" font-size="11" fill="#6b7280">50%</text>
+<line x1="60" y1="107.8" x2="650" y2="107.8" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52" y="111.8" text-anchor="end" font-family="sans-serif" font-size="11" fill="#6b7280">75%</text>
+<line x1="60" y1="42.0" x2="650" y2="42.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52" y="46.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#6b7280">100%</text>
+<text x="355.0" y="327" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#374151">20261230_v1.0</text>
+<circle cx="355.0" cy="133.9" r="4.5" fill="#2563eb"/>
+<rect x="668" y="49" width="12" height="12" rx="2" fill="#2563eb"/>
+<text x="686" y="59" font-family="sans-serif" font-size="11" fill="#111827">caddy-waf (65.0%)</text>
+<circle cx="355.0" cy="135.5" r="4.5" fill="#16a34a"/>
+<rect x="668" y="71" width="12" height="12" rx="2" fill="#16a34a"/>
+<text x="686" y="81" font-family="sans-serif" font-size="11" fill="#111827">envoy-waf (64.4%)</text>
+<circle cx="355.0" cy="238.4" r="4.5" fill="#dc2626"/>
+<rect x="668" y="93" width="12" height="12" rx="2" fill="#dc2626"/>
+<text x="686" y="103" font-family="sans-serif" font-size="11" fill="#111827">libinjection (25.3%)</text>
+<circle cx="355.0" cy="151.7" r="4.5" fill="#9333ea"/>
+<rect x="668" y="115" width="12" height="12" rx="2" fill="#9333ea"/>
+<text x="686" y="125" font-family="sans-serif" font-size="11" fill="#111827">nginx-waf (58.3%)</text>
+<circle cx="355.0" cy="113.0" r="4.5" fill="#ea580c"/>
+<rect x="668" y="137" width="12" height="12" rx="2" fill="#ea580c"/>
+<text x="686" y="147" font-family="sans-serif" font-size="11" fill="#111827">openappsec-waf (73.0%)</text>
+<circle cx="355.0" cy="114.3" r="4.5" fill="#0891b2"/>
+<rect x="668" y="159" width="12" height="12" rx="2" fill="#0891b2"/>
+<text x="686" y="169" font-family="sans-serif" font-size="11" fill="#111827">wafi-crs+semantic (72.5%)</text>
+<circle cx="355.0" cy="135.0" r="4.5" fill="#ca8a04"/>
+<rect x="668" y="181" width="12" height="12" rx="2" fill="#ca8a04"/>
+<text x="686" y="191" font-family="sans-serif" font-size="11" fill="#111827">wafi-semantic (64.6%)</text>
+<circle cx="355.0" cy="144.9" r="4.5" fill="#4b5563"/>
+<rect x="668" y="203" width="12" height="12" rx="2" fill="#4b5563"/>
+<text x="686" y="213" font-family="sans-serif" font-size="11" fill="#111827">wafi-waf (60.9%)</text>
+</svg>

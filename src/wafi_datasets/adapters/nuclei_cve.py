@@ -345,117 +345,129 @@ class NucleiCveAdapter(SourceAdapter):
         )
         kev_map = _load_kev(kev_path)
 
+        mode = str(ctx.spec.options.get("layout", "by_year")).lower()
+        year_file_pairs: List[Tuple[Optional[int], Path]] = []
+        if mode == "flat":
+            for p in sorted(src_path.rglob("*.yaml")):
+                year_file_pairs.append((None, p))
+        else:
+            for year in range(since_year, until_year + 1):
+                yr_dir = src_path / str(year)
+                if not yr_dir.is_dir():
+                    continue
+                for p in sorted(yr_dir.rglob("*.yaml")):
+                    year_file_pairs.append((year, p))
+
         idx = 0
-        for year in range(since_year, until_year + 1):
-            yr_dir = src_path / str(year)
-            if not yr_dir.is_dir():
+        for year, p in year_file_pairs:
+            try:
+                doc = yaml.safe_load(p.read_text(errors="replace"))
+            except Exception:
                 continue
-            for p in sorted(yr_dir.rglob("*.yaml")):
-                try:
-                    doc = yaml.safe_load(p.read_text(errors="replace"))
-                except Exception:
-                    continue
-                if not isinstance(doc, dict) or not doc.get("http"):
-                    continue
+            if not isinstance(doc, dict) or not doc.get("http"):
+                continue
 
-                cve_id = str(doc.get("id") or p.stem).upper()
-                info = doc.get("info") or {}
-                name = str(info.get("name") or "")
-                tags_raw = info.get("tags", "")
-                tags = {
-                    t.strip().lower()
-                    for t in (
-                        tags_raw.split(",") if isinstance(tags_raw, str) else (tags_raw or [])
-                    )
-                    if t and str(t).strip()
-                }
-                is_kev = cve_id in kev_map
-
-                inj_tags = tags & WAF_INJECTION_TAGS
-                api_cat = _classify_api_security(tags, name) if (include_api and not inj_tags) else None
-
-                if not inj_tags and api_cat is None:
-                    continue
-
-                candidates, malformed, uses_oast, unresolved = _render_template(
-                    doc, cve_id, oast_domain
+            raw_id = str(doc.get("id") or p.stem)
+            is_cve = raw_id.upper().startswith("CVE-")
+            cve_id = raw_id.upper() if is_cve else None
+            tpl_key = cve_id or raw_id
+            info = doc.get("info") or {}
+            name = str(info.get("name") or "")
+            tags_raw = info.get("tags", "")
+            tags = {
+                t.strip().lower()
+                for t in (
+                    tags_raw.split(",") if isinstance(tags_raw, str) else (tags_raw or [])
                 )
-                for _ in range(malformed):
+                if t and str(t).strip()
+            }
+            is_kev = bool(cve_id and cve_id in kev_map)
+
+            inj_tags = tags & WAF_INJECTION_TAGS
+            api_cat = _classify_api_security(tags, name) if (include_api and not inj_tags) else None
+
+            if not inj_tags and api_cat is None:
+                continue
+
+            candidates, malformed, uses_oast, unresolved = _render_template(
+                doc, tpl_key, oast_domain
+            )
+            for _ in range(malformed):
+                idx += 1
+                ctx.bump_raw()
+                ctx.quarantine(f"{ctx.spec.name}:{tpl_key}:m{idx}", tpl_key, "malformed_http", tpl_key)
+
+            if not candidates:
+                continue
+
+            if inj_tags:
+                orig_cls = next((t for t in TAG_PRECEDENCE if t in tags), sorted(inj_tags)[0])
+                atk_cls = ctx.taxonomy.normalize_class(orig_cls)
+                active_steps = [
+                    (si, parsed, raw_b)
+                    for si, (parsed, raw_b) in enumerate(candidates)
+                    if _has_active_payload(parsed)
+                ]
+                if not active_steps:
+                    reason = (
+                        "passive_version_fingerprint"
+                        if (tags & PASSIVE_VERSION_TAGS)
+                        else "passive_no_payload"
+                    )
                     idx += 1
                     ctx.bump_raw()
-                    ctx.quarantine(f"{ctx.spec.name}:{cve_id}:m{idx}", cve_id, "malformed_http", cve_id)
-
-                if not candidates:
+                    ctx.quarantine(
+                        f"{ctx.spec.name}:{tpl_key}:p{idx}",
+                        f"{tpl_key}:{orig_cls}",
+                        reason,
+                        candidates[0][1][:300].decode("latin-1", "replace"),
+                    )
                     continue
 
-                if inj_tags:
-                    orig_cls = next((t for t in TAG_PRECEDENCE if t in tags), sorted(inj_tags)[0])
-                    atk_cls = ctx.taxonomy.normalize_class(orig_cls)
-                    active_steps = [
-                        (si, parsed, raw_b)
-                        for si, (parsed, raw_b) in enumerate(candidates)
-                        if _has_active_payload(parsed)
-                    ]
-                    if not active_steps:
-                        reason = (
-                            "passive_version_fingerprint"
-                            if (tags & PASSIVE_VERSION_TAGS)
-                            else "passive_no_payload"
-                        )
-                        idx += 1
-                        ctx.bump_raw()
+                has_non_preflight = any(
+                    not _step_looks_preflight(parsed) for _, parsed, _ in active_steps
+                )
+                for si, parsed, raw_b in active_steps:
+                    idx += 1
+                    ctx.bump_raw()
+                    rec_id = f"{ctx.spec.name}:{tpl_key}:s{si}:{idx}"
+                    if len(active_steps) > 1 and has_non_preflight and _step_looks_preflight(parsed):
                         ctx.quarantine(
-                            f"{ctx.spec.name}:{cve_id}:p{idx}",
-                            f"{cve_id}:{orig_cls}",
-                            reason,
-                            candidates[0][1][:300].decode("latin-1", "replace"),
+                            rec_id,
+                            tpl_key,
+                            "preflight_step",
+                            raw_b[:300].decode("latin-1", "replace"),
                         )
                         continue
-
-                    has_non_preflight = any(
-                        not _step_looks_preflight(parsed) for _, parsed, _ in active_steps
+                    ctx.emit(
+                        rec_id=rec_id,
+                        label="attack",
+                        bucket="injection_attack",
+                        attack_class=atk_cls,
+                        orig_class=f"{tpl_key}:{orig_cls}",
+                        group_id=f"cve:{cve_id}" if cve_id else f"vuln:{tpl_key}",
+                        parsed=parsed,
+                        cve_id=cve_id,
+                        year=year,
+                        is_kev=is_kev,
+                        meta={"uses_oast": uses_oast, "unresolved_var": unresolved},
                     )
-                    for si, parsed, raw_b in active_steps:
-                        idx += 1
-                        ctx.bump_raw()
-                        rec_id = f"{ctx.spec.name}:{cve_id}:s{si}:{idx}"
-                        if len(active_steps) > 1 and has_non_preflight and _step_looks_preflight(parsed):
-                            ctx.quarantine(
-                                rec_id,
-                                cve_id,
-                                "preflight_step",
-                                raw_b[:300].decode("latin-1", "replace"),
-                            )
-                            continue
-                        ctx.emit(
-                            rec_id=rec_id,
-                            label="attack",
-                            bucket="injection_attack",
-                            attack_class=atk_cls,
-                            orig_class=f"{cve_id}:{orig_cls}",
-                            group_id=f"cve:{cve_id}",
-                            parsed=parsed,
-                            cve_id=cve_id,
-                            year=year,
-                            is_kev=is_kev,
-                            meta={"uses_oast": uses_oast, "unresolved_var": unresolved},
-                        )
-                elif api_cat is not None:
-                    for si, (parsed, raw_b) in enumerate(candidates):
-                        if PASSIVE_API_PATH_RE.search(parsed["uri"]):
-                            continue
-                        idx += 1
-                        ctx.bump_raw()
-                        ctx.emit(
-                            rec_id=f"{ctx.spec.name}:{cve_id}:api{si}:{idx}",
-                            label="attack",
-                            bucket="api_security",
-                            attack_class=api_cat,
-                            orig_class=f"{cve_id}:{api_cat}",
-                            group_id=f"cve:{cve_id}",
-                            parsed=parsed,
-                            cve_id=cve_id,
-                            year=year,
-                            is_kev=is_kev,
-                            meta={"api_category": api_cat, "cve_name": name[:120]},
-                        )
+            elif api_cat is not None:
+                for si, (parsed, raw_b) in enumerate(candidates):
+                    if PASSIVE_API_PATH_RE.search(parsed["uri"]):
+                        continue
+                    idx += 1
+                    ctx.bump_raw()
+                    ctx.emit(
+                        rec_id=f"{ctx.spec.name}:{tpl_key}:api{si}:{idx}",
+                        label="attack",
+                        bucket="api_security",
+                        attack_class=api_cat,
+                        orig_class=f"{tpl_key}:{api_cat}",
+                        group_id=f"cve:{cve_id}" if cve_id else f"vuln:{tpl_key}",
+                        parsed=parsed,
+                        cve_id=cve_id,
+                        year=year,
+                        is_kev=is_kev,
+                        meta={"api_category": api_cat, "cve_name": name[:120]},
+                    )

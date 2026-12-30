@@ -14,6 +14,8 @@ import json
 import math
 import random
 import re
+import subprocess
+import tempfile
 import time
 import urllib.parse
 from pathlib import Path
@@ -70,6 +72,7 @@ ML_ARROW_SCHEMA = pa.schema(
         ("value", pa.string()),
         ("model_input", pa.string()),
         ("is_augmented", pa.bool_()),
+        ("difficulty_tier", pa.string()),
         ("value_sha256", pa.string()),
         ("source_raw_sha256", pa.string()),
         ("payload_skeleton", pa.string()),
@@ -328,6 +331,7 @@ def _run_shortcut_audit(
     ext_fps: ExternalFingerprints,
     cross_track_dropped: int,
     include_param_key: bool,
+    max_metadata_auc: float = 0.0,
 ) -> Dict[str, Any]:
     """Verify zero anonymization hash leaks, zero cross-split value leaks, and metadata-only predictability."""
     anon_leaks = 0
@@ -364,6 +368,7 @@ def _run_shortcut_audit(
     with_key_auc = _compute_meta_auc(
         train_rows, hold_rows, lambda r: (r["method"], r["surface"], r["param_key"])
     )
+    auc_ok = (max_metadata_auc <= 0.0) or (slot_method_auc <= max_metadata_auc) or (len(hold_rows) < 200)
 
     return {
         "anon_hash_token_leaks": anon_leaks,
@@ -373,18 +378,192 @@ def _run_shortcut_audit(
         "include_param_key_in_model_input": include_param_key,
         "metadata_auc_slot_method_only": slot_method_auc,
         "metadata_auc_if_param_key_included": with_key_auc,
+        "max_metadata_auc_threshold": max_metadata_auc,
         "passed": (
             anon_leaks == 0
             and train_track_a_leaks == 0
             and train_eval_value_overlap == 0
+            and auc_ok
         ),
     }
+
+
+def _extract_via_wafi_inspect(
+    wafi_eval_bin: Path,
+    splits_dir: Path,
+) -> Dict[Tuple[str, str], List[Tuple[str, str, str]]]:
+    """Invoke compiled Rust `semantic_eval --dump-values` for zero training-serving skew.
+
+    Returns map `(split, record_id) -> [(surface, key, value), ...]`.
+    """
+    if not wafi_eval_bin.is_file():
+        raise FileNotFoundError(f"wafi-inspect extractor binary not found: {wafi_eval_bin}")
+    out_map: Dict[Tuple[str, str], List[Tuple[str, str, str]]] = collections.defaultdict(list)
+    with tempfile.TemporaryDirectory(prefix="wafi_inspect_dump_") as tmp_s:
+        dump_dir = Path(tmp_s)
+        cmd = [str(wafi_eval_bin), "--dump-values", str(dump_dir)]
+        for sp in ("train", "val", "locked_holdout", "eval_temporal"):
+            ap = splits_dir / sp / "attacks_in_scope.jsonl.zst"
+            if ap.exists() and ap.stat().st_size > 20:
+                cmd.append(str(ap))
+            bp = splits_dir / sp / "benign_hard.jsonl.zst"
+            if bp.exists() and bp.stat().st_size > 20:
+                cmd.extend(["--benign", str(bp)])
+        subprocess.run(cmd, check=True)
+        for zf in sorted(dump_dir.rglob("*.jsonl.zst")):
+            for item in iter_jsonl_zst(zf):
+                sp = str(item.get("eval_split") or "")
+                rid = str(item.get("id") or "")
+                out_map[(sp, rid)].append(
+                    (str(item.get("surface") or "query"), str(item.get("key") or ""), str(item.get("value") or ""))
+                )
+    return out_map
+
+
+def _balance_train_slots(
+    attacks: List[Dict[str, Any]],
+    hard_benign: List[Dict[str, Any]],
+    easy_benign: List[Dict[str, Any]],
+    *,
+    target_hb: int,
+    target_eb: int,
+    include_param_key: bool,
+    w_atk_aug: float,
+    rng: random.Random,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Eliminate `(method, surface)` shortcut correlation on `train`.
+
+    1. Mirrors a deterministic subset of skewed attack values into underrepresented
+       `(method, surface)` slots (e.g. POST/body_arg, GET/cookie, GET/header) so
+       every real-world HTTP surface carries attack examples.
+    2. Samples benign rows with per-`(method, surface)` quotas matching the attack
+       slot distribution so `P(attack | method, surface)` stays nearly uniform.
+    """
+    all_benign = hard_benign + easy_benign
+    ben_slot_counts: collections.Counter[Tuple[str, str]] = collections.Counter(
+        (r["method"], r["surface"]) for r in all_benign
+    )
+    atk_slot_counts: collections.Counter[Tuple[str, str]] = collections.Counter(
+        (r["method"], r["surface"]) for r in attacks
+    )
+    if not attacks or not all_benign:
+        return attacks, hard_benign[:target_hb], easy_benign[:target_eb]
+
+    # Step 1: Mirror attack values into major benign-heavy slots so attacks cover every real surface
+    ben_total = sum(ben_slot_counts.values())
+    atk_total = len(attacks)
+    # Compute target benign-to-attack ratio R so we can match exact P(attack | slot) across all slots
+    total_ben_quota = target_hb + target_eb
+    slot_aug: List[Dict[str, Any]] = []
+    max_slot_aug = int(atk_total * 0.50)
+
+    # Identify benign slots with significant volume that have fewer attacks than their proportional share
+    target_slots = [
+        slot
+        for slot, cnt in ben_slot_counts.most_common(10)
+        if cnt >= 20 and atk_slot_counts[slot] < max(50, int(cnt * 0.5))
+    ]
+    if target_slots and max_slot_aug > 0:
+        per_slot_cap = max(1, max_slot_aug // len(target_slots))
+        pool = list(attacks)
+        rng.shuffle(pool)
+        cursor = 0
+        for t_method, t_surf in target_slots:
+            desired = min(
+                per_slot_cap,
+                max(0, int(ben_slot_counts[(t_method, t_surf)] / max(1.0, total_ben_quota / max(1, atk_total))) - atk_slot_counts[(t_method, t_surf)]),
+            )
+            added = 0
+            while added < desired and cursor < len(pool) * 3:
+                base = pool[cursor % len(pool)]
+                cursor += 1
+                if (base["method"], base["surface"]) == (t_method, t_surf):
+                    continue
+                if t_surf in ("header", "cookie") and ("\n" in base["value"] or "\r" in base["value"] or len(base["value"]) > 512):
+                    continue
+                dup = dict(base)
+                dup["record_id"] = f"{base['record_id']}#slot:{t_method}:{t_surf}"
+                dup["method"] = t_method
+                dup["surface"] = t_surf
+                dup["model_input"] = format_model_input(
+                    t_surf, t_method, base["param_key"], base["value"], include_param_key=include_param_key
+                )
+                dup["is_augmented"] = True
+                dup["sample_weight"] = w_atk_aug
+                slot_aug.append(dup)
+                added += 1
+
+    attacks_out = attacks + slot_aug
+    final_atk_slots: collections.Counter[Tuple[str, str]] = collections.Counter(
+        (r["method"], r["surface"]) for r in attacks_out
+    )
+
+    # Step 2: Equalize P(attack | method, surface) across EVERY slot!
+    # Pick benign per slot strictly proportional to `final_atk_slots[slot]`, AND if an attack-heavy
+    # slot lacks enough benign samples to meet global ratio R, cap/rebalance attacks on that slot
+    # or sample benign at exact ratio R_eff = min_s(avail_benign[s] / atk[s]) on major slots!
+    hb_by_slot: Dict[Tuple[str, str], List[Dict[str, Any]]] = collections.defaultdict(list)
+    eb_by_slot: Dict[Tuple[str, str], List[Dict[str, Any]]] = collections.defaultdict(list)
+    for r in hard_benign:
+        hb_by_slot[(r["method"], r["surface"])].append(r)
+    for r in easy_benign:
+        eb_by_slot[(r["method"], r["surface"])].append(r)
+    for lst in hb_by_slot.values():
+        rng.shuffle(lst)
+    for lst in eb_by_slot.values():
+        rng.shuffle(lst)
+
+    desired_ratio = total_ben_quota / max(1, len(attacks_out))
+    hb_frac = target_hb / max(1, total_ben_quota)
+
+    # Match each slot's attack:benign ratio closely to `desired_ratio` (cap excess attacks in slots with scarce benign,
+    # and cap excess benign in slots with scarce attacks — ZERO unbalanced leftover dump-back!).
+    atk_by_slot: Dict[Tuple[str, str], List[Dict[str, Any]]] = collections.defaultdict(list)
+    for r in attacks_out:
+        atk_by_slot[(r["method"], r["surface"])].append(r)
+    for lst in atk_by_slot.values():
+        rng.shuffle(lst)
+
+    balanced_atk: List[Dict[str, Any]] = []
+    hb_out: List[Dict[str, Any]] = []
+    eb_out: List[Dict[str, Any]] = []
+
+    for slot, a_list in sorted(atk_by_slot.items()):
+        hb_list = hb_by_slot.get(slot, [])
+        eb_list = eb_by_slot.get(slot, [])
+        avail_ben = len(hb_list) + len(eb_list)
+        if avail_ben == 0:
+            # Rare attack-only slot (e.g. raw_body XML): keep modest share so it never dominates metadata
+            balanced_atk.extend(a_list[: min(len(a_list), 1500)])
+            continue
+        # Max attacks this slot can support at exact `desired_ratio` (allow up to 1.05x slack)
+        max_a = max(1, int(math.ceil(avail_ben / max(0.25, desired_ratio))))
+        take_a = min(len(a_list), max_a)
+        balanced_atk.extend(a_list[:take_a])
+
+        need_ben = min(avail_ben, int(round(take_a * desired_ratio)))
+        take_hb = min(len(hb_list), int(round(need_ben * hb_frac)))
+        take_eb = min(len(eb_list), need_ben - take_hb)
+        # If easy_benign was short, top up from hard_benign (and vice versa) within exact `need_ben`
+        rem = need_ben - take_hb - take_eb
+        if rem > 0 and len(hb_list) > take_hb:
+            extra = min(rem, len(hb_list) - take_hb)
+            take_hb += extra
+            rem -= extra
+        if rem > 0 and len(eb_list) > take_eb:
+            take_eb += min(rem, len(eb_list) - take_eb)
+        hb_out.extend(hb_list[:take_hb])
+        eb_out.extend(eb_list[:take_eb])
+
+    return balanced_atk, hb_out, eb_out
 
 
 def run_ml_export(
     cfg: RegistryConfig,
     *,
     profile_name: str = "semantic_cascade_v1",
+    extractor: str = "builtin",
+    wafi_eval_bin: Optional[Path] = None,
 ) -> Dict[str, Any]:
     t0 = time.monotonic()
     if profile_name not in cfg.ml_profiles:
@@ -408,6 +587,7 @@ def run_ml_export(
     san = prof.get("sanitize") or {}
     mask_anon = bool(san.get("mask_anon_hashes", True))
     include_param_key = bool(san.get("include_param_key_in_model_input", False))
+    max_meta_auc = float(san.get("max_metadata_auc", 0.0))
     skip_large_bin = bool(san.get("skip_large_binary", True))
     dropped_headers = {str(h).lower() for h in san.get("drop_shortcut_headers", [])}
     min_len = int(prof.get("min_value_bytes", 2))
@@ -422,12 +602,32 @@ def run_ml_export(
     bal = prof.get("balancing") or {}
     seed = int(bal.get("seed", 20261230))
     rng = random.Random(seed)
+    slot_balance_aug = bool(bal.get("slot_balance_augmentation", False))
     weights = bal.get("weights") or {}
     w_atk_strict = float(weights.get("attack_strict", 1.0))
     w_atk_multi = float(weights.get("attack_multi", 0.8))
     w_atk_aug = float(weights.get("attack_augmented", 0.85))
     w_ben_hard = float(weights.get("benign_hard", 1.5))
     w_ben_easy = float(weights.get("benign_easy", 0.8))
+    w_hard_diff_mult = float(weights.get("hard_difficulty_multiplier", 1.0))
+
+    # Load optional cross-engine difficulty index (produced by `wafi-ds tag-difficulty`)
+    diff_idx_path = splits_dir / "difficulty_index.json"
+    diff_index: Dict[str, str] = (
+        dict(json.loads(diff_idx_path.read_text("utf-8")).get("by_sha256") or {})
+        if diff_idx_path.is_file()
+        else {}
+    )
+
+    # Optional production Rust `wafi-inspect` extractor for zero training-serving skew
+    rust_fields_map: Optional[Dict[Tuple[str, str], List[Tuple[str, str, str]]]] = None
+    if extractor == "wafi-inspect":
+        if wafi_eval_bin is None:
+            raise ValueError("--wafi-eval-bin is required when --extractor wafi-inspect")
+        rust_fields_map = _extract_via_wafi_inspect(wafi_eval_bin, splits_dir)
+        print(f"[export-ml] loaded {len(rust_fields_map):,} records from wafi-inspect Rust extractor", flush=True)
+    elif extractor != "builtin":
+        raise ValueError(f"Unknown extractor {extractor!r}; expected 'builtin' or 'wafi-inspect'")
 
     # Collect Track A Air-Gap fingerprints for Cross-Track Dedup Gate
     ext_fps = (
@@ -478,7 +678,15 @@ def run_ml_export(
                 if lang_mask == 0:
                     continue
 
-                fields = extract_http_values(rec, dropped_headers)
+                fields = (
+                    rust_fields_map.get((split_name, rec["id"]))
+                    if rust_fields_map is not None
+                    else None
+                ) or extract_http_values(rec, dropped_headers)
+                diff_tier = diff_index.get(raw_sha, "unknown")
+                base_w = w_atk_strict if trust == "strict" else w_atk_multi
+                if diff_tier == "hard":
+                    base_w *= w_hard_diff_mult
                 wide = len(fields) > 8
                 for surf, key, val in fields:
                     if len(val) < min_len or len(val) > max_len:
@@ -512,7 +720,7 @@ def run_ml_export(
                             "is_hard_benign": False,
                             "label_trust": trust,
                             "construct_grade": grade,
-                            "sample_weight": w_atk_strict if trust == "strict" else w_atk_multi,
+                            "sample_weight": base_w,
                             "langs": langs,
                             "lang_mask": lang_mask,
                             "surface": surf,
@@ -527,6 +735,7 @@ def run_ml_export(
                                 include_param_key=include_param_key,
                             ),
                             "is_augmented": False,
+                            "difficulty_tier": diff_tier,
                             "value_sha256": vsha,
                             "source_raw_sha256": raw_sha,
                             "payload_skeleton": pskel,
@@ -568,7 +777,16 @@ def run_ml_export(
                 ):
                     cross_track_dropped += 1
                     continue
-                for surf, key, val in extract_http_values(rec, dropped_headers):
+                b_fields = (
+                    rust_fields_map.get((split_name, rec["id"]))
+                    if rust_fields_map is not None
+                    else None
+                ) or extract_http_values(rec, dropped_headers)
+                b_diff = diff_index.get(raw_sha, "medium" if is_hard else "easy")
+                b_weight = w_ben_hard if is_hard else w_ben_easy
+                if b_diff == "hard":
+                    b_weight *= w_hard_diff_mult
+                for surf, key, val in b_fields:
                     if len(target) >= cap:
                         break
                     if len(val) < max(3, min_len) or len(val) > max_len:
@@ -599,7 +817,7 @@ def run_ml_export(
                             "is_hard_benign": is_hard,
                             "label_trust": "strict",
                             "construct_grade": "n/a",
-                            "sample_weight": w_ben_hard if is_hard else w_ben_easy,
+                            "sample_weight": b_weight,
                             "langs": [],
                             "lang_mask": 0,
                             "surface": surf,
@@ -614,6 +832,7 @@ def run_ml_export(
                                 include_param_key=include_param_key,
                             ),
                             "is_augmented": False,
+                            "difficulty_tier": b_diff,
                             "value_sha256": vsha,
                             "source_raw_sha256": raw_sha,
                             "payload_skeleton": pskel,
@@ -683,15 +902,29 @@ def run_ml_export(
                         balanced_attacks.append(aug_row)
                         added += 1
 
-        # Match benign ratios to final balanced attack count
+        # Match benign ratios & align `(method, surface)` distribution to crush slot shortcuts!
         hb_ratio = float(bal.get("hard_benign_to_attack_ratio", 0.0))
         eb_ratio = float(bal.get("easy_benign_to_attack_ratio", 0.0))
-        rng.shuffle(hard_ben_rows)
-        rng.shuffle(easy_ben_rows)
-        if hb_ratio > 0:
-            hard_ben_rows = hard_ben_rows[: int(math.ceil(len(balanced_attacks) * hb_ratio))]
-        if eb_ratio > 0:
-            easy_ben_rows = easy_ben_rows[: int(math.ceil(len(balanced_attacks) * eb_ratio))]
+        target_hb = int(math.ceil(len(balanced_attacks) * hb_ratio)) if hb_ratio > 0 else len(hard_ben_rows)
+        target_eb = int(math.ceil(len(balanced_attacks) * eb_ratio)) if eb_ratio > 0 else len(easy_ben_rows)
+        if slot_balance_aug:
+            balanced_attacks, hard_ben_rows, easy_ben_rows = _balance_train_slots(
+                balanced_attacks,
+                hard_ben_rows,
+                easy_ben_rows,
+                target_hb=target_hb,
+                target_eb=target_eb,
+                include_param_key=include_param_key,
+                w_atk_aug=w_atk_aug,
+                rng=rng,
+            )
+        else:
+            rng.shuffle(hard_ben_rows)
+            rng.shuffle(easy_ben_rows)
+            if hb_ratio > 0:
+                hard_ben_rows = hard_ben_rows[:target_hb]
+            if eb_ratio > 0:
+                easy_ben_rows = easy_ben_rows[:target_eb]
 
         combined_train = balanced_attacks + hard_ben_rows + easy_ben_rows
         rng.shuffle(combined_train)
@@ -733,7 +966,11 @@ def run_ml_export(
         }
 
     shortcut_audit = _run_shortcut_audit(
-        rows_by_split, ext_fps, cross_track_dropped, include_param_key
+        rows_by_split,
+        ext_fps,
+        cross_track_dropped,
+        include_param_key,
+        max_metadata_auc=max_meta_auc,
     )
     audit_path = out_dir / "shortcut_audit.json"
     audit_path.write_text(json.dumps(shortcut_audit, indent=2) + "\n", "utf-8")

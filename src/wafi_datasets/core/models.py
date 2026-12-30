@@ -35,12 +35,19 @@ class SourceSpec:
     fingerprint_format: str = "none"
     split: SplitPolicy = field(default_factory=SplitPolicy)
 
-    def resolve_path(self, raw_root: Path, data_root: Optional[Path] = None) -> Path:
+    def resolve_path(
+        self,
+        raw_root: Path,
+        data_root: Optional[Path] = None,
+        repo_root: Optional[Path] = None,
+    ) -> Path:
         p = Path(self.path)
         if p.is_absolute():
             return p
         if self.path.startswith("artifacts/") and data_root is not None:
             return data_root / self.path.removeprefix("artifacts/")
+        if self.path.startswith("src/") and repo_root is not None:
+            return repo_root / p
         return raw_root / p
 
 

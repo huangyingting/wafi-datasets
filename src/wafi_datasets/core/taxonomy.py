@@ -326,25 +326,58 @@ def is_strong_construct(
 
 def is_hard_benign(rec: Dict[str, Any]) -> bool:
     """True when a benign request carries syntactic triggers exercising semantic lexers."""
-    uri = str(rec.get("uri") or "")
-    body = str(rec.get("body") or "")[:32768]
-    parts = [uri]
-    if body:
-        parts.append(body)
-    for k, v in rec.get("headers") or ():
-        kl = k.lower()
-        if kl == "cookie":
-            parts.append(v)
-        elif kl in ("x-forwarded-for", "x-original-url", "x-rewrite-url"):
-            parts.append(v[:4096])
-    blob = "\n".join(parts)
-    if not _HARD_FAST_RE.search(blob):
+    return classify_benign_hard_subtype(rec) != "none"
+
+
+def _blob_has_hard_trigger(blob: str) -> bool:
+    if not blob or not _HARD_FAST_RE.search(blob):
         return False
     dec = urllib.parse.unquote_plus(blob) if "%" in blob else blob
     for rx in HARD_BENIGN_RES:
         if rx.search(blob) or (dec is not blob and rx.search(dec)):
             return True
     return False
+
+
+def classify_benign_hard_subtype(rec: Dict[str, Any]) -> str:
+    """Classify a benign request into `'prose' | 'api' | 'cookies' | 'none'`.
+
+    Separates genuine rich-text/code prose and complex API/JSON traffic from
+    giant browser tracking cookies that drive CRS 50%+ false positives.
+    """
+    uri = str(rec.get("uri") or "")
+    body = str(rec.get("body") or "")[:32768]
+    ct = ""
+    cookie_parts: List[str] = []
+    hdr_parts: List[str] = []
+    for k, v in rec.get("headers") or ():
+        kl = k.lower()
+        if kl == "content-type":
+            ct = v.lower()
+        elif kl == "cookie":
+            cookie_parts.append(v)
+        elif kl in ("x-forwarded-for", "x-original-url", "x-rewrite-url"):
+            hdr_parts.append(v[:4096])
+
+    uri_body_hit = _blob_has_hard_trigger(uri + ("\n" + body if body else ""))
+    if uri_body_hit:
+        uri_low = uri.lower()
+        body_strip = body.lstrip()
+        is_api_shape = (
+            "json" in ct
+            or "xml" in ct
+            or "graphql" in ct
+            or uri_low.startswith(("/api/", "/v1/", "/v2/", "/graphql", "/oauth"))
+            or body_strip.startswith(("{", "[", "<?xml"))
+            or "redirect_uri=" in uri_low
+            or "callback=" in uri_low
+        )
+        return "api" if is_api_shape else "prose"
+
+    cookie_hdr_blob = "\n".join(cookie_parts + hdr_parts)
+    if _blob_has_hard_trigger(cookie_hdr_blob):
+        return "cookies"
+    return "none"
 
 
 def has_attack_syntax_char(text: str) -> bool:

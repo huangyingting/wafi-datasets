@@ -173,6 +173,8 @@ sources:
       kev_path: nuclei-cves/cisa_kev.json
       since_year: 2000
       until_year: 2026
+      extra_sparse_paths:
+        - http/vulnerabilities
     options:
       kev_path: nuclei-cves/cisa_kev.json
       since_year: 2000
@@ -182,6 +184,53 @@ sources:
     split:
       strategy: temporal_and_stratified_cve
       temporal_start_year: 2025
+
+  nuclei_vulns:
+    enabled: true
+    track: lakehouse
+    adapter: nuclei_cve
+    path: nuclei-cves/repo/http/vulnerabilities
+    license: MIT
+    description: Upstream projectdiscovery/nuclei-templates non-CVE real-world HTTP vulnerability PoCs.
+    fetch:
+      kind: nuclei_git_and_kev
+      repo_url: https://github.com/projectdiscovery/nuclei-templates.git
+      repo_path: nuclei-cves/repo
+      since_year: 2000
+      until_year: 2026
+      extra_sparse_paths:
+        - http/vulnerabilities
+    options:
+      layout: flat
+      oast_domain: a1b2c3d4.oast.pro
+      include_api_security: true
+    split:
+      strategy: stratified_group
+
+  wafi_hard_benign:
+    enabled: true
+    track: lakehouse
+    adapter: generator_bridge
+    path: src/wafi_datasets/generators/wafi_hard_benign.py
+    license: Apache-2.0
+    description: First-party developer, CMS, and modern API hard-benign requests across prose/api/cookies (incl. 2026 temporal slice).
+    options:
+      generator: wafi_hard_benign
+    split:
+      strategy: temporal_and_stratified_cve
+      temporal_start_year: 2025
+
+  wafi_evasion_synth:
+    enabled: true
+    track: lakehouse
+    adapter: generator_bridge
+    path: src/wafi_datasets/generators/wafi_evasion_synth.py
+    license: Apache-2.0
+    description: First-party multi-slot, multi-encoding synthetic coverage suite reinforcing long-tail semantic languages (xpath, ldap, nosql, xml, deser, lookup, template, code).
+    options:
+      generator: wafi_evasion_synth
+    split:
+      strategy: stratified_group
 
   # --- Additional Lakehouse sources ---
 

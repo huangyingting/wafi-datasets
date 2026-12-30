@@ -16,6 +16,7 @@ profiles:
       mask_anon_hashes: true
       include_param_key_in_model_input: false
       skip_large_binary: true
+      max_metadata_auc: 0.60
       drop_shortcut_headers:
         - host
         - connection
@@ -32,6 +33,7 @@ profiles:
       seed: 20261230
       max_train_per_lang: 25000
       min_train_target_per_lang: 2500
+      slot_balance_augmentation: true
       hard_benign_to_attack_ratio: 1.5
       easy_benign_to_attack_ratio: 0.75
       max_val_benign: 60000
@@ -42,6 +44,7 @@ profiles:
         attack_augmented: 0.85
         benign_hard: 1.5
         benign_easy: 0.8
+        hard_difficulty_multiplier: 1.5
     train_augmentation:
       enabled: true
       only_underrepresented_below: 2500

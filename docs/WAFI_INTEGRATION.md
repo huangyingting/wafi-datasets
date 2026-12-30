@@ -126,9 +126,18 @@ ds = load_dataset("huangyingting/wafi-datasets")
 | `label` | `int8` | Binary target: `0` = benign, `1` = attack |
 | `lang_mask` | `int32` | 13-bit multi-label bitmask (`bit i = 1` for `taxonomy.yaml` language `i`: `sql, lookup, path, xss, shell, template, nosql, ssrf, xml, deser, ldap, xpath, code`) |
 | `langs` | `list<string>` | Human-readable semantic language labels |
-| `sample_weight` | `float32` | Per-row loss weight (`benign_hard=1.5` to drive ultra-low production FPR) |
-| `is_hard_benign` | `bool` | Slice flag for evaluating hard-negative FPR independently |
-| `is_augmented` | `bool` | `true` only on train-only underrepresented-class evasion variants (always `false` in eval splits) |
+| `sample_weight` | `float32` | Per-row loss weight (`benign_hard=1.5`, multiplied by `1.5x` for `difficulty_tier == "hard"`) |
+| `difficulty_tier` | `string` | Cross-engine difficulty grade (`easy`, `medium`, `hard`, `unknown`) from `wafi-ds tag-difficulty` |
+| `is_hard_benign` | `bool` | Slice flag for evaluating hard-negative FPR independently (see also `benign_hard_{prose,cookies,api}`) |
+| `is_augmented` | `bool` | `true` only on train-only evasion & slot-balance variants (always `false` in eval splits) |
+
+#### Zero Training-Serving Skew (`--extractor wafi-inspect`)
+On machines with WaFi compiled, export ML Parquet using the exact production Rust `wafi_inspect::model::RequestData` parser:
+```bash
+uv run wafi-ds export-ml --profile semantic_cascade_v1 \
+  --extractor wafi-inspect \
+  --wafi-eval-bin <path-to-wafi>/target/release/examples/semantic_eval
+```
 
 #### Deploying the Fine-Tuned Model into `crates/wafi-guard`
 1. Fine-tune `microsoft/deberta-v3-xsmall` (or `deberta-v3-small`) on `model_input` with `label` (binary head) and optional 13-class auxiliary head (`lang_mask`).
