@@ -1,0 +1,35 @@
+{
+  "suite": "blazehttp",
+  "engine": "openappsec-waf",
+  "scored_at_utc": "2026-12-30T08:55:05Z",
+  "attacks": {
+    "total": 658,
+    "verbatim_blocked": 589,
+    "verbatim_tpr_pct": 89.5137,
+    "waf_403_blocked": 588,
+    "waf_tpr_pct": 89.3617,
+    "protocol_rejected": 1,
+    "protocol_reject_pct": 0.152
+  },
+  "benign": {
+    "total": 4342,
+    "verbatim_blocked": 906,
+    "verbatim_fpr_pct": 20.866,
+    "waf_403_blocked": 903,
+    "waf_fpr_pct": 20.7969,
+    "protocol_rejected": 3,
+    "protocol_reject_pct": 0.0691
+  },
+  "snapshot_id": "20261230_v1.2",
+  "baseline_fingerprint": "20ed02eced005c0c",
+  "engine_meta": {
+    "category": "ml",
+    "crs_source": "none",
+    "version": "open-appsec 1.1.38"
+  },
+  "sampled_records": 5000,
+  "total_available_records": 33877,
+  "is_full_suite": false,
+  "conn_errors": 5,
+  "elapsed_sec": 11.65
+}

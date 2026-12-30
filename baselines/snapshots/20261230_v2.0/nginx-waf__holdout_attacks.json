@@ -1,0 +1,35 @@
+{
+  "suite": "holdout_attacks",
+  "engine": "nginx-waf",
+  "scored_at_utc": "2026-12-30T08:48:44Z",
+  "attacks": {
+    "total": 5000,
+    "verbatim_blocked": 3136,
+    "verbatim_tpr_pct": 62.72,
+    "waf_403_blocked": 2925,
+    "waf_tpr_pct": 58.5,
+    "protocol_rejected": 211,
+    "protocol_reject_pct": 4.22
+  },
+  "benign": {
+    "total": 0,
+    "verbatim_blocked": 0,
+    "verbatim_fpr_pct": 0.0,
+    "waf_403_blocked": 0,
+    "waf_fpr_pct": 0.0,
+    "protocol_rejected": 0,
+    "protocol_reject_pct": 0.0
+  },
+  "snapshot_id": "20261230_v1.2",
+  "baseline_fingerprint": "20ed02eced005c0c",
+  "engine_meta": {
+    "category": "crs",
+    "crs_source": "pinned:v4.32.0",
+    "version": "nginx version: nginx/1.28.3 (Ubuntu)"
+  },
+  "sampled_records": 5000,
+  "total_available_records": 59872,
+  "is_full_suite": false,
+  "conn_errors": 0,
+  "elapsed_sec": 4.85
+}

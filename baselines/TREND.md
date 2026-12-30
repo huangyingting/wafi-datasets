@@ -4,13 +4,13 @@ Tracks genuine WAF detection (`403` TPR %) across weekly dataset snapshots (incl
 
 ![Multi-WAF Trend](./trend.svg)
 
-| Engine | 20261230_v1.0 |
-| --- | ---: |
-| `caddy-waf` | **65.04%** |
-| `envoy-waf` | **64.45%** |
-| `libinjection` | **25.32%** |
-| `nginx-waf` | **58.29%** |
-| `openappsec-waf` | **72.99%** |
-| `wafi-crs+semantic` | **72.49%** |
-| `wafi-semantic` | **64.65%** |
-| `wafi-waf` | **60.87%** |
+| Engine | 20261230_v1.0 | 20261230_v2.0 |
+| --- | ---: | ---: |
+| `caddy-waf` | **65.04%** | **65.04%** |
+| `envoy-waf` | **64.45%** | **64.45%** |
+| `libinjection` | **25.32%** | **25.32%** |
+| `nginx-waf` | **58.29%** | **58.29%** |
+| `openappsec-waf` | **72.99%** | **72.89%** |
+| `wafi-crs+semantic` | **72.49%** | - |
+| `wafi-semantic` | **64.65%** | - |
+| `wafi-waf` | **60.87%** | - |
