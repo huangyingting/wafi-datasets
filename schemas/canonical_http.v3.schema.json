@@ -75,7 +75,7 @@
     "meta": { "type": "object" },
     "eval_split": {
       "type": "string",
-      "enum": ["train", "val", "locked_holdout", "eval_temporal", "external_benchmark"]
+      "enum": ["train", "val", "locked_holdout", "eval_temporal", "eval_fresh", "external_benchmark"]
     },
     "eval_scope": {
       "type": "string",

@@ -118,6 +118,20 @@ suites:
     ci_limit: 0                     # Always run 100% (all 2025-2026+ unseen CVEs)
     seed: 20261230
 
+  eval_fresh_attacks:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/eval_fresh/attacks_in_scope.jsonl.zst
+    ci_limit: 0                     # Honeypot captures and PoCs from sources that never enter train/val
+    seed: 20261230
+
+  eval_fresh_benign:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/eval_fresh/benign_full.jsonl.zst
+    ci_limit: 6000                  # Chat prompts and documentation from sources that never enter train/val
+    seed: 20261230
+
   holdout_attacks:
     track: lakehouse
     format: canonical_jsonl

@@ -41,9 +41,15 @@ profiles:
       slot_balance_augmentation: true
       length_balance_benign: true
       benign_wrapped_attack_ratio: 0.15
-      priority_benign_sources: [wafi_hard_benign, crs_regression, hf_aiwaf]
-      hard_benign_to_attack_ratio: 1.5
-      easy_benign_to_attack_ratio: 0.75
+      priority_benign_sources: [wafi_hard_benign]
+      # Requests per source as a share of the budget. A source with attacks also needs its own benign traffic,
+      # otherwise its style alone gives the label away.
+      benign_requests_train: 800000
+      benign_requests_val: 60000
+      benign_requests_holdout: 80000
+      benign_source_share: {openappsec_legit: 0.18, wamm: 0.16, "*": 0.08}
+      hard_benign_to_attack_ratio: 1.8
+      easy_benign_to_attack_ratio: 1.2
       max_val_benign: 60000
       max_holdout_benign: 80000
       weights:

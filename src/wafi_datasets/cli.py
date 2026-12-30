@@ -220,11 +220,15 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
         return 0 if report["passed"] else 1
     if args.bench_cmd == "replay":
         base_cfg, _ = load_baseline_config(cfg.repo_root)
-        suites = (
-            list(base_cfg["suites"].keys())
-            if args.suite == "all"
-            else [s.strip() for s in args.suite.split(",") if s.strip()]
-        )
+        if args.suite == "all":
+            suites = []
+            for sname, scfg in base_cfg["suites"].items():
+                if scfg["format"] == "canonical_jsonl" and not (cfg.data_root / str(scfg["path"])).is_file():
+                    print(f"[replay] skip {sname}: not part of this snapshot", file=sys.stderr)
+                    continue
+                suites.append(sname)
+        else:
+            suites = [s.strip() for s in args.suite.split(",") if s.strip()]
         out_dir = Path(args.out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         for sname in suites:

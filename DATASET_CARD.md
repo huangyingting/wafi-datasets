@@ -5,7 +5,7 @@
 `wafi-datasets` provides a single, deterministic, auditable data backbone serving three strictly separated workloads:
 
 1. **External WAF Benchmarking (Track A — Air-Gapped)**: Unmodified external suites (`blazehttp`, `attackset_httpparams`, `attackset_csic2010`) evaluated verbatim and with protocol-split scoring (`400/413/414/431` protocol rejections separated from `403` WAF detections). **Never used for training or tuning.**
-2. **Internal Evaluation, Regression & Profiling (Track B — Silver & Splits)**: Lossless Canonical HTTP v3 records split with mathematical zero-leakage guarantees (`train` ~70%, `val` ~10%, `locked_holdout` ~20%, `eval_temporal` 2025+ CVEs, plus `api_security`).
+2. **Internal Evaluation, Regression & Profiling (Track B — Silver & Splits)**: Lossless Canonical HTTP v3 records split with zero group, request-hash and CVE overlap (`train` ~70%, `val` ~10%, `locked_holdout` ~20%, `eval_temporal` 2025+ CVEs, `eval_fresh` from sources that never enter training, plus `api_security`).
 3. **ML Attack Detection Training (Track B — Gold ML Parquet)**: Value-level contextual records (`[SLOT:...] [METHOD:...] <value>`, with raw `param_key` omitted from `model_input` by default to prevent parameter-name shortcuts) aligned with `wafi-inspect` and `wafi-guard` (DeBERTa-v3 CPU inference).
 
 ---
@@ -15,10 +15,10 @@
 Every build verified by `wafi-ds verify` enforces:
 
 - **Zero Group Overlap**: Websites (`site:`), calendar days (`date:`), CVE IDs (`cve:`), endpoint skeletons (`wamm:`), and payload skeletons (`wt:`/`skel:`) never span splits.
-- **Zero Exact Hash Overlap (Even Cross-Source)**: If an identical HTTP request (`raw_sha256`) appears in two sources, the highest-priority evaluation split (`eval_temporal > locked_holdout > val > train`) claims it exclusively.
+- **Zero Exact Hash Overlap (Even Cross-Source)**: If an identical HTTP request (`raw_sha256`) appears in two sources, the highest-priority evaluation split (`eval_temporal > locked_holdout > val > train > eval_fresh`) claims it exclusively. `eval_fresh` comes last on purpose: a fresh source keeps only requests and CVEs that no other source contains.
 - **Zero CVE Overlap**: No `CVE-ID` can exist in both `train` and `locked_holdout`/`eval_temporal`.
 - **Cross-Track Dedup Gate**: Any `train` request or parameter value whose `raw_sha256`, `payload_skeleton`, or `value_skeleton` matches Track A external benchmarks is purged prior to Parquet export.
-- **Zero Value-Hash Overlap**: No `value_sha256` present in `val`, `locked_holdout`, or `eval_temporal` is allowed in `train`.
+- **Zero Value-Hash Overlap**: No `value_sha256` present in any evaluation split is allowed in `train`. This catches exact copies only; see `train_similarity` below for near-duplicates.
 - **Shortcut Sanitization & Purification (`v1.2 → v2.0`)**:
   - **Salt-Invariant Exact Dyadic Slot Balancing (`v2.0`)**: Every `(method, surface)` slot in `train` is balanced in exact dyadic rational units (`3:5` → exact IEEE-754 `0.375`, `1:1` → `0.5`, `1:3` → `0.25`) with scarce-benign orphan attacks re-homed to a benign-rich slot of the same surface. Guarantees `train_max_slot_rate_deviation == 0.0` and `metadata_auc_slot_method_only == 0.5000` on BOTH `locked_holdout` and `val` under any split salt (gated at `<= 0.60`, verified by multi-salt tests).
   - **Field-Level Attack Attribution (`v1.2`)**: Only fields carrying actual attack constructs are labeled positive in attack requests; normal `User-Agent`, `Referer`, and session `Cookie` values inside attack requests are never mislabeled (`boilerplate_header_leaks_in_attacks == 0`), and multi-label languages are refined per field (e.g., XXE inside SSRF).
@@ -30,6 +30,26 @@ Every build verified by `wafi-ds verify` enforces:
   - Oversized binary uploads (`is_large_binary`) are excluded from text ML training while kept lossless in Silver HTTP.
   - Known noisy classes (`wamm` CWE-248/CWE-94 cross-labeled SQLi) and single-character `minimal_probe` rows are excluded from `semantic_cascade_v1` training while preserved for stratified evaluation in `locked_holdout`.
 - **Train-Only Augmentation**: Evasion transforms (selective/double URL encoding, keyword case jitter, comment/whitespace substitution, and long-context wrapping) run **only** on `train` and never touch `val`, `locked_holdout`, or `eval_temporal`.
+
+### Changes in `v3.0`
+
+> `v3.0` builds from this repository. The snapshot on HuggingFace is still `v2.1` until the redistribution terms of
+> `openappsec_malicious` and `wamm` are settled (see [LICENSES.md](LICENSES.md)).
+
+An audit of `v2.1` found four weaknesses. Each has a fix in this version:
+
+| Weakness in `v2.1` | Fix in `v3.0` |
+| --- | --- |
+| 91% of the benign training values came from one source. `wamm` had 24,065 attack values but only 2,232 benign ones, so its style alone gave the label away. | Benign requests are sampled per source (`benign_source_share`), with a cap per site, author or repository. Nine permissively licensed text, code and API sources were added. The largest benign source is now 38%. |
+| About 82% of sampled `locked_holdout` attacks had a near-duplicate in `train`, so holdout scores were optimistic. | Every evaluation attack carries `train_similarity`, its highest 5-character-shingle Jaccard similarity to a training attack. Report results for `train_similarity < 0.5` as well. |
+| All `wafi_hard_benign` templates appeared in both `train` and the evaluation splits. | They are grouped by template. |
+| Every evaluation split shared its sources with `train`. | `eval_fresh` holds sources that never enter `train` or `val`: two honeypots, afrog and Vulhub proofs of concept, OASST2 prompts and Kubernetes documentation. 78% of its attack values have no near-duplicate in `train`. |
+
+**How honeypot requests are labelled.** Most probes only look for exposed files and inject nothing. Finch events are labelled by Suricata signatures. Flypaper and the VPS dataset carry no labels, so a request counts as an attack only when an explicit rule in `adapters/honeypot.py` recognises an injection; the rest is left out. Recall on these two sources therefore says nothing about attacks that those rules miss.
+
+**Rare families.** `wafi_rare_families` is a first-party grammar (171 templates, 9 families). It is grouped by template and never used in `eval_fresh`.
+
+**What `locked_holdout` can still be used for.** Membership of the older sources is unchanged, but its errors guided the `v2.1` cleaning. Use it to compare versions, not as a blind result. `eval_fresh` stays blind only while nobody tunes on it: select models on `val`.
 
 ---
 

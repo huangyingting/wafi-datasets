@@ -31,7 +31,7 @@
     "source": { "type": "string", "minLength": 1 },
     "split": {
       "type": "string",
-      "enum": ["train", "val", "locked_holdout", "eval_temporal"]
+      "enum": ["train", "val", "locked_holdout", "eval_temporal", "eval_fresh"]
     },
     "split_group": { "type": "string", "minLength": 1 },
     "label": { "type": "integer", "enum": [0, 1] },
@@ -53,6 +53,12 @@
     "difficulty_tier": { "type": "string", "enum": ["easy", "medium", "hard", "unknown"] },
     "value_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "source_raw_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "payload_skeleton": { "type": "string", "minLength": 1 }
+    "payload_skeleton": { "type": "string", "minLength": 1 },
+    "train_similarity": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Evaluation attacks only: highest 5-character-shingle Jaccard similarity to a training attack."
+    }
   }
 }

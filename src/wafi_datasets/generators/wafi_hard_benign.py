@@ -118,11 +118,10 @@ class WafiHardBenignGenerator(SuiteGenerator):
         out: List[Dict[str, Any]] = []
         idx = 0
 
-        # 30 diverse topic contexts (~3,200+ requests; last 2 batches routed to year=2026 for eval_temporal FPR)
+        # 30 topic contexts per template; `group_id` is the template, so splits never share one
         for topic_idx, topic_name in enumerate(_TOPIC_CONTEXTS):
             host = HOSTS[topic_idx % len(HOSTS)]
             ua = UAS[topic_idx % len(UAS)]
-            yr = 2026 if topic_idx >= (len(_TOPIC_CONTEXTS) - 2) else 2024
 
             for slug, text in PROSE_SAMPLES:
                 variant = f"[{topic_name}] {text} (rev {topic_idx + 1})"
@@ -137,8 +136,7 @@ class WafiHardBenignGenerator(SuiteGenerator):
                         "bucket": "benign",
                         "attack_class": "benign",
                         "orig_class": f"prose:{slug}",
-                        "group_id": f"hb_topic:{topic_idx}:{slug}",
-                        "year": yr,
+                        "group_id": f"hb_topic:{slug}",
                         "method": "GET",
                         "uri": f"/search?q={q}&page={topic_idx + 1}",
                         "headers": [["Host", host], ["User-Agent", ua]],
@@ -156,8 +154,7 @@ class WafiHardBenignGenerator(SuiteGenerator):
                         "bucket": "benign",
                         "attack_class": "benign",
                         "orig_class": f"prose:{slug}",
-                        "group_id": f"hb_topic:{topic_idx}:{slug}",
-                        "year": yr,
+                        "group_id": f"hb_topic:{slug}",
                         "method": "POST",
                         "uri": "/forum/preview",
                         "headers": [
@@ -184,8 +181,7 @@ class WafiHardBenignGenerator(SuiteGenerator):
                         "bucket": "benign",
                         "attack_class": "benign",
                         "orig_class": f"api:{slug}",
-                        "group_id": f"hb_api:{topic_idx}:{slug}",
-                        "year": yr,
+                        "group_id": f"hb_api:{slug}",
                         "method": "POST",
                         "uri": f"/api/v1/{slug.replace('_', '-')}",
                         "headers": [
@@ -207,8 +203,7 @@ class WafiHardBenignGenerator(SuiteGenerator):
                     "bucket": "benign",
                     "attack_class": "benign",
                     "orig_class": "api:exploded_array",
-                    "group_id": f"hb_api:{topic_idx}:exploded_array",
-                    "year": yr,
+                    "group_id": "hb_api:exploded_array",
                     "method": "GET",
                     "uri": f"/api/v1/items?tag={topic_name}&tag=beta&redirect_uri={urllib.parse.quote('https://app.workhub.example/home?p=' + str(topic_idx), safe='')}",
                     "headers": [["Host", host], ["User-Agent", ua]],
@@ -226,8 +221,7 @@ class WafiHardBenignGenerator(SuiteGenerator):
                         "bucket": "benign",
                         "attack_class": "benign",
                         "orig_class": f"cookies:{slug}",
-                        "group_id": f"hb_ck:{topic_idx}:{slug}",
-                        "year": yr,
+                        "group_id": f"hb_ck:{slug}",
                         "method": "GET",
                         "uri": f"/account/settings?tab={topic_idx}",
                         "headers": [
@@ -259,8 +253,7 @@ class WafiHardBenignGenerator(SuiteGenerator):
                         "bucket": "benign",
                         "attack_class": "benign",
                         "orig_class": f"api:encoded_{slug}",
-                        "group_id": f"hb_enc:{topic_idx}:{slug}",
-                        "year": yr,
+                        "group_id": f"hb_enc:{slug}",
                         "method": "GET",
                         "uri": f"/api/v1/decode-preview?token={urllib.parse.quote(enc_val, safe='')}&v={topic_idx + 1}",
                         "headers": [["Host", host], ["User-Agent", ua]],
@@ -276,8 +269,7 @@ class WafiHardBenignGenerator(SuiteGenerator):
                         "bucket": "benign",
                         "attack_class": "benign",
                         "orig_class": f"api:encoded_{slug}",
-                        "group_id": f"hb_enc:{topic_idx}:{slug}",
-                        "year": yr,
+                        "group_id": f"hb_enc:{slug}",
                         "method": "POST",
                         "uri": "/api/v1/notes/import",
                         "headers": [

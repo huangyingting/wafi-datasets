@@ -190,6 +190,28 @@ def _fetch_github_tarball(spec: SourceSpec, raw_root: Path) -> Dict[str, Any]:
     return {"source": spec.name, "status": "extracted", "pin": pin_val}
 
 
+def _fetch_github_sparse(spec: SourceSpec, raw_root: Path) -> Dict[str, Any]:
+    """Check out only `paths` of one pinned commit; Git verifies the content against the commit hash."""
+    fcfg = spec.fetch
+    dest, commit = raw_root / str(fcfg["dest"]), str(fcfg["commit"])
+
+    def _git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(dest), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    if (dest / ".git").exists() and _git("rev-parse", "HEAD") == commit:
+        return {"source": spec.name, "status": "cached", "head": commit}
+    shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    _git("init", "-q")
+    _git("remote", "add", "origin", f"https://github.com/{fcfg['repo']}.git")
+    _git("config", "remote.origin.promisor", "true")
+    _git("config", "remote.origin.partialclonefilter", "blob:none")
+    _git("sparse-checkout", "set", "--no-cone", *[str(x) for x in fcfg["paths"]])
+    _git("fetch", "-q", "--depth=1", "--filter=blob:none", "origin", commit)
+    _git("checkout", "-q", commit)
+    return {"source": spec.name, "status": "synced", "head": commit}
+
+
 def _fetch_nuclei_and_kev(spec: SourceSpec, raw_root: Path) -> Dict[str, Any]:
     fcfg = spec.fetch
     repo_url = str(fcfg["repo_url"])
@@ -266,6 +288,7 @@ def run_fetch(
         "http_multi": _fetch_http_multi,
         "git_repo": _fetch_git_repo,
         "github_tarball": _fetch_github_tarball,
+        "github_sparse": _fetch_github_sparse,
         "nuclei_git_and_kev": _fetch_nuclei_and_kev,
     }
 

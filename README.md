@@ -35,9 +35,9 @@ uv sync --extra dev
 # Fast path: pull pre-built public artifacts from HuggingFace (SHA-256 verified)
 uv run wafi-ds pull-hf --repo-id huangyingting/wafi-datasets --what all
 
-# Or reproduce 100% locally from raw upstream data (all 12 sources auto-fetched & verified)
+# Or reproduce 100% locally from raw upstream data (every source is fetched at a pinned revision)
 uv run wafi-ds fetch
-uv run wafi-ds build --snapshot-tag v2.0
+uv run wafi-ds build --snapshot-tag v3.0
 
 # Publish a public HuggingFace Dataset snapshot (supports --dry-run)
 uv run wafi-ds publish-hf --repo-id huangyingting/wafi-datasets --dry-run

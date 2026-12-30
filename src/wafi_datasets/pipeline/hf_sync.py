@@ -11,9 +11,10 @@ Published HuggingFace Dataset layout (public, zero custom loader scripts):
     validation-*.parquet
     locked_holdout-*.parquet
     eval_temporal-*.parquet
+    eval_fresh-*.parquet
   splits/                          # Lossless Canonical HTTP v3 (.jsonl.zst) for WAF replay
     manifest.json
-    {train,val,locked_holdout,eval_temporal,api_security}/*.jsonl.zst
+    {train,val,locked_holdout,eval_temporal,eval_fresh,api_security}/*.jsonl.zst
   benchmarks/
     wafi_cve_pocs.jsonl.zst
   fuzz_seeds/
@@ -40,6 +41,7 @@ HF_SPLIT_RENAME = {
     "val": "validation",
     "locked_holdout": "locked_holdout",
     "eval_temporal": "eval_temporal",
+    "eval_fresh": "eval_fresh",
 }
 HF_SPLIT_UNRENAME = {v: k for k, v in HF_SPLIT_RENAME.items()}
 
@@ -61,6 +63,7 @@ def render_hf_dataset_card(
     train_n = splits_meta.get("train", {}).get("total_rows", 0)
     val_n = splits_meta.get("val", {}).get("total_rows", 0)
     hold_n = splits_meta.get("locked_holdout", {}).get("total_rows", 0)
+    fresh = splits_meta.get("eval_fresh", {})
     temp_n = splits_meta.get("eval_temporal", {}).get("total_rows", 0)
 
     lines = [
@@ -91,6 +94,8 @@ def render_hf_dataset_card(
         "        path: data/locked_holdout-*.parquet",
         "      - split: eval_temporal",
         "        path: data/eval_temporal-*.parquet",
+        "      - split: eval_fresh",
+        "        path: data/eval_fresh-*.parquet",
         "---",
         "",
         f"# WaFi Datasets (`{repo_id}`)",
@@ -119,8 +124,9 @@ def render_hf_dataset_card(
         "| --- | ---: | ---: | ---: | ---: | --- |",
         f"| `train` | {train_n:,} | {splits_meta.get('train', {}).get('attack_rows', 0):,} | {splits_meta.get('train', {}).get('benign_hard_rows', 0):,} | {splits_meta.get('train', {}).get('benign_easy_rows', 0):,} | Model training & grammar dev |",
         f"| `validation` | {val_n:,} | {splits_meta.get('val', {}).get('attack_rows', 0):,} | {splits_meta.get('val', {}).get('benign_hard_rows', 0):,} | {splits_meta.get('val', {}).get('benign_easy_rows', 0):,} | Threshold calibration & model selection |",
-        f"| `locked_holdout` | {hold_n:,} | {splits_meta.get('locked_holdout', {}).get('attack_rows', 0):,} | {splits_meta.get('locked_holdout', {}).get('benign_hard_rows', 0):,} | {splits_meta.get('locked_holdout', {}).get('benign_easy_rows', 0):,} | Permanently frozen blind benchmark |",
-        f"| `eval_temporal` | {temp_n:,} | {splits_meta.get('eval_temporal', {}).get('attack_rows', 0):,} | 0 | 0 | 2025–2026 zero-shot temporal CVEs |",
+        f"| `locked_holdout` | {hold_n:,} | {splits_meta.get('locked_holdout', {}).get('attack_rows', 0):,} | {splits_meta.get('locked_holdout', {}).get('benign_hard_rows', 0):,} | {splits_meta.get('locked_holdout', {}).get('benign_easy_rows', 0):,} | Same sources as `train`; see `train_similarity` for near-duplicates |",
+        f"| `eval_temporal` | {temp_n:,} | {splits_meta.get('eval_temporal', {}).get('attack_rows', 0):,} | 0 | 0 | CVEs published in 2025–2026 |",
+        f"| `eval_fresh` | {fresh.get('total_rows', 0):,} | {fresh.get('attack_rows', 0):,} | {fresh.get('benign_hard_rows', 0):,} | {fresh.get('benign_easy_rows', 0):,} | Sources that never enter `train` or `validation` (honeypots, PoCs, chat, docs) |",
         "",
         "## Quick Usage",
         "",
@@ -139,7 +145,7 @@ def render_hf_dataset_card(
         "## Included Directories",
         "",
         "- `data/*.parquet`: Shortcut-sanitized 13-language value-level Parquet shards (`sql`, `lookup`, `path`, `xss`, `shell`, `template`, `nosql`, `ssrf`, `xml`, `deser`, `ldap`, `xpath`, `code`).",
-        "- `splits/**/*.jsonl.zst`: Lossless Canonical HTTP v3 request splits (`train`, `val`, `locked_holdout`, `eval_temporal`, `api_security`) for end-to-end WAF & API gateway replay.",
+        "- `splits/**/*.jsonl.zst`: Lossless Canonical HTTP v3 request splits (`train`, `val`, `locked_holdout`, `eval_temporal`, `eval_fresh`, `api_security`) for end-to-end WAF & API gateway replay.",
         "- `benchmarks/wafi_cve_pocs.jsonl.zst`: First-party curated CVE PoC regression suite.",
         "- `fuzz_seeds/fuzz_seeds.tar.zst`: Deduplicated libFuzzer seed corpora (`http_wire`, `semantic_values`, `api_contract`).",
         "- `manifests/latest.lock.json`: Exact SHA-256 checksums for every artifact.",

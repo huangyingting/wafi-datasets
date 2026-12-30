@@ -20,6 +20,7 @@ SUPPORTED_FETCH_KINDS = {
     "http_multi",
     "git_repo",
     "github_tarball",
+    "github_sparse",
     "nuclei_git_and_kev",
 }
 
@@ -68,14 +69,14 @@ def test_hf_bundle_staging_produces_valid_dataset_card_and_splits(tmp_path: Path
     )
     assert summary["file_count"] > 5
 
-    # Verify HF Dataset Card YAML frontmatter parses cleanly and maps all 4 splits
+    # Verify HF Dataset Card YAML frontmatter parses cleanly and maps every split
     card = (stage_dir / "README.md").read_text("utf-8")
     parts = card.split("---", 2)
     assert len(parts) == 3
     fm = yaml.safe_load(parts[1])
     data_files = fm["configs"][0]["data_files"]
     split_names = [d["split"] for d in data_files]
-    assert split_names == ["train", "validation", "locked_holdout", "eval_temporal"]
+    assert split_names == ["train", "validation", "locked_holdout", "eval_temporal", "eval_fresh"]
 
     # Verify expected staged paths exist
     assert (stage_dir / "data" / "train-00000.parquet").exists()

@@ -10,14 +10,18 @@ from __future__ import annotations
 
 import collections
 import hashlib
+import heapq
 import json
 import math
+import multiprocessing
+import os
 import random
 import re
 import subprocess
 import tempfile
 import time
 import urllib.parse
+import zlib
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
@@ -82,6 +86,7 @@ ML_ARROW_SCHEMA = pa.schema(
         ("value_sha256", pa.string()),
         ("source_raw_sha256", pa.string()),
         ("payload_skeleton", pa.string()),
+        ("train_similarity", pa.float32()),
     ]
 )
 
@@ -409,7 +414,7 @@ def _run_shortcut_audit(
 
     train_val_hashes = {r["value_sha256"] for r in rows_by_split.get("train", [])}
     eval_hashes: Set[str] = set()
-    for sp in ("val", "locked_holdout", "eval_temporal"):
+    for sp in ("val", "locked_holdout", "eval_temporal", "eval_fresh"):
         eval_hashes.update(r["value_sha256"] for r in rows_by_split.get(sp, []))
     train_eval_value_overlap = len(train_val_hashes & eval_hashes)
 
@@ -489,6 +494,106 @@ def _run_shortcut_audit(
     }
 
 
+def _carries_known_payload(value: str, payload: str) -> bool:
+    """True when a source that states its own payload placed it in this field."""
+    decoded = urllib.parse.unquote_plus(value)
+    # A JSON body splits a payload over several leaves; a leaf must hold most of it to deserve the label.
+    return payload in value or payload in decoded or (2 * len(decoded) >= len(payload) and decoded in payload)
+
+
+def _sample_benign_by_source(
+    paths: Iterable[Path], shares: Dict[str, float], budget: int, salt: str, max_group_share: float = 0.05
+) -> List[Dict[str, Any]]:
+    """Pick requests per source by hash, so neither file order nor one large source decides what a model sees.
+
+    Each source gets `share * budget` requests at most, and one site, repository or author at most
+    `max_group_share` of that. `shares["*"]` applies to sources that are not listed.
+    """
+    heaps: Dict[str, List[Tuple[int, str, Dict[str, Any]]]] = collections.defaultdict(list)
+    limits = {k: max(1, int(v * budget)) for k, v in shares.items()}
+    for path in paths:
+        if not path.exists():
+            continue
+        for rec in iter_jsonl_zst(path):
+            src = str(rec["source"])
+            limit = limits.get(src, limits.get("*", 0)) * 3
+            key = -int.from_bytes(hashlib.sha256(f"{salt}:{rec['id']}".encode()).digest()[:8], "big")
+            heap = heaps[src]
+            if len(heap) < limit:
+                heapq.heappush(heap, (key, str(rec["id"]), rec))
+            elif heap and key > heap[0][0]:
+                heapq.heapreplace(heap, (key, str(rec["id"]), rec))
+    out: List[Dict[str, Any]] = []
+    for src, heap in sorted(heaps.items()):
+        limit = limits.get(src, limits.get("*", 0))
+        per_group = max(20, int(limit * max_group_share))
+        groups: collections.Counter[str] = collections.Counter()
+        taken = 0
+        for _key, _id, rec in sorted(heap, key=lambda x: (-x[0], x[1])):
+            group = str(rec.get("split_group") or rec["group_id"])
+            if taken >= limit:
+                break
+            if groups[group] < per_group:
+                groups[group] += 1
+                taken += 1
+                out.append(rec)
+    return out
+
+
+_SHINGLE = 5
+_SIM_INDEX: Dict[int, List[int]] = {}
+_SIM_SETS: List[frozenset[int]] = []
+
+
+def _shingles(value: str) -> frozenset[int]:
+    text = re.sub(r"[0-9]+", "0", re.sub(r"\s+", " ", urllib.parse.unquote_plus(value[:1200]).lower()))[:600]
+    return frozenset(zlib.crc32(text[i : i + _SHINGLE].encode("utf-8", "replace")) for i in range(max(1, len(text) - _SHINGLE + 1)))
+
+
+def _nearest_similarity(value: str) -> float:
+    own = _shingles(value)
+    hits: collections.Counter[int] = collections.Counter()
+    for h in own:
+        hits.update(_SIM_INDEX.get(h, ()))
+    return max((n / (len(own) + len(_SIM_SETS[i]) - n) for i, n in hits.most_common(20)), default=0.0)
+
+
+def annotate_train_similarity(rows_by_split: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """Store on every evaluation attack its highest 5-character-shingle Jaccard similarity to a training attack."""
+    _SIM_INDEX.clear()
+    _SIM_SETS.clear()
+    for r in rows_by_split["train"]:
+        r["train_similarity"] = None
+        if r["label"] == 1:
+            sh = _shingles(r["value"])
+            idx = len(_SIM_SETS)
+            _SIM_SETS.append(sh)
+            for h in sh:
+                postings = _SIM_INDEX.setdefault(h, [])
+                if len(postings) < 300:
+                    postings.append(idx)
+    stats: Dict[str, Any] = {}
+    # Workers inherit the index through fork, so it is never copied or pickled.
+    with multiprocessing.get_context("fork").Pool(min(16, os.cpu_count() or 4)) as pool:
+        for sp, rows in rows_by_split.items():
+            if sp == "train":
+                continue
+            attacks = [r for r in rows if r["label"] == 1]
+            sims = pool.map(_nearest_similarity, [r["value"] for r in attacks], chunksize=200)
+            for r in rows:
+                r["train_similarity"] = None
+            for r, sim in zip(attacks, sims):
+                r["train_similarity"] = round(sim, 3)
+            stats[sp] = {
+                "attacks": len(attacks),
+                "novel_below_0.5": sum(x < 0.5 for x in sims),
+                "near_duplicate_0.8_or_more": sum(x >= 0.8 for x in sims),
+            }
+    _SIM_INDEX.clear()
+    _SIM_SETS.clear()
+    return stats
+
+
 def _extract_via_wafi_inspect(
     wafi_eval_bin: Path,
     splits_dir: Path,
@@ -503,7 +608,7 @@ def _extract_via_wafi_inspect(
     with tempfile.TemporaryDirectory(prefix="wafi_inspect_dump_") as tmp_s:
         dump_dir = Path(tmp_s)
         cmd = [str(wafi_eval_bin), "--dump-values", str(dump_dir)]
-        for sp in ("train", "val", "locked_holdout", "eval_temporal"):
+        for sp in ("train", "val", "locked_holdout", "eval_temporal", "eval_fresh"):
             ap = splits_dir / sp / "attacks_in_scope.jsonl.zst"
             if ap.exists() and ap.stat().st_size > 20:
                 cmd.append(str(ap))
@@ -769,6 +874,14 @@ def run_ml_export(
     length_balance_ben = bool(bal.get("length_balance_benign", False))
     wrapped_atk_ratio = float(bal.get("benign_wrapped_attack_ratio", 0.0))
     prio_benign_sources = set(bal.get("priority_benign_sources") or [])
+    benign_shares = {str(k): float(v) for k, v in (bal.get("benign_source_share") or {"*": 1.0}).items()}
+    benign_budget = {
+        "train": int(bal.get("benign_requests_train", 400000)),
+        "val": int(bal.get("benign_requests_val", 60000)),
+        "locked_holdout": int(bal.get("benign_requests_holdout", 80000)),
+        "eval_temporal": 20000,
+        "eval_fresh": 60000,
+    }
     weights = bal.get("weights") or {}
     w_atk_strict = float(weights.get("attack_strict", 1.0))
     w_atk_multi = float(weights.get("attack_multi", 0.8))
@@ -855,7 +968,12 @@ def run_ml_export(
                 ) or extract_http_values(rec, dropped_headers)
 
                 # Field-level attack attribution: isolate ONLY fields carrying actual attack constructs!
-                if field_attribution:
+                known_payload = str((rec.get("meta") or {}).get("attack_value") or "")
+                if known_payload:
+                    selected_fields = [
+                        (s, k, v) for s, k, v in fields if _carries_known_payload(v if s != "query" or v else k, known_payload)
+                    ]
+                elif field_attribution:
                     strong_fields = [
                         (s, k, v)
                         for s, k, v in fields
@@ -948,8 +1066,7 @@ def run_ml_export(
                 if is_train and emitted_for_rec > 0:
                     train_skel_counts[pskel] += 1
 
-        # Benign extraction: hard benign first, then easy benign up to configured budget
-        hard_path = splits_dir / split_name / "benign_hard.jsonl.zst"
+        # Benign extraction: requests are sampled per source, then split into hard and easy values
         full_path = splits_dir / split_name / "benign_full.jsonl.zst"
 
         # Compute benign extraction cap early to keep memory bounded on 870k+ requests
@@ -963,28 +1080,25 @@ def run_ml_export(
             cap = int(bal.get("max_holdout_benign", 80000)) or 250000
             max_hard_cap, max_easy_cap = int(cap * 0.7), int(cap * 0.3)
         else:
-            max_hard_cap, max_easy_cap = 20000, 10000
+            max_hard_cap, max_easy_cap = 40000, 40000
 
         ben_val_skel_counts: collections.Counter[str] = collections.Counter()
         ben_skel_cap = max_ben_skel_train if is_train else max_ben_skel_eval
 
-        def _collect_benign(path: Path, is_hard: bool, cap: int, target: List[Dict[str, Any]]) -> None:
+        records = _sample_benign_by_source(
+            [full_path], benign_shares, benign_budget[split_name], cfg.split_salt, max_group_share=0.02
+        )
+        rng.shuffle(records)
+
+        def _collect_benign(is_hard: bool, cap: int, target: List[Dict[str, Any]]) -> None:
             nonlocal cross_track_dropped, eval_overlap_dropped
-            if not path.exists() or cap <= 0:
-                return
-            bulk_cap = int(cap * 0.85) if (is_train and prio_benign_sources) else cap
-            bulk_count = 0
-            for rec in iter_jsonl_zst(path):
+            for rec in records:
                 is_prio = rec.get("source") in prio_benign_sources
-                if not is_prio and bulk_count >= bulk_cap:
-                    if not (is_train and prio_benign_sources):
-                        break
-                    continue
-                if len(target) >= cap and not is_prio:
-                    continue
+                if len(target) >= cap:
+                    break
                 if skip_large_bin and rec.get("is_large_binary"):
                     continue
-                if not is_hard and rec.get("is_hard_benign"):
+                if is_hard != bool(rec.get("is_hard_benign")):
                     continue
                 pskel = str(rec.get("payload_skeleton") or "")
                 raw_sha = str(rec["raw_sha256"])
@@ -1005,8 +1119,6 @@ def run_ml_export(
                 if is_prio and rec.get("source") == "wafi_hard_benign":
                     b_weight *= w_prio_ben_mult
                 for surf, key, val in b_fields:
-                    if not is_prio and bulk_count >= bulk_cap:
-                        break
                     if len(val) < max(3, min_len) or len(val) > max_len:
                         continue
                     if is_hard and not has_attack_syntax_char(val):
@@ -1018,9 +1130,11 @@ def run_ml_export(
                         continue
                     # Cap repeated benign value skeletons (prevents 50 copies of one telemetry YQL query
                     # or localhost WS port from hijacking val's 0.1% FPR operating threshold!).
-                    if ben_skel_cap > 0 and rec.get("source") != "wafi_hard_benign":
-                        bskel = benign_value_skeleton(clean_val)
-                        if ben_val_skel_counts[bskel] >= ben_skel_cap:
+                    # Generated hard-benign values differ only in a topic name, so they are capped per template.
+                    if ben_skel_cap > 0:
+                        generated = rec.get("source") == "wafi_hard_benign"
+                        bskel = f"template:{rec['split_group']}" if generated else benign_value_skeleton(clean_val)
+                        if ben_val_skel_counts[bskel] >= ben_skel_cap * (8 if generated and is_train else 1):
                             continue
                     vsha = hashlib.sha256(clean_val.encode("utf-8", "replace")).hexdigest()
                     if is_train and vsha in protected_eval_value_hashes:
@@ -1029,12 +1143,10 @@ def run_ml_export(
                     if vsha in seen_val_sha:
                         continue
                     seen_val_sha.add(vsha)
-                    if ben_skel_cap > 0 and rec.get("source") != "wafi_hard_benign":
+                    if ben_skel_cap > 0:
                         ben_val_skel_counts[bskel] += 1
                     if not is_train:
                         protected_eval_value_hashes.add(vsha)
-                    if not is_prio:
-                        bulk_count += 1
                     target.append(
                         {
                             "record_id": _clean_utf8(rec["id"]),
@@ -1067,8 +1179,8 @@ def run_ml_export(
                         }
                     )
 
-        _collect_benign(hard_path, True, max_hard_cap, hard_ben_rows)
-        _collect_benign(full_path, False, max_easy_cap, easy_ben_rows)
+        _collect_benign(True, max_hard_cap, hard_ben_rows)
+        _collect_benign(False, max_easy_cap, easy_ben_rows)
 
         if not is_train:
             combined = atk_rows + hard_ben_rows + easy_ben_rows
@@ -1185,7 +1297,7 @@ def run_ml_export(
         rng.shuffle(combined_train)
         return combined_train
 
-    for sp in ("eval_temporal", "locked_holdout", "val", "train"):
+    for sp in ("eval_fresh", "eval_temporal", "locked_holdout", "val", "train"):
         rows = _extract_split(sp, is_train=(sp == "train"))
         rows_by_split[sp] = rows
         atk_n = sum(1 for r in rows if r["label"] == 1)
@@ -1198,9 +1310,12 @@ def run_ml_export(
             flush=True,
         )
 
+    similarity = annotate_train_similarity(rows_by_split)
+    print(f"[export-ml] similarity to train attacks: {similarity}", flush=True)
+
     # Write Parquet shards + compute per-split & per-language stats
     splits_manifest: Dict[str, Any] = {}
-    for sp in ("train", "val", "locked_holdout", "eval_temporal"):
+    for sp in ("train", "val", "locked_holdout", "eval_temporal", "eval_fresh"):
         rows = rows_by_split[sp]
         shards = _write_parquet_shards(rows, out_dir, sp, max_shard_rows)
         lang_counts: collections.Counter[str] = collections.Counter()
@@ -1217,6 +1332,9 @@ def run_ml_export(
             "benign_hard_rows": sum(1 for r in rows if r["label"] == 0 and r["is_hard_benign"]),
             "benign_easy_rows": sum(1 for r in rows if r["label"] == 0 and not r["is_hard_benign"]),
             "by_language_or_benign": dict(sorted(lang_counts.items())),
+            "benign_by_source": dict(collections.Counter(r["source"] for r in rows if r["label"] == 0).most_common()),
+            "attack_by_source": dict(collections.Counter(r["source"] for r in rows if r["label"] == 1).most_common()),
+            "train_similarity": similarity.get(sp),
             "shards": shards,
         }
 

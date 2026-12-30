@@ -160,7 +160,7 @@ def run_tag_difficulty(
             by_sha[sha] = tier
             tier_counts[f"{'attack' if is_attack else 'benign'}.{tier}"] += 1
 
-    for sp in ("train", "val", "locked_holdout", "eval_temporal"):
+    for sp in ("train", "val", "locked_holdout", "eval_temporal", "eval_fresh"):
         _grade_slice(splits_dir / sp / "attacks_in_scope.jsonl.zst", is_attack=True)
         _grade_slice(splits_dir / sp / "benign_hard.jsonl.zst", is_attack=False, max_li_rows=60000)
 

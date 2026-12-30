@@ -46,7 +46,7 @@ from wafi_datasets.core.taxonomy import (
 )
 
 
-SPLIT_NAMES = ("train", "val", "locked_holdout", "eval_temporal")
+SPLIT_NAMES = ("train", "val", "locked_holdout", "eval_temporal", "eval_fresh")
 SLICE_NAMES = (
     "attacks_in_scope",
     "attacks_out_of_scope",
@@ -57,9 +57,10 @@ SLICE_NAMES = (
     "benign_full",
 )
 
-# Precedence when the exact same raw_sha256 appears in two different sources:
-# evaluation splits ALWAYS win so zero eval records ever leak into train/val.
+# Precedence when the exact same raw_sha256 or CVE appears in two different sources: the older evaluation splits
+# win over train/val. `eval_fresh` comes last, so a fresh source keeps only what no other source already contains.
 SPLIT_PRIORITY = {
+    "eval_fresh": 0,
     "eval_temporal": 4,
     "locked_holdout": 3,
     "val": 2,
@@ -178,7 +179,7 @@ def _precompute_group_map(
     val_ratio_of_dev: float,
 ) -> Optional[Dict[str, str]]:
     strat = spec.split.strategy
-    if strat in ("hash_endpoint", "chronological"):
+    if strat in ("hash_endpoint", "chronological", "fresh"):
         return None
 
     if strat == "stratified_band_site":
@@ -246,6 +247,9 @@ def _resolve_record_split(
     salt: str,
 ) -> Tuple[str, str]:
     strat = spec.split.strategy
+    if strat == "fresh":
+        return f"fresh:{rec['group_id']}", "eval_fresh"
+
     if strat == "stratified_band_site":
         gid = str(rec["group_id"])
         split_group = gid if gid.startswith("site:") else f"site:{gid}"

@@ -213,12 +213,11 @@ sources:
     adapter: generator_bridge
     path: src/wafi_datasets/generators/wafi_hard_benign.py
     license: Apache-2.0
-    description: First-party developer, CMS, and modern API hard-benign requests across prose/api/cookies (incl. 2026 temporal slice).
+    description: First-party developer, CMS, and modern API hard-benign requests across prose/api/cookies, grouped by template.
     options:
       generator: wafi_hard_benign
     split:
-      strategy: temporal_and_stratified_cve
-      temporal_start_year: 2025
+      strategy: stratified_group
 
   wafi_evasion_synth:
     enabled: true
@@ -424,7 +423,7 @@ sources:
     track: lakehouse
     adapter: hf_parquet
     path: secureai-http/train.parquet
-    license: Apache-2.0
+    license: CC-BY-4.0
     description: HuggingFace SecureAI-SE/http-attack-requests (randomized-Host multi-class HTTP dataset).
     options:
       text_column: request
@@ -445,3 +444,207 @@ sources:
     benchmark:
       runner: gotestwaf
     fingerprint_format: none
+
+  # -------------------------------------------------------------------------
+  # Benign text and API sources (v3.0): break the dependence on one site corpus
+  # -------------------------------------------------------------------------
+
+  ghsa_advisories:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: ghsa/advisories/github-reviewed
+    license: CC-BY-4.0
+    description: GitHub Advisory Database prose, 2024-2026. Discusses attacks without being one.
+    fetch: {kind: github_sparse, repo: github/advisory-database, commit: f19b1653376f63a8e529cff27f63e21a45a2fa11, dest: ghsa, paths: [/advisories/github-reviewed/2024/, /advisories/github-reviewed/2025/, /advisories/github-reviewed/2026/, /LICENSE.md]}
+    options: {reader: advisory, max_records: 30000}
+    split: {strategy: stratified_group}
+
+  openapi_examples:
+    enabled: true
+    track: lakehouse
+    adapter: openapi_examples
+    path: openapi-directory/APIs
+    license: CC0-1.0
+    description: Requests built from example values in the APIs.guru OpenAPI directory (about 700 providers).
+    fetch: {kind: github_sparse, repo: APIs-guru/openapi-directory, commit: f04b8d0bcd39c52e1cf3ad7a5fe744709832ae49, dest: openapi-directory, paths: [/APIs/, /LICENSE]}
+    options: {max_operations_per_api: 40, max_per_provider: 300}
+    split: {strategy: stratified_group}
+
+  text_to_sql:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: text-to-sql/train.parquet
+    license: Apache-2.0
+    description: gretelai/synthetic_text_to_sql questions and complete SQL statements.
+    fetch: {kind: http_file, url: "https://huggingface.co/datasets/gretelai/synthetic_text_to_sql/resolve/main/synthetic_text_to_sql_train.snappy.parquet", sha256: 2bee9ac07cf5057d36b5ea30fb47d948697e882f42bd1cc661185396287c0180}
+    options: {reader: parquet, columns: [sql_prompt, sql, sql_explanation], group_column: domain, max_records: 30000}
+    split: {strategy: stratified_group}
+
+  aya_prompts:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: aya/train.parquet
+    license: Apache-2.0
+    description: Human-written questions and answers in 71 languages (CohereLabs/aya_dataset).
+    fetch: {kind: http_file, url: "https://huggingface.co/datasets/CohereLabs/aya_dataset/resolve/main/data/train-00000-of-00001.parquet", sha256: 51baa85043b569ba117f41516b32d1b0e4e2647fb203a08933f98a556fb1fb06}
+    options: {reader: parquet, columns: [inputs, targets], where: {annotation_type: [original-annotations]}, group_column: user_id, max_records: 40000}
+    split: {strategy: stratified_group}
+
+  github_docs:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: github-docs/content
+    license: CC-BY-4.0
+    description: GitHub Docs Markdown with Liquid templates, YAML, shell and API examples.
+    fetch: {kind: github_sparse, repo: github/docs, commit: 4810584fb4e8cbac9a162cda0bdcad0b35de0dea, dest: github-docs, paths: [/content/, /LICENSE]}
+    options: {reader: markdown}
+    split: {strategy: stratified_group}
+
+  tldr_pages:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: tldr/pages
+    license: CC-BY-4.0
+    description: tldr-pages command examples with their explanations.
+    fetch: {kind: github_sparse, repo: tldr-pages/tldr, commit: 23d5d3056ab2cdff0f1bc79dd3bdee8a984127b6, dest: tldr, paths: [/pages/, /LICENSE.md]}
+    options: {reader: markdown}
+    split: {strategy: stratified_group}
+
+  graphql_queries:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: graphql-gorilla/all.json
+    license: MIT
+    description: GraphQL queries from weaviate/WeaviateGraphQLGorilla.
+    fetch: {kind: http_file, url: "https://huggingface.co/datasets/weaviate/WeaviateGraphQLGorilla/resolve/main/all-clean-WeaviateGorillaGQLDataset.json", sha256: 562cd456c35e69008eb516457d4d308b005832c7eea582344e55217019740313}
+    options: {reader: jsonl, columns: [output], style: graphql}
+    split: {strategy: stratified_group}
+
+  database_queries:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: db-query-logs/train.parquet
+    license: CC0-1.0
+    description: Synthetic SQL and NoSQL statements for ten database engines (robworks-software).
+    fetch: {kind: http_file, url: "https://huggingface.co/datasets/robworks-software/database-query-logs-synthetic/resolve/main/data/train-00000-of-00001.parquet", sha256: 930bca66d76f7caaa797d9103bf4bae9e092d61d3a18e9473bb006912c6f06f2}
+    options: {reader: parquet, columns: [query_text], group_column: database_name}
+    split: {strategy: stratified_group}
+
+  source_code:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: commitpackft
+    license: MIT (dataset); per-row MIT, Apache-2.0, BSD, ISC, CC0 or Unlicense
+    description: Source files in 13 languages from bigcode/commitpackft, permissively licensed rows only.
+    fetch: {kind: http_multi, dest_dir: commitpackft, files: {"php.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/php/data.jsonl", sha256: fda88bbb6483a504dcbaec36abd363eb6ae99531431fecc924d95ecdad91c691}, "html_django.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/html%2Bdjango/data.jsonl", sha256: 5a01aeac595dabb4c0a3112674e30f30a81148a273aa9b347120d4b0a32df67f}, "html_erb.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/html%2Berb/data.jsonl", sha256: 57eba556a15597137385f9cdd779d949f1cff231757d0821949696f66d3723a8}, "handlebars.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/handlebars/data.jsonl", sha256: fc8607bd513e07a16e188af247b4d1698ae1ca76dcfba039e846eea4cdd3c767}, "twig.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/twig/data.jsonl", sha256: 6293a9283b4baeebf7b24a8359215a8afb4a73275b093c3d8c53932a96295890}, "vue.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/vue/data.jsonl", sha256: ba5932557802ce39289465778d0f69c5a85f4ad9f5757a7735b36d36b1b81841}, "jsx.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/jsx/data.jsonl", sha256: b79fefe79ce2fb4c7bae82a84fd84295779f852805270421d2b395c4f385c7ab}, "css.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/css/data.jsonl", sha256: d005a0daecea6dfc06400a3b0f1aab90559fc1fcee4a8def3e3402e1536ef70f}, "sql.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/sql/data.jsonl", sha256: baf9b91bf1f860fb6a8ff33aadd85a38ea833f297b03b1f0f2b426f6494404ac}, "xml.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/xml/data.jsonl", sha256: 07388220c681de66ffefe6a7389268ae8bc4a7bcc4f45d5dc9e44eaedc0c6146}, "typescript.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/typescript/data.jsonl", sha256: 43d32596844c62aa23b0e5a8811648f6f20fa07d9ab80499d66507136b844a76}, "powershell.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/powershell/data.jsonl", sha256: 54e27b4b66e3d6e0eb79e39755cfe6d7af525fb4f8077aaa740976b35dbd4b2d}, "batchfile.jsonl": {url: "https://huggingface.co/datasets/bigcode/commitpackft/resolve/main/data/batchfile/data.jsonl", sha256: f7d8c2b0a89f307d92fe68cf5a55da0cf2c5b53dc39fa8103d395d01a6c13c38}}}
+    options: {reader: jsonl, glob: "*.jsonl", columns: [new_contents, message], where: {license: [mit, apache-2.0, bsd-3-clause, bsd-2-clause, isc, cc0-1.0, unlicense]}, group_column: repos, max_records: 40000}
+    split: {strategy: stratified_group}
+
+  nemesida:
+    enabled: true
+    track: lakehouse
+    adapter: nemesida
+    path: nemesida/utils/payload
+    license: MIT
+    description: Nemesida waf-bypass payloads, including LDAP, NoSQL, SSRF and SSTI.
+    fetch: {kind: github_sparse, repo: nemesida-waf/waf-bypass, commit: 887f2f9d4667bc72c89a1384e1445925a10413c4, dest: nemesida, paths: [/utils/payload/, /LICENSE]}
+    split: {strategy: stratified_group}
+
+  vps_honeypot:
+    enabled: true
+    track: lakehouse
+    adapter: honeypot
+    path: vps-attacks/data/web_attacks_2026-06-26_2026-10-19.csv.gz
+    license: CC-BY-4.0
+    description: Injection attempts against a public VPS, Jun-Oct 2026 (masafykun/vps-attack-dataset).
+    fetch: {kind: github_sparse, repo: masafykun/vps-attack-dataset, commit: b56ea3cd4d584ce5d2354d503c8eb18995ec6ff6, dest: vps-attacks, paths: ["/data/web*", /README.md, /LICENSE]}
+    options: {reader: vps}
+    split: {strategy: stratified_group}
+
+  wafi_rare_families:
+    enabled: true
+    track: lakehouse
+    adapter: generator_bridge
+    path: src/wafi_datasets/generators/wafi_rare_families.py
+    license: Apache-2.0
+    description: First-party grammar for families that public corpora barely cover, grouped by template.
+    options: {generator: wafi_rare_families}
+    split: {strategy: stratified_group}
+
+  # -------------------------------------------------------------------------
+  # Fresh sources: evaluation only. Every record goes to `eval_fresh`.
+  # -------------------------------------------------------------------------
+
+  finch_honeypot:
+    enabled: true
+    track: lakehouse
+    adapter: honeypot
+    path: honeypot-data/datasets/finch_20250731-20251101/events.jsonl.zst
+    license: CC-BY-4.0
+    description: Attacks captured by a public honeypot in Aug-Oct 2025, labelled by Suricata.
+    fetch: {kind: github_sparse, repo: 0x4D31/honeypot-data, commit: 0b6a57491134c10f7cc5055999f1cb8b38c67546, dest: honeypot-data, paths: [/datasets/, /LICENSE]}
+    options: {reader: finch}
+    split: {strategy: fresh}
+
+  flypaper_honeypot:
+    enabled: true
+    track: lakehouse
+    adapter: honeypot
+    path: flypaper/web
+    license: CC-BY-4.0
+    description: Injection attempts captured by the Flypaper honeypot in Oct-Dec 2026, later than any training source.
+    fetch: {kind: github_sparse, repo: zer0contextlost/flypaper, commit: 493e30ed06c8e5202acda9483421de95232f2552, dest: flypaper, paths: [/web/, /README.md, "/LICENSE*"]}
+    options: {reader: flypaper}
+    split: {strategy: fresh}
+
+  afrog_pocs:
+    enabled: true
+    track: lakehouse
+    adapter: poc_http
+    path: afrog/pocs/afrog-pocs
+    license: MIT
+    description: afrog proof-of-concept requests for flaws that the nuclei sources do not cover.
+    fetch: {kind: github_sparse, repo: zan8in/afrog, commit: 89edd28f3b84d60e0efe6e82ae905f934b96130c, dest: afrog, paths: [/pocs/afrog-pocs/, /LICENSE]}
+    options: {reader: afrog}
+    split: {strategy: fresh}
+
+  vulhub_pocs:
+    enabled: true
+    track: lakehouse
+    adapter: poc_http
+    path: vulhub
+    license: MIT
+    description: Raw HTTP requests published in Vulhub READMEs.
+    fetch: {kind: github_sparse, repo: vulhub/vulhub, commit: d984c609ade70c73655ed837f8718fc33c4a1fff, dest: vulhub, paths: [README.md, LICENSE]}
+    options: {reader: vulhub}
+    split: {strategy: fresh}
+
+  oasst2_prompts:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: oasst2/train.parquet
+    license: Apache-2.0
+    description: Human chat prompts in about 25 languages (OpenAssistant/oasst2).
+    fetch: {kind: http_file, url: "https://huggingface.co/datasets/OpenAssistant/oasst2/resolve/main/data/train-00000-of-00001-88ba0162028a73fc.parquet", sha256: 9638227b41b0a4fb69afa5d5c4b52e3fb6abfd56c9870d81bae32c9981e769b1}
+    options: {reader: parquet, columns: [text], where: {role: [prompter], deleted: ["False"], review_result: ["True"]}, group_column: message_tree_id, max_records: 12000}
+    split: {strategy: fresh}
+
+  kubernetes_docs:
+    enabled: true
+    track: lakehouse
+    adapter: text_corpus
+    path: k8s-docs/content/en/docs
+    license: CC-BY-4.0
+    description: Kubernetes documentation with YAML, shell and Go templates.
+    fetch: {kind: github_sparse, repo: kubernetes/website, commit: 206106c5948a76f27beeca13b91716e0de06ec89, dest: k8s-docs, paths: [/content/en/docs/, /LICENSE]}
+    options: {reader: markdown, max_records: 8000}
+    split: {strategy: fresh}
