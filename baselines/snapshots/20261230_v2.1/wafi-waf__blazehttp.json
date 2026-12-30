@@ -1,0 +1,35 @@
+{
+  "suite": "blazehttp",
+  "engine": "wafi-waf",
+  "scored_at_utc": "2026-12-30T12:12:33Z",
+  "attacks": {
+    "total": 658,
+    "verbatim_blocked": 477,
+    "verbatim_tpr_pct": 72.4924,
+    "waf_403_blocked": 471,
+    "waf_tpr_pct": 71.5805,
+    "protocol_rejected": 6,
+    "protocol_reject_pct": 0.9119
+  },
+  "benign": {
+    "total": 4342,
+    "verbatim_blocked": 461,
+    "verbatim_fpr_pct": 10.6172,
+    "waf_403_blocked": 459,
+    "waf_fpr_pct": 10.5712,
+    "protocol_rejected": 2,
+    "protocol_reject_pct": 0.0461
+  },
+  "snapshot_id": "20261230_v2.1",
+  "baseline_fingerprint": "20ed02eced005c0c",
+  "engine_meta": {
+    "category": "crs",
+    "crs_source": "pinned:v4.32.0",
+    "version": "security/review@e758735"
+  },
+  "sampled_records": 5000,
+  "total_available_records": 33877,
+  "is_full_suite": false,
+  "conn_errors": 2,
+  "elapsed_sec": 10.78
+}

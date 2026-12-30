@@ -1,0 +1,35 @@
+{
+  "suite": "holdout_attacks",
+  "engine": "wafi-semantic",
+  "scored_at_utc": "2026-12-30T12:12:40Z",
+  "attacks": {
+    "total": 5000,
+    "verbatim_blocked": 4475,
+    "verbatim_tpr_pct": 89.5,
+    "waf_403_blocked": 4374,
+    "waf_tpr_pct": 87.48,
+    "protocol_rejected": 101,
+    "protocol_reject_pct": 2.02
+  },
+  "benign": {
+    "total": 0,
+    "verbatim_blocked": 0,
+    "verbatim_fpr_pct": 0.0,
+    "waf_403_blocked": 0,
+    "waf_fpr_pct": 0.0,
+    "protocol_rejected": 0,
+    "protocol_reject_pct": 0.0
+  },
+  "snapshot_id": "20261230_v2.1",
+  "baseline_fingerprint": "20ed02eced005c0c",
+  "engine_meta": {
+    "category": "semantic",
+    "crs_source": "none",
+    "version": "security/review@e758735"
+  },
+  "sampled_records": 5000,
+  "total_available_records": 59872,
+  "is_full_suite": false,
+  "conn_errors": 0,
+  "elapsed_sec": 0.61
+}

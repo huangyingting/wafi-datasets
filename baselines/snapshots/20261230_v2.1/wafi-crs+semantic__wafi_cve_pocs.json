@@ -1,0 +1,35 @@
+{
+  "suite": "wafi_cve_pocs",
+  "engine": "wafi-crs+semantic",
+  "scored_at_utc": "2026-12-30T12:13:11Z",
+  "attacks": {
+    "total": 35,
+    "verbatim_blocked": 32,
+    "verbatim_tpr_pct": 91.4286,
+    "waf_403_blocked": 32,
+    "waf_tpr_pct": 91.4286,
+    "protocol_rejected": 0,
+    "protocol_reject_pct": 0.0
+  },
+  "benign": {
+    "total": 6,
+    "verbatim_blocked": 0,
+    "verbatim_fpr_pct": 0.0,
+    "waf_403_blocked": 0,
+    "waf_fpr_pct": 0.0,
+    "protocol_rejected": 0,
+    "protocol_reject_pct": 0.0
+  },
+  "snapshot_id": "20261230_v2.1",
+  "baseline_fingerprint": "20ed02eced005c0c",
+  "engine_meta": {
+    "category": "hybrid",
+    "crs_source": "pinned:v4.32.0",
+    "version": "security/review@e758735"
+  },
+  "sampled_records": 41,
+  "total_available_records": 41,
+  "is_full_suite": true,
+  "conn_errors": 0,
+  "elapsed_sec": 0.03
+}
