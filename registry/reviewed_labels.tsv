@@ -1,0 +1,30 @@
+value_sha256	source	wrong_label	reason
+0309f74cf981387de1a3c3f0de7a3c00c3f942550d390afa8d0101c63b65c832	wamm	attack	read by hand after the rule engine and the model both disagreed with the label
+0324331aef1c9051787c055a84c64bf96046f9cd2c75f52ec42f08e60b3ae219	modsec30d	attack	read by hand after the rule engine and the model both disagreed with the label
+0a1414577529346c6b97723c12337d177bc7a9abbce27c28dbf40f514050a36d	wamm	attack	read by hand after the rule engine and the model both disagreed with the label
+145bacdd529c895f05bca7340d4be45926ffe023bed05cdd1ac6e9e671c88257	wamm	benign	read by hand after the rule engine and the model both disagreed with the label
+16899e90a6686199ef6363d2c1b4b2b68ee4895058cc240e1c41bfd8e9187835	modsec30d	attack	read by hand after the rule engine and the model both disagreed with the label
+19eb46e6a7e745be5259f85bfe6668515a285ba502d45edc782856db03934f49	payloads_curated	attack	read by hand after the rule engine and the model both disagreed with the label
+1aba12e31861cd0710da60e56073968e9658942a04614ab3bdef19d46506e081	nuclei_cves	attack	read by hand after the rule engine and the model both disagreed with the label
+287b6a752fc0e0171eb81562539ea38131732f232e47538a4374ca64e537ffc7	payloads_curated	attack	read by hand after the rule engine and the model both disagreed with the label
+31edab696892b7f5323620a0f1fa90bbd07751dd662ff6713ce997458728ac6d	nuclei_cves	attack	read by hand after the rule engine and the model both disagreed with the label
+34285da66945cc283710d7cadc464f58a4ecdb8f5ffb79f38d37fb6405b45129	crs_regression	benign	read by hand after the rule engine and the model both disagreed with the label
+35c94835217382a77072b27f8941c6fca12261a586328cb902349f74ddc89ba2	payloads_curated	attack	read by hand after the rule engine and the model both disagreed with the label
+3b1ab874548520a01e9f73159ed9f81dd69dd793600ff01ab375985e49931c05	crs_regression	attack	read by hand after the rule engine and the model both disagreed with the label
+42af2d524949f5e0ccb4ff4c72313d46cb06a31ced84bee0dbd1cd8c9f834941	crs_regression	attack	read by hand after the rule engine and the model both disagreed with the label
+490c67915c904a422f0da21c02ba03e45332fa2d5134092c33ed73722f407f95	modsec30d	attack	read by hand after the rule engine and the model both disagreed with the label
+52233ace146672ca36b24e0167f4feb72fbc86716fdcfcf64361f51f523c796b	modsec30d	attack	read by hand after the rule engine and the model both disagreed with the label
+59e275a8596bfc02212516ce05de711979c08fd62d3120283a3faabedb6909f9	crs_regression	attack	read by hand after the rule engine and the model both disagreed with the label
+5e3f35858a9e3092296c322043a07b65f0aa39cc6238111a0e9000825e707997	crs_regression	benign	read by hand after the rule engine and the model both disagreed with the label
+6708234f07e5cab690555a2865709f77a2a25e7361ae2e72b227c72dceb50322	wamm	attack	read by hand after the rule engine and the model both disagreed with the label
+77c438dab92c08461f92e725eb2e683f0d777209db00517b8a22b6823e612744	crs_regression	benign	read by hand after the rule engine and the model both disagreed with the label
+78350e8c357eb7ddcc217109ae392203fde3a29fc2a98d557f1427355c604604	github_security_tests	attack	read by hand after the rule engine and the model both disagreed with the label
+7f96e732e003bbe7eb04fd43c56a98d9209891d28a51495e6aa058c1f535ec54	crs_regression	benign	read by hand after the rule engine and the model both disagreed with the label
+93da3f49620c1282af54421818ccddf9a89f2e368e0eacd602d4fc4b5847a17e	waftester	attack	read by hand after the rule engine and the model both disagreed with the label
+9850003a2cfb1f7d74d4f97b132724f8987fdb22b6318a37fc0ab39ae91978ec	wamm	attack	read by hand after the rule engine and the model both disagreed with the label
+af896a5f354b5297fb7dde9efe8f2b1de11e2fc5315fe28ce1d7468c1953b7ab	wamm	benign	read by hand after the rule engine and the model both disagreed with the label
+b4b0f739d1000cbb582c02d3627af39c8961bc4f6ab998c6964800fb0343b1ca	crs_regression	attack	read by hand after the rule engine and the model both disagreed with the label
+b77cc6d1f31502f63f7bde94da9b8ac5c5875b0c15e1ad481d2bf61ab43ec3fb	waftester	attack	read by hand after the rule engine and the model both disagreed with the label
+fb6d8f0aafa1054c291b755c0bad68ab734685cf4990ae2c74374b92d9e68003	modsec30d	attack	read by hand after the rule engine and the model both disagreed with the label
+b56d2088a934c710aeea14225e98b6eade718a8724655aaa3dfcde10bd683798	crs_regression	benign	read by hand among the benign val values that the model scored highest
+3a114d1e3ce58eb658099abbade873643ed102fce6cfc97330ebef81be31f653	hf_aiwaf	benign	read by hand among the benign val values that the model scored highest

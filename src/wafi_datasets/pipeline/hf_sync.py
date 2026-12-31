@@ -12,6 +12,7 @@ Published HuggingFace Dataset layout (public, zero custom loader scripts):
     locked_holdout-*.parquet
     eval_temporal-*.parquet
     eval_fresh-*.parquet
+    eval_formats-*.parquet
   splits/                          # Lossless Canonical HTTP v3 (.jsonl.zst) for WAF replay
     manifest.json
     {train,val,locked_holdout,eval_temporal,eval_fresh,api_security}/*.jsonl.zst
@@ -42,6 +43,7 @@ HF_SPLIT_RENAME = {
     "locked_holdout": "locked_holdout",
     "eval_temporal": "eval_temporal",
     "eval_fresh": "eval_fresh",
+    "eval_formats": "eval_formats",
 }
 HF_SPLIT_UNRENAME = {v: k for k, v in HF_SPLIT_RENAME.items()}
 
@@ -64,6 +66,7 @@ def render_hf_dataset_card(
     val_n = splits_meta.get("val", {}).get("total_rows", 0)
     hold_n = splits_meta.get("locked_holdout", {}).get("total_rows", 0)
     fresh = splits_meta.get("eval_fresh", {})
+    formats = splits_meta.get("eval_formats", {})
     temp_n = splits_meta.get("eval_temporal", {}).get("total_rows", 0)
 
     lines = [
@@ -96,6 +99,8 @@ def render_hf_dataset_card(
         "        path: data/eval_temporal-*.parquet",
         "      - split: eval_fresh",
         "        path: data/eval_fresh-*.parquet",
+        "      - split: eval_formats",
+        "        path: data/eval_formats-*.parquet",
         "---",
         "",
         f"# WaFi Datasets (`{repo_id}`)",
@@ -127,6 +132,7 @@ def render_hf_dataset_card(
         f"| `locked_holdout` | {hold_n:,} | {splits_meta.get('locked_holdout', {}).get('attack_rows', 0):,} | {splits_meta.get('locked_holdout', {}).get('benign_hard_rows', 0):,} | {splits_meta.get('locked_holdout', {}).get('benign_easy_rows', 0):,} | Same sources as `train`; see `train_similarity` for near-duplicates |",
         f"| `eval_temporal` | {temp_n:,} | {splits_meta.get('eval_temporal', {}).get('attack_rows', 0):,} | 0 | 0 | CVEs published in 2025–2026 |",
         f"| `eval_fresh` | {fresh.get('total_rows', 0):,} | {fresh.get('attack_rows', 0):,} | {fresh.get('benign_hard_rows', 0):,} | {fresh.get('benign_easy_rows', 0):,} | Sources that never enter `train` or `validation` (honeypots, PoCs, chat, docs) |",
+        f"| `eval_formats` | {formats.get('total_rows', 0):,} | 0 | {formats.get('benign_hard_rows', 0):,} | 0 | Ordinary content in formats that attacks also use (legacy encodings, PHP-serialized data, DOCTYPE); tests false alarms |",
         "",
         "## Quick Usage",
         "",

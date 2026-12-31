@@ -180,7 +180,7 @@ def _precompute_group_map(
     val_ratio_of_dev: float,
 ) -> Optional[Dict[str, str]]:
     strat = spec.split.strategy
-    if strat in ("hash_endpoint", "chronological", "fresh", "train_only"):
+    if strat in ("hash_endpoint", "chronological", "fresh", "train_only", "val_only"):
         return None
 
     if strat == "stratified_band_site":
@@ -250,6 +250,9 @@ def _resolve_record_split(
     strat = spec.split.strategy
     if strat == "fresh":
         return f"fresh:{rec['group_id']}", "eval_fresh"
+    if strat == "val_only":
+        # Sources that never enter training: model selection needs values that a model has not seen the style of.
+        return f"grp:{spec.name}:{rec['group_id']}", "val"
     if strat == "train_only":
         # Values from our own generators. In an exam they would only show that a model has learned the generator.
         return f"grp:{spec.name}:{rec['group_id']}", "train"
@@ -467,7 +470,9 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                         hard_subtype = "none"
                         hard_b = False
                         if eval_scope == "in_scope":
-                            strong = is_strong_construct(
+                            # A source that states its own payload needs no pattern to confirm it. Grading such values by
+                            # the patterns kept exactly the attacks that the patterns miss out of training.
+                            strong = bool((rec.get("meta") or {}).get("attack_value")) or is_strong_construct(
                                 spec.name, short_raw, short_dec, cookie_raw, cookie_dec
                             )
                             construct_grade = "strong_construct" if strong else "minimal_probe"

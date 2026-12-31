@@ -6,6 +6,7 @@ import collections
 import json
 import random
 import re
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -24,11 +25,13 @@ from wafi_datasets.core.io_zstd import ZstdJsonlWriter
 from wafi_datasets.core.registry import load_registry
 from wafi_datasets.core.taxonomy import TaxonomyResolver, is_unmistakable_injection, value_has_strong_attack_construct
 from wafi_datasets.generators.wafi_rare_families import WafiRareFamiliesGenerator
+from wafi_datasets.pipeline.format_twins import format_twins, hide_attack, php_serialize
 from wafi_datasets.pipeline.ml_export import (
     _carries_known_payload,
     _sample_benign_by_source,
     annotate_train_similarity,
     attack_shape,
+    clean_address,
     extract_http_values,
     is_mislabelled_attack_value,
 )
@@ -239,3 +242,99 @@ def test_ordinary_requests_that_look_odd_stay_benign() -> None:
         {"uri": "/q", "headers": [], "body": "SELECT best option FROM list and sleep well"},
     ):
         assert not is_unmistakable_injection(rec)
+
+
+@pytest.mark.parametrize(
+    ("value", "address"),
+    [
+        ("/openrtb2/auction59236195'%20or%208745%3d8745'--%20", "/openrtb2/auction"),
+        ("/blog/index.php) UNION ALL SELECT NULL", "/blog/index.php"),
+        ("/cgi-bin/../../etc/passwd", None),
+        ("/wp-config.php.bak'", None),
+        ("/ordinary/path", None),
+        ("q=1' or 1=1", None),
+    ],
+)
+def test_clean_address_is_what_stands_before_the_injection(value: str, address: str | None) -> None:
+    assert clean_address(value) == address
+
+
+@pytest.mark.parametrize("value", ["#x27;", "#x2f;etc", "Tab;ript:al"[:4], "||", "\\x27", "lt;"])
+def test_pieces_of_a_split_attack_are_not_attacks(value: str) -> None:
+    assert is_mislabelled_attack_value(value, "query")
+
+
+@pytest.mark.parametrize("value", ["..%uFF0F..%uFF0Fetc%uFF0Fpasswd", "top['alert'](1)", ";/???/c?t /???/p?sswd", "'] | //* | a['a'='a", "*)(uid=*"])
+def test_rare_but_real_attacks_are_kept(value: str) -> None:
+    assert not is_mislabelled_attack_value(value, "query")
+
+
+def test_quality_checks_notice_what_once_went_wrong(tmp_path: Path) -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from wafi_datasets.pipeline.quality import run_quality_checks
+
+    def row(value: str, label: int, source: str, group: str) -> dict:
+        return {"value": value, "label": label, "langs": ["deser"] if label else [], "source": source, "split_group": group,
+                "surface": "uri_path", "is_augmented": False, "value_sha256": value}
+
+    rows = {
+        "train": [row(f"/shop/item{'abcdefgh'[i]}' or {i}=1", 1, "a", "g") for i in range(8)] + [row("both", 0, "b", "g")]
+        + [row(f"%c0%ae{i}", 1, "a", "g") for i in range(60)] + [row(f"<!DOCTYPE {i}", i % 2, "a", "g") for i in range(120)],
+        "val": [row(f"O:{i}:x", 1, "a", "one") for i in range(30)] + [row("both", 1, "a", "two")],
+        "locked_holdout": [],
+    }
+    for split, data in rows.items():
+        table = pa.Table.from_pylist(data) if data else pa.Table.from_pylist([row("", 0, "", "")]).slice(0, 0)
+        pq.write_table(table, tmp_path / f"{split}-00000.parquet")
+    text = " | ".join(run_quality_checks(tmp_path)["failures"])
+    for expected in ("distinct attack shapes", "one group holds", "supplies 100%", "both attack and benign", "attacked addresses", "outside train", "only 0 values in locked_holdout", "not UTF-8: 100%", "short benign values"):
+        assert expected in text, text
+    assert "DOCTYPE" not in text
+
+
+def test_php_serialize_writes_what_php_writes() -> None:
+    assert php_serialize({"7": "\u00e9", "ok": True, "x": [1.5, None, -3]}) == 'a:3:{i:7;s:2:"\u00e9";s:2:"ok";b:1;s:1:"x";a:3:{i:0;d:1.5;i:1;N;i:2;i:-3;}}'
+
+
+def test_format_twins_keep_the_content_and_skip_hostile_requests(tmp_path: Path) -> None:
+    def rec(i: int, text: str) -> dict:
+        return {"id": str(i), "source": f"s{i % 2}", "uri": "/", "method": "POST", "headers": [], "label": "benign", "body": json.dumps({"text": text})}
+
+    with ZstdJsonlWriter(tmp_path / "benign_hard.jsonl.zst") as out:
+        for i, word in enumerate(["\u4e0a\u6d77\u5929\u6c14", "\u041c\u043e\u0441\u043a\u0432\u0430", "sleep mode"]):
+            out.write(rec(i, word))
+        out.write(rec(9, "1' UNION SELECT username, password FROM users-- "))
+    twins = format_twins(tmp_path, {"*": 5}, seed=1)
+    values = {(t["kind"], t["value"]) for t in twins}
+    assert ("keyword_phrase", "sleep mode") in values
+    russian = next(v for k, v in values if k == "text_cp1251")
+    assert urllib.parse.unquote(russian.lstrip("/"), encoding="cp1251") in "\u041c\u043e\u0441\u043a\u0432\u0430"
+    assert not any("UNION" in v for _k, v in values)
+    assert len(format_twins(tmp_path, {"php_serialized": 1}, seed=1)) == 1
+
+
+@pytest.mark.parametrize("encoded", [False, True])
+def test_an_attack_hidden_in_php_data_keeps_the_data_valid(encoded: bool) -> None:
+    attack = "1' or \u00e9=1-- "
+    value = php_serialize({"name": "Tom", "qty": 1})
+    twin = {"kind": "php_serialized", "value": urllib.parse.quote_plus(value) if encoded else value}
+    hidden = hide_attack(twin, attack, random.Random(3))
+    assert hidden is not None and (urllib.parse.unquote_plus(hidden) if encoded else hidden) in {
+        php_serialize({"name": attack, "qty": 1}), php_serialize({attack: "Tom", "qty": 1}), php_serialize({"name": "Tom", attack: 1}),
+    }
+
+
+def test_common_short_values_are_taken_from_traffic_but_probes_are_not(tmp_path: Path) -> None:
+    def rec(i: int, query: str) -> dict:
+        return {"id": str(i), "source": "s", "uri": f"/?q={query}", "method": "GET", "label": "benign", "body": "", "headers": [["Cookie", "a=0:; b=x"]]}
+
+    with ZstdJsonlWriter(tmp_path / "benign_full.jsonl.zst") as out:
+        for i, query in enumerate(["42", "42", "7%27", "../..", "/etc", "1 or 1"] + [f"{n}" for n in range(100, 200)]):
+            out.write(rec(i, query))
+    values = [t["value"] for t in format_twins(tmp_path, {"short_value": 500}, seed=1)]
+    assert values[:2] == ["0:", "42"], "the most common first"
+    assert not {"7%27", "../..", "/etc", "1 or 1"} & set(values)
+    assert len(values) == 2 + 40, "one shape does not fill the list"
+    assert "42" not in {t["value"] for t in format_twins(tmp_path, {"short_value": 500}, seed=1, skip={"42"})}

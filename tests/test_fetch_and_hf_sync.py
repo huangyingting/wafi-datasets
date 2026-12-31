@@ -1,5 +1,6 @@
 """Tests for declarative upstream fetch configs, HF Dataset Card staging, and GH workflows."""
 
+import json
 from pathlib import Path
 
 import yaml
@@ -78,7 +79,7 @@ def test_hf_bundle_staging_produces_valid_dataset_card_and_splits(tmp_path: Path
     fm = yaml.safe_load(parts[1])
     data_files = fm["configs"][0]["data_files"]
     split_names = [d["split"] for d in data_files]
-    assert split_names == ["train", "validation", "locked_holdout", "eval_temporal", "eval_fresh"]
+    assert split_names == ["train", "validation", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats"]
 
     # Verify expected staged paths exist
     assert (stage_dir / "data" / "train-00000.parquet").exists()
@@ -89,3 +90,10 @@ def test_hf_bundle_staging_produces_valid_dataset_card_and_splits(tmp_path: Path
     assert (stage_dir / "manifests" / "shortcut_audit.json").exists()
     assert (stage_dir / "splits" / "api_security" / "cves_api_security.jsonl.zst").exists()
     assert (stage_dir / "fuzz_seeds" / "fuzz_seeds.tar.zst").exists()
+
+
+def test_every_published_split_is_allowed_by_the_schema() -> None:
+    from wafi_datasets.pipeline.hf_sync import HF_SPLIT_RENAME
+
+    schema = json.loads((Path(__file__).parents[1] / "schemas/ml_value.v1.schema.json").read_text("utf-8"))
+    assert set(HF_SPLIT_RENAME) == set(schema["properties"]["split"]["enum"])

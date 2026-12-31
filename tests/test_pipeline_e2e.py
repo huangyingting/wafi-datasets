@@ -174,7 +174,9 @@ def _build_mini_workspace(tmp_path: Path):
         (real_cfg.repo_root / "registry" / "taxonomy.yaml").read_text("utf-8"), "utf-8"
     )
     (mini_repo / "registry" / "ml_profiles.yaml").write_text(
-        (real_cfg.repo_root / "registry" / "ml_profiles.yaml").read_text("utf-8"), "utf-8"
+        # A dozen records cannot satisfy limits meant for the full dataset.
+        (real_cfg.repo_root / "registry" / "ml_profiles.yaml").read_text("utf-8").replace("quality_checks: true", "quality_checks: false"),
+        "utf-8",
     )
     (mini_repo / "manifests" / "holdout_guard.json").write_text(
         (real_cfg.repo_root / "manifests" / "holdout_guard.json").read_text("utf-8"), "utf-8"

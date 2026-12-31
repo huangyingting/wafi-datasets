@@ -596,7 +596,7 @@ sources:
     path: registry/mined/internet_noise.jsonl
     license: Apache-2.0
     description: Attacks seen by a honeypot, Sep-Dec 2024.
-    split: {strategy: stratified_group}
+    split: {strategy: val_only}
 
   indonesia_web_logs:
     enabled: true
@@ -605,7 +605,7 @@ sources:
     path: registry/mined/indonesia_web_logs.jsonl
     license: MIT
     description: Attacks in the web logs of two public bodies, 2025.
-    split: {strategy: stratified_group}
+    split: {strategy: val_only}
 
   http_tarpit:
     enabled: true
@@ -614,7 +614,7 @@ sources:
     path: registry/mined/http_tarpit.jsonl
     license: CC-BY-4.0
     description: Bot requests to an HTTP tarpit, 2025.
-    split: {strategy: stratified_group}
+    split: {strategy: val_only}
 
   sandbox_escape_snippets:
     enabled: true
@@ -695,7 +695,7 @@ sources:
     path: registry/mined/citation_api_paths.jsonl
     license: CC0-1.0
     description: Real API paths with unusual identifiers, 2026.
-    split: {strategy: stratified_group}
+    split: {strategy: val_only}
 
   honeynet_2026:
     enabled: true

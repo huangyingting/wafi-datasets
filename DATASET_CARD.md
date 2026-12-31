@@ -5,7 +5,7 @@
 `wafi-datasets` provides a single, deterministic, auditable data backbone serving three strictly separated workloads:
 
 1. **External WAF Benchmarking (Track A — Air-Gapped)**: Unmodified external suites (`blazehttp`, `attackset_httpparams`, `attackset_csic2010`) evaluated verbatim and with protocol-split scoring (`400/413/414/431` protocol rejections separated from `403` WAF detections). **Never used for training or tuning.**
-2. **Internal Evaluation, Regression & Profiling (Track B — Silver & Splits)**: Lossless Canonical HTTP v3 records split with zero group, request-hash and CVE overlap (`train` ~70%, `val` ~10%, `locked_holdout` ~20%, `eval_temporal` 2025+ CVEs, `eval_fresh` from sources that never enter training, plus `api_security`).
+2. **Internal Evaluation, Regression & Profiling (Track B — Silver & Splits)**: Lossless Canonical HTTP v3 records split with zero group, request-hash and CVE overlap (`train` ~70%, `val` ~10%, `locked_holdout` ~20%, `eval_temporal` 2025+ CVEs, `eval_fresh` from sources that never enter training, plus `api_security`; the ML view adds `eval_formats`).
 3. **ML Attack Detection Training (Track B — Gold ML Parquet)**: Value-level contextual records (`[SLOT:...] [METHOD:...] <value>`, with raw `param_key` omitted from `model_input` by default to prevent parameter-name shortcuts) aligned with `wafi-inspect` and `wafi-classifier` (DeBERTa-v3 CPU inference).
 
 ---
@@ -28,8 +28,38 @@ Every build verified by `wafi-ds verify` enforces:
   - Anonymization hash tokens (`\b[a-z]_[0-9a-f]{8,}\b`) are replaced with `<ANON>` in ML views (`anon_hash_token_leaks == 0`).
   - Shortcut headers (`Host`, `Connection`, `Content-Length`, `Accept-Encoding`, `Sec-CH-UA*`) are excluded from value-level ML features.
   - Oversized binary uploads (`is_large_binary`) are excluded from text ML training while kept lossless in Silver HTTP.
-  - Classes whose upstream label mixes up attack families (`wamm` CWE-248/CWE-94) stay in, and their family is read from the content. `minimal_probe` rows are excluded from training. See the `v3.1` changes below.
+  - Classes whose upstream label mixes up attack families (`wamm` CWE-248/CWE-94) stay in, and their family is read from the content. `minimal_probe` rows are excluded from training unless their source states the payload. See the `v3.1` and `v3.2` changes below.
 - **Train-Only Augmentation**: Evasion transforms (selective/double URL encoding, keyword case jitter, comment/whitespace substitution, and long-context wrapping) run **only** on `train` and never touch `val`, `locked_holdout`, or `eval_temporal`.
+
+### Changes in `v3.2`
+
+Before training Student `v6`, every step that removes an attack was made to report why. That and a comparison of formats between
+attack and benign rows found these faults:
+
+| Fault in `v3.1` | Fix in `v3.2` |
+| --- | --- |
+| `train` left out attacks without a familiar pattern (`minimal_probe`), but the exams kept them. This removed 2,186 of the rarest new attacks. | A source that states its payload is exempt. |
+| When a slot had too few benign rows, or a family too many values, attacks were cut at random. | Copies go first, then values of the largest sources. |
+| Payloads in JSON bodies and headers looked like repeats of each other, because the comparison masked quoted text. One group of 915 GitHub test payloads kept 5. | They are compared by payload. |
+| Only about 10% of the attacked URLs also occurred without an attack, so the address alone gave the label away. | Each address is added as a benign value (`clean_address_benign`). |
+| Some formats occurred almost only in attacks: `%uXXXX` text (99.8% attacks), PHP-serialized data (98.6%), text that is not UTF-8 (89.5%), documents with a DOCTYPE (88.5%). The model blocked the format itself. | About 8,650 benign rows with real content in these formats (`pipeline/format_twins.py`), and about 3,900 attacks hidden in the same formats. |
+| `train` held no short number at all, although traffic is full of them: deduplication counts all numbers as one value, values under 3 characters were skipped, and balancing prefers 15 to 600 characters. The model blocked 23% of plain numbers. | The most common values of 2 to 8 characters are taken from the traffic, at most 40 per shape (1,616 rows). |
+| All sources of `val` were also in `train`, so `val` overstated progress. | `internet_noise`, `indonesia_web_logs` and `http_tarpit` are used in `val` only (1,051 attacks). |
+| 29 labels were wrong. | `registry/reviewed_labels.tsv` leaves the values out. 27 were found because the rule engine and the model both disagreed with the label. |
+
+Of the attacks from GitHub test suites, 93% now reach `train` (71% before the payload comparison was fixed); from Metasploit, 95% (79%).
+
+**Quality checks.** `pipeline/quality.py` checks what can be counted (shapes per family, one-sided formats, short values, clean addresses,
+sources outside `train`, contradictory labels), and `wafi-ds verify` fails when a limit is broken.
+`manifest.json` lists per source what happened to every attack request (`train_attack_requests`).
+
+**New exam `eval_formats`.** 2,247 ordinary values, short ones and ones in formats that attacks also use, made from texts of `locked_holdout` and
+`eval_fresh`. Every alarm on it is false. `registry/benign_formats.tsv` holds 385 hand-written values of 32 kinds for choosing between
+models. No value of `eval_formats` occurs in `train`. The hand-written file is never a source of training data, but common values
+such as `42` occur in traffic as well and so can be in `train`.
+
+**What stays weak.** Documents with a DOCTYPE are still 72% attacks in `train`, because few benign ones have a licence that allows
+their use. The re-encoded and serialized rows contain real content, but nobody recorded them in that format.
 
 ### Changes in `v3.1`
 

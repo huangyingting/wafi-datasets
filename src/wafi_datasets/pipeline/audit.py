@@ -14,6 +14,7 @@ import pyarrow.parquet as pq
 from wafi_datasets.adapters import list_adapters
 from wafi_datasets.core.io_zstd import iter_jsonl_zst, sha256_file
 from wafi_datasets.core.models import RegistryConfig
+from wafi_datasets.pipeline.quality import write_quality_report
 
 
 SOURCE_ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
@@ -156,6 +157,8 @@ def run_verify(
         cross_track_overlaps = int(sa.get("train_remaining_track_a_leaks", 0))
         if not sa.get("passed"):
             errors.append(f"ML shortcut audit failed for {ml_profile}: {sa}")
+        if (cfg.ml_profiles.get(ml_profile) or {}).get("quality_checks"):
+            errors += [f"Quality check: {f}" for f in write_quality_report(ml_dir)["failures"]]
         for sp_name, sp_info in (mm.get("splits") or {}).items():
             for sh in sp_info.get("shards") or []:
                 pq_path = ml_dir / sh["file"]

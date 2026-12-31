@@ -31,7 +31,7 @@
     "source": { "type": "string", "minLength": 1 },
     "split": {
       "type": "string",
-      "enum": ["train", "val", "locked_holdout", "eval_temporal", "eval_fresh"]
+      "enum": ["train", "val", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats"]
     },
     "split_group": { "type": "string", "minLength": 1 },
     "label": { "type": "integer", "enum": [0, 1] },

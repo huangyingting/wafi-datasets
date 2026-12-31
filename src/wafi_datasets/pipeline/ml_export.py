@@ -11,6 +11,7 @@ from __future__ import annotations
 import collections
 import hashlib
 import heapq
+import itertools
 import json
 import math
 import multiprocessing
@@ -23,11 +24,12 @@ import time
 import urllib.parse
 import zlib
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import AbstractSet, Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from wafi_datasets.pipeline.format_twins import format_twins, hide_attack
 from wafi_datasets.core.http_wire import ANON_HASH_TOKEN_RE, get_header, strip_anon_tokens
 from wafi_datasets.core.io_zstd import iter_jsonl_zst, sha256_file
 from wafi_datasets.core.models import RegistryConfig
@@ -414,7 +416,7 @@ def _run_shortcut_audit(
 
     train_val_hashes = {r["value_sha256"] for r in rows_by_split.get("train", [])}
     eval_hashes: Set[str] = set()
-    for sp in ("val", "locked_holdout", "eval_temporal", "eval_fresh"):
+    for sp in ("val", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats"):
         eval_hashes.update(r["value_sha256"] for r in rows_by_split.get(sp, []))
     train_eval_value_overlap = len(train_val_hashes & eval_hashes)
 
@@ -502,6 +504,30 @@ _RANDOM_TOKEN = re.compile(r"\b(?=[a-z]*\d)[a-z0-9]{8,}\b")
 _FIRST_OPERATOR = re.compile(r"[|;&`'\"<>$(){}\\]|\.\./")
 
 
+# `&#x2f;` in an unencoded query is split at `&`, and every piece used to inherit the attack label.
+_FRAGMENT = re.compile(
+    r"&?#(?:x[0-9a-f]+|\d+);?[\w./;' ]{0,10}|(?:lt|gt|quot|amp|tab|colon|apos|newline|lpar|rpar);[\w./;'>)\u201d ]{0,10}"
+    r"|(?:\\(?:x|u)?[0-9a-f]{0,4}|\\[rnt])+|[^\w]{1,4}|</?(?:test|foo)>(?:</(?:test|foo)>)?|\(?sqlvuln\)?;?|\(sqlattempt\d\)",
+    re.I,
+)
+_ADDRESS_END = re.compile(r"[|;&`'\"<>$(){}\\*!^\[\]\s+]|\.\.|%[0-9a-f]{2}|--|//|0x", re.I)
+_SENSITIVE_NAME = re.compile(r"etc/|passwd|\.env|\.git|\.ini|\.conf|boot|cgi-bin|shell|eval|admin/exec|wp-config|web-inf|/bin/|alert", re.I)
+
+
+def clean_address(value: str) -> Optional[str]:
+    """The path in front of an injection, as an ordinary client would request it.
+
+    Some addresses occur in training only with an injection behind them, so a model learned to fear the address. Adding
+    the address alone as a benign value removes that shortcut.
+    """
+    if not value.startswith("/") or not (end := _ADDRESS_END.search(value)):
+        return None
+    path = re.sub(r"\d{5,}$", "", value[: end.start()].rstrip("/.,=-_"))
+    if len(path) < 5 or not re.search(r"[a-z]{3}", path, re.I) or _SENSITIVE_NAME.search(path):
+        return None
+    return path
+
+
 def _fully_decoded(value: str) -> str:
     for _ in range(3):
         decoded = urllib.parse.unquote_plus(value)
@@ -514,7 +540,7 @@ def _fully_decoded(value: str) -> str:
 def is_mislabelled_attack_value(value: str, surface: str) -> bool:
     """Values that an attack request carries but that inject nothing themselves."""
     text = _fully_decoded(value)
-    if _CHARACTER_PROBE.search(text) or _ONLY_A_VARIABLE.fullmatch(text):
+    if _CHARACTER_PROBE.search(text) or _ONLY_A_VARIABLE.fullmatch(text) or _FRAGMENT.fullmatch(text.strip()):
         return True
     if surface != "raw_body" or value_has_strong_attack_construct(value, surface=surface):
         return False
@@ -820,8 +846,11 @@ def _balance_train_slots(
                     )
                     atk_by_slot[(dest_m, dest_s)].append(rehomed)
 
+    # A slot that is short of benign rows loses attacks. Copies go first, then the largest sources; rare ones stay.
+    per_source = collections.Counter(r.get("source") for r in attacks)
     for lst in atk_by_slot.values():
         rng.shuffle(lst)
+        lst.sort(key=lambda r: (bool(r.get("is_augmented")), per_source[r.get("source")]))
 
     balanced_atk: List[Dict[str, Any]] = []
     hb_out: List[Dict[str, Any]] = []
@@ -970,6 +999,54 @@ def run_ml_export(
     cross_track_dropped = 0
     eval_overlap_dropped = 0
     dropped_mislabelled: collections.Counter[str] = collections.Counter()
+    lost: Dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)  # train attacks: source -> reason
+
+    label_of: Dict[str, int] = {}  # One value has one label, whatever the split.
+    reviewed = cfg.repo_root / "registry" / "reviewed_labels.tsv"
+    wrong_labels = {tuple(line.split("\t")[:3:2]) for line in reviewed.read_text("utf-8").splitlines()[1:]} if reviewed.exists() else set()
+
+    # An exam value never occurs in train. For an ordinary address that also carries training attacks, this left only the
+    # attacks in train, so such addresses belong to train and are taken out of the exams.
+    attacked_addresses: Set[str] = set()
+    train_attacks = splits_dir / "train" / "attacks_in_scope.jsonl.zst"
+    if bool(tf.get("clean_address_benign", False)) and train_attacks.exists():
+        for rec in iter_jsonl_zst(train_attacks):
+            if address := clean_address(str(rec["uri"]).split("?", 1)[0]):
+                attacked_addresses.add(address)
+
+    # Ordinary content in formats that otherwise occur only in attacks: in train as benign rows, and as an exam of its own
+    # from texts that never enter train.
+    twin_limits = tf.get("format_twins") or {}
+    exam_formats: List[Dict[str, Any]] = []
+
+    def _format_rows(split_dirs: List[str], limits: Dict[str, int], split_name: str, skip: AbstractSet[str] = frozenset()) -> List[Dict[str, Any]]:
+        rows: Dict[str, Dict[str, Any]] = {}
+        for split_dir in split_dirs:
+            for twin in format_twins(splits_dir / split_dir, limits, seed, skip=skip):
+                value, surface = twin["value"], twin["surface"]
+                method = "POST" if surface in ("body_arg", "raw_body") else "GET"
+                vsha = hashlib.sha256(value.encode("utf-8", "replace")).hexdigest()
+                rows[vsha] = {
+                    "record_id": f"format_twin:{twin['kind']}:{vsha[:16]}", "source": "format_twin", "split": split_name,
+                    "split_group": f"format_twin:{twin['kind']}", "label": 0, "is_hard_benign": True,
+                    "label_trust": "strict", "construct_grade": "n/a", "sample_weight": w_ben_hard, "langs": [], "lang_mask": 0,
+                    "surface": surface, "method": method, "param_key": "", "value": value,
+                    "model_input": format_model_input(surface, method, "", value, include_param_key=include_param_key),
+                    "is_augmented": False, "difficulty_tier": "medium", "value_sha256": vsha, "source_raw_sha256": vsha,
+                    "payload_skeleton": f"format_twin:{vsha[:16]}",
+                }
+        return list(rows.values())
+
+    train_twins: List[Dict[str, Any]] = []
+    short_in_train: Set[str] = set()
+    if twin_limits:
+        train_twins = _format_rows(["train"], twin_limits["train"], "train")
+        train_twins = [r for r in train_twins if value_skeleton(r["value"]) not in ext_fps.value_skeletons]
+        # A value such as `42` occurs on every site: it belongs to train, and the exam gets short values that train lacks.
+        short_in_train = {r["value"] for r in train_twins if r["split_group"] == "format_twin:short_value"}
+        exam_formats = _format_rows(["locked_holdout", "eval_fresh"], twin_limits["exam"], "eval_formats", skip=short_in_train)
+        for r in exam_formats:
+            protected_eval_value_hashes.add(r["value_sha256"])
 
     def _extract_split(split_name: str, is_train: bool) -> List[Dict[str, Any]]:
         nonlocal cross_track_dropped, eval_overlap_dropped
@@ -988,21 +1065,24 @@ def run_ml_export(
                     continue
                 trust = str(rec.get("eval_label_trust") or "strict")
                 grade = str(rec.get("construct_grade") or "n/a")
-                if is_train and (trust in excl_trust or grade in excl_grade):
+                states_payload = fallback_sources is not None and rec["source"] in fallback_sources
+                if is_train and (trust in excl_trust or (grade in excl_grade and not states_payload)):
+                    lost[rec["source"]]["no visible attack"] += 1
                     continue
                 pskel = str(rec.get("payload_skeleton") or "")
                 raw_sha = str(rec["raw_sha256"])
-                if is_train and max_per_skel > 0 and train_skel_counts[pskel] >= max_per_skel:
-                    continue
                 if is_train and (
                     raw_sha in ext_fps.raw_hashes or pskel in ext_fps.payload_skeletons
                 ):
                     cross_track_dropped += 1
+                    lost[rec["source"]]["also in an external benchmark"] += 1
                     continue
 
                 langs = list(rec.get("expected_langs") or [])
                 lang_mask = taxonomy.langs_to_mask(langs)
                 if lang_mask == 0:
+                    if is_train:
+                        lost[rec["source"]]["no family"] += 1
                     continue
 
                 fields = (
@@ -1055,14 +1135,25 @@ def run_ml_export(
                         (s, k, v) for s, k, v in selected_fields if value_has_strong_attack_construct(v, surface=s, param_key=k)
                     ]
 
+                # The request skeleton masks quoted text and ignores headers. For a payload in a JSON body or a header it is
+                # the same for every attack, so a source that states its payload is compared by the payload itself.
+                repeat_key = pskel
+                if states_payload and selected_fields:
+                    repeat_key = "payload:" + attack_shape(max((v for _s, _k, v in selected_fields), key=len))
+                if is_train and max_per_skel > 0 and train_skel_counts[repeat_key] >= max_per_skel:
+                    lost[rec["source"]]["repeat of a kept request"] += 1
+                    continue
+
                 diff_tier = diff_index.get(raw_sha, "unknown")
                 base_w = w_atk_strict if trust == "strict" else w_atk_multi
                 if diff_tier == "hard":
                     base_w *= w_hard_diff_mult
                 wide = len(selected_fields) > 8
                 emitted_for_rec = 0
+                reason = "no field carries the payload"
                 for surf, key, val in selected_fields:
                     if len(val) < min_len or len(val) > max_len:
+                        reason = "too short or too long"
                         continue
                     if not field_attribution:
                         if req_syntax_wide_cookie and wide and surf == "cookie" and not has_attack_syntax_char(val):
@@ -1073,22 +1164,34 @@ def run_ml_export(
                     clean_key = _clean_utf8(strip_anon_tokens(key) if mask_anon else key)
                     if is_train and value_skeleton(clean_val) in ext_fps.value_skeletons:
                         cross_track_dropped += 1
+                        reason = "also in an external benchmark"
                         continue
                     vsha = hashlib.sha256(clean_val.encode("utf-8", "replace")).hexdigest()
                     if is_train and vsha in protected_eval_value_hashes:
                         eval_overlap_dropped += 1
+                        reason = "also in an exam"
                         continue
                     if vsha in seen_val_sha:
+                        reason = "same value already kept"
+                        continue
+                    if (vsha, "attack") in wrong_labels:
+                        reason = "not an attack"
+                        continue
+                    if label_of.get(vsha, 1) != 1:
+                        reason = "also labelled benign"
                         continue
                     if drop_mislabelled and is_mislabelled_attack_value(clean_val, surf):
                         dropped_mislabelled[f"{split_name}:{rec['source']}"] += 1
+                        reason = "not an attack"
                         continue
                     if shape_cap > 0:
                         shape = attack_shape(clean_val)
                         if shape_counts[shape] >= shape_cap:
+                            reason = "enough values of this shape"
                             continue
                         shape_counts[shape] += 1
                     seen_val_sha.add(vsha)
+                    label_of[vsha] = 1
                     if not is_train:
                         protected_eval_value_hashes.add(vsha)
 
@@ -1130,7 +1233,10 @@ def run_ml_export(
                     )
                     emitted_for_rec += 1
                 if is_train and emitted_for_rec > 0:
-                    train_skel_counts[pskel] += 1
+                    train_skel_counts[repeat_key] += 1
+                    lost[rec["source"]]["kept"] += 1
+                elif is_train:
+                    lost[rec["source"]][reason] += 1
 
         # Benign extraction: requests are sampled per source, then split into hard and easy values
         full_path = splits_dir / split_name / "benign_full.jsonl.zst"
@@ -1191,6 +1297,8 @@ def run_ml_export(
                         continue
                     clean_val = _clean_utf8(strip_anon_tokens(val) if mask_anon else val)
                     clean_key = _clean_utf8(strip_anon_tokens(key) if mask_anon else key)
+                    if not is_train and (clean_val in attacked_addresses or clean_val in short_in_train):
+                        continue
                     if is_train and value_skeleton(clean_val) in ext_fps.value_skeletons:
                         cross_track_dropped += 1
                         continue
@@ -1206,9 +1314,10 @@ def run_ml_export(
                     if is_train and vsha in protected_eval_value_hashes:
                         eval_overlap_dropped += 1
                         continue
-                    if vsha in seen_val_sha:
+                    if vsha in seen_val_sha or label_of.get(vsha, 0) != 0 or (vsha, "benign") in wrong_labels:
                         continue
                     seen_val_sha.add(vsha)
+                    label_of[vsha] = 0
                     if ben_skel_cap > 0:
                         ben_val_skel_counts[bskel] += 1
                     if not is_train:
@@ -1271,6 +1380,10 @@ def run_ml_export(
             bucket_rows = by_primary[lang_key]
             rng.shuffle(bucket_rows)
             if max_per_lang > 0 and len(bucket_rows) > max_per_lang:
+                sizes = collections.Counter(r["source"] for r in bucket_rows)
+                bucket_rows.sort(key=lambda r: sizes[r["source"]])  # Cut from the largest sources first.
+                for r in bucket_rows[max_per_lang:]:
+                    lost[r["source"]]["values above the family limit"] += 1
                 bucket_rows = bucket_rows[:max_per_lang]
             balanced_attacks.extend(bucket_rows)
 
@@ -1333,11 +1446,75 @@ def run_ml_export(
                 wrow["value_sha256"] = wsha
                 balanced_attacks.append(wrow)
 
+        # The same attacks inside ordinary PHP data, documents and texts in old encodings, families in turn.
+        if train_twins:
+            carriers: Dict[str, List[Dict[str, Any]]] = collections.defaultdict(list)
+            for r in train_twins:
+                carriers[r["split_group"].removeprefix("format_twin:").split("_")[0]].append(r)
+            by_family: Dict[str, List[Dict[str, Any]]] = collections.defaultdict(list)
+            for r in balanced_attacks:
+                if not r["is_augmented"] and r["langs"] and 6 <= len(r["value"]) <= 400:
+                    by_family[r["langs"][0]].append(r)
+            for lst in by_family.values():
+                rng.shuffle(lst)
+            in_turn = [r for group in itertools.zip_longest(*(by_family[k] for k in sorted(by_family))) for r in group if r is not None]
+            position = 0
+            for group, n_hidden in twin_limits.get("hidden_attacks", {}).items():
+                if not carriers[group]:
+                    continue
+                for base in in_turn[position : position + n_hidden]:
+                    carrier = rng.choice(carriers[group])
+                    twin = {"kind": carrier["split_group"].removeprefix("format_twin:"), "value": carrier["value"]}
+                    hidden = hide_attack(twin, _fully_decoded(base["value"]), rng)
+                    if hidden is None:
+                        continue
+                    hsha = hashlib.sha256(hidden.encode("utf-8", "replace")).hexdigest()
+                    if hsha in seen_val_sha or hsha in protected_eval_value_hashes:
+                        continue
+                    seen_val_sha.add(hsha)
+                    balanced_attacks.append(
+                        {
+                            **base, "record_id": f"{base['record_id']}#in:{twin['kind']}", "method": carrier["method"], "surface": carrier["surface"],
+                            "value": hidden, "is_augmented": True, "sample_weight": w_atk_aug, "value_sha256": hsha,
+                            "model_input": format_model_input(carrier["surface"], carrier["method"], base["param_key"], hidden, include_param_key=include_param_key),
+                        }
+                    )
+                position += n_hidden
+
         # Match benign ratios & align `(method, surface)` distribution to crush slot & length shortcuts!
         hb_ratio = float(bal.get("hard_benign_to_attack_ratio", 0.0))
         eb_ratio = float(bal.get("easy_benign_to_attack_ratio", 0.0))
         target_hb = int(math.ceil(len(balanced_attacks) * hb_ratio)) if hb_ratio > 0 else len(hard_ben_rows)
         target_eb = int(math.ceil(len(balanced_attacks) * eb_ratio)) if eb_ratio > 0 else len(easy_ben_rows)
+        # Rows that balancing may cut are replaced, so that every attacked address stays.
+        for benign_rows in (hard_ben_rows, easy_ben_rows):
+            benign_rows[:] = [r for r in benign_rows if r["value"] not in attacked_addresses]
+        for address in sorted(attacked_addresses):
+            vsha = hashlib.sha256(address.encode("utf-8", "replace")).hexdigest()
+            if vsha in protected_eval_value_hashes or label_of.get(vsha, 0) != 0:
+                continue
+            label_of[vsha] = 0
+            seen_val_sha.add(vsha)
+            easy_ben_rows.append(
+                {
+                    "record_id": f"clean_address:{vsha[:16]}", "source": "clean_address", "split": split_name,
+                    "split_group": f"clean_address:{vsha[:16]}", "label": 0, "is_hard_benign": False,
+                    "label_trust": "strict", "construct_grade": "n/a", "sample_weight": w_ben_hard, "langs": [], "lang_mask": 0,
+                    "surface": "uri_path", "method": "GET", "param_key": "path", "value": address,
+                    "model_input": format_model_input("uri_path", "GET", "path", address, include_param_key=include_param_key),
+                    "is_augmented": False, "difficulty_tier": "medium", "value_sha256": vsha, "source_raw_sha256": vsha,
+                    "payload_skeleton": f"clean_address:{address[:80]}",
+                }
+            )
+        if train_twins:
+            for r in train_twins:
+                vsha = r["value_sha256"]
+                if vsha in protected_eval_value_hashes or vsha in seen_val_sha or label_of.get(vsha, 0) != 0:
+                    continue
+                label_of[vsha] = 0
+                seen_val_sha.add(vsha)
+                hard_ben_rows.append(r)
+        before = collections.Counter(r["source"] for r in balanced_attacks if not r["is_augmented"])
         if slot_balance_aug:
             balanced_attacks, hard_ben_rows, easy_ben_rows = _balance_train_slots(
                 balanced_attacks,
@@ -1358,6 +1535,9 @@ def run_ml_export(
                 hard_ben_rows = hard_ben_rows[:target_hb]
             if eb_ratio > 0:
                 easy_ben_rows = easy_ben_rows[:target_eb]
+        after = collections.Counter(r["source"] for r in balanced_attacks if not r["is_augmented"])
+        for source, n in (before - after).items():
+            lost[source]["values cut because a slot has too few benign rows"] = n
 
         combined_train = balanced_attacks + hard_ben_rows + easy_ben_rows
         rng.shuffle(combined_train)
@@ -1376,12 +1556,17 @@ def run_ml_export(
             flush=True,
         )
 
+    if exam_formats:
+        rows_by_split["eval_formats"] = exam_formats
+        print(f"[export-ml] eval_formats   : total={len(exam_formats):7,} {dict(collections.Counter(r['split_group'][12:] for r in exam_formats))}", flush=True)
     similarity = annotate_train_similarity(rows_by_split)
     print(f"[export-ml] similarity to train attacks: {similarity}", flush=True)
 
     # Write Parquet shards + compute per-split & per-language stats
     splits_manifest: Dict[str, Any] = {}
-    for sp in ("train", "val", "locked_holdout", "eval_temporal", "eval_fresh"):
+    for sp in ("train", "val", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats"):
+        if sp not in rows_by_split:
+            continue
         rows = rows_by_split[sp]
         shards = _write_parquet_shards(rows, out_dir, sp, max_shard_rows)
         lang_counts: collections.Counter[str] = collections.Counter()
@@ -1424,6 +1609,7 @@ def run_ml_export(
         "cross_track_dedup_dropped": cross_track_dropped,
         "eval_value_overlap_dropped": eval_overlap_dropped,
         "mislabelled_values_dropped": dict(sorted(dropped_mislabelled.items())),
+        "train_attack_requests": {k: dict(v.most_common()) for k, v in sorted(lost.items())},
         "shortcut_audit_file": audit_path.name,
         "shortcut_audit_passed": shortcut_audit["passed"],
         "splits": splits_manifest,
