@@ -7,7 +7,9 @@ Produces under `artifacts/02_splits/`:
                        re-salted to `wafi-split-v2` in v2.0, so membership is drawn
                        independently of the retired v1 holdout; see DATASET_CARD.md §3)
   - `eval_temporal/`  (2025-2026+ CVEs; zero-shot temporal generalization benchmark)
-  - `api_security/`   (IDOR/BOLA, Auth-Bypass/BAC, Shadow Exposure CVEs)
+  - `api_security/`   (IDOR/BOLA, Auth-Bypass/BAC, Shadow Exposure CVEs):
+                       `cves_api_security_temporal` (2025+, routine) and
+                       `cves_api_security_holdout` (older, a holdout), never mixed
 
 Enforces strict global invariants:
   - 0 `split_group` overlap across all splits
@@ -371,7 +373,10 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
 
     with tempfile.TemporaryDirectory(prefix="wafi_splits_") as tmp_s:
         tmp_dir = Path(tmp_s)
-        api_all_shards: List[Path] = []
+        # API security CVEs: the 2025+ part is routine evaluation
+        # (eval_temporal), the older part a holdout (locked_holdout). They
+        # go to separate files so that no routine file holds holdout records.
+        api_holdout_shards: List[Path] = []
         api_temporal_shards: List[Path] = []
         api_counts = collections.Counter()
 
@@ -387,8 +392,8 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                 for sp in SPLIT_NAMES
                 for sl in SLICE_NAMES
             }
-            api_w = ZstdJsonlWriter(
-                tmp_dir / f"{spec.name}.api_security.all.jsonl.zst", level=zstd_level, threads=1
+            api_hold_w = ZstdJsonlWriter(
+                tmp_dir / f"{spec.name}.api_security.holdout.jsonl.zst", level=zstd_level, threads=1
             )
             api_tmp_w = ZstdJsonlWriter(
                 tmp_dir / f"{spec.name}.api_security.temporal.jsonl.zst", level=zstd_level, threads=1
@@ -417,7 +422,6 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                         out_rec["is_hard_benign"] = False
                         out_rec["split_group"] = str(rec["group_id"])
                         out_rec["payload_skeleton"] = payload_skeleton(rec)
-                        api_w.write(out_rec)
                         api_counts["total"] += 1
                         api_counts[f"class.{rec['attack_class']}"] += 1
                         if rec.get("is_kev"):
@@ -425,6 +429,9 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                         if is_temp:
                             api_tmp_w.write(out_rec)
                             api_counts["temporal_2025_plus"] += 1
+                        else:
+                            api_hold_w.write(out_rec)
+                            api_counts["holdout"] += 1
                         continue
 
                     if spec.split.drop_benign_injections and rec["label"] == "benign" and is_unmistakable_injection(rec):
@@ -525,11 +532,11 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
             finally:
                 for w in writers.values():
                     w.close(write_empty=False)
-                api_w.close(write_empty=False)
+                api_hold_w.close(write_empty=False)
                 api_tmp_w.close(write_empty=False)
 
-            if api_w.count > 0:
-                api_all_shards.append(api_w.path)
+            if api_hold_w.count > 0:
+                api_holdout_shards.append(api_hold_w.path)
             if api_tmp_w.count > 0:
                 api_temporal_shards.append(api_tmp_w.path)
 
@@ -570,12 +577,13 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                     **info,
                 }
 
-        # Merge API Security CVE slices
-        api_dest = out_dir / "api_security" / "cves_api_security.jsonl.zst"
-        api_info = concat_zstd_frames(api_all_shards, api_dest)
-        files_manifest["api_security/cves_api_security"] = {
-            "file": "api_security/cves_api_security.jsonl.zst",
-            "records": api_counts["total"],
+        # Merge API Security CVE slices: the holdout part (before
+        # temporal_start_year) and the routine temporal part, never mixed.
+        api_dest = out_dir / "api_security" / "cves_api_security_holdout.jsonl.zst"
+        api_info = concat_zstd_frames(api_holdout_shards, api_dest)
+        files_manifest["api_security/cves_api_security_holdout"] = {
+            "file": "api_security/cves_api_security_holdout.jsonl.zst",
+            "records": api_counts["holdout"],
             **api_info,
         }
         api_tmp_dest = out_dir / "api_security" / "cves_api_security_temporal.jsonl.zst"
