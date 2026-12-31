@@ -31,6 +31,25 @@ Every build verified by `wafi-ds verify` enforces:
   - Classes whose upstream label mixes up attack families (`wamm` CWE-248/CWE-94) stay in, and their family is read from the content. `minimal_probe` rows are excluded from training unless their source states the payload. See the `v3.1` and `v3.2` changes below.
 - **Train-Only Augmentation**: Evasion transforms (selective/double URL encoding, keyword case jitter, comment/whitespace substitution, and long-context wrapping) run **only** on `train` and never touch `val`, `locked_holdout`, or `eval_temporal`.
 
+### Changes in `v3.4`
+
+**A model now trains on exactly what the gateway will send it.** Until `v3.3` a Python imitation of the gateway's parsers cut requests
+into values. Compared with the real parsers, 13% of the attack values and 29% of the benign values were missing or only partly there.
+The export now runs WaFi's own code (`wafi_inspect::fields::classifier_fields`): decoded values, every JSON and form field on its own,
+the whole body only when it is XML, an upload or cannot be parsed. `publish-hf` refuses an export made with the imitation.
+
+| Found while switching | Fix |
+| --- | --- |
+| Exam questions were kept out of `train` only when the text was identical. Written in another encoding, 50 of the 1,924 verified questions were in the `train` of `v3.3`, and 40 in `val`. | Values are compared after decoding. Both numbers are 0. |
+| Sources state a payload as it travels (`%3Cscript%3E`), the gateway gives it decoded, and about 370 attacks in each exam lost their label. | Both sides are decoded before the comparison. |
+| Benign rows added on purpose (documents with a DOCTYPE, ordinary phrases) were skipped when the same value also came from a request, and that other row could then be cut. | The added row replaces the other one. DOCTYPE values: 65% attacks (72% before). |
+| One Oracle XXE payload counted as 186 different attacks, because every copy names its XML entity at random. | Entity names count as random markers. |
+| Attacks behind a raw `#` in the address, and parameters named `__proto__` or `constructor`, did not reach the model at all. | Fixed in WaFi. |
+
+`train` has 53,379 attacks, 56,136 augmented attacks and 182,525 benign values. For every split, the attacks of `v3.3` were looked up
+one by one in `v3.4`: apart from repeats of `wamm`, what is missing equals an exam question once decoded, or is a whole JSON body whose
+attacking field is there instead. `eval_verified` did not change.
+
 ### Changes in `v3.3`
 
 Labels were cleaned before any new training. Rules were written from what was read, and every rule was run over all values first:

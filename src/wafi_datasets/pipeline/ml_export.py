@@ -18,8 +18,6 @@ import multiprocessing
 import os
 import random
 import re
-import subprocess
-import tempfile
 import time
 import urllib.parse
 import zlib
@@ -30,6 +28,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from wafi_datasets.pipeline.format_twins import format_twins, hide_attack
+from wafi_datasets.pipeline.gateway_fields import GatewayFields
 from wafi_datasets.core.http_wire import ANON_HASH_TOKEN_RE, get_header, strip_anon_tokens
 from wafi_datasets.core.io_zstd import iter_jsonl_zst, sha256_file
 from wafi_datasets.core.models import RegistryConfig
@@ -415,14 +414,14 @@ def _run_shortcut_audit(
                 if r["param_key"].lower() == "user-agent" and _STD_UA_BOILERPLATE_RE.match(r["value"].strip()):
                     boilerplate_header_leaks += 1
 
-    train_val_hashes = {r["value_sha256"] for r in rows_by_split.get("train", [])}
-    eval_hashes: Set[str] = set()
-    for sp in ("val", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats", "eval_verified"):
-        eval_hashes.update(r["value_sha256"] for r in rows_by_split.get(sp, []))
-    train_eval_value_overlap = len(train_val_hashes & eval_hashes)
-    val_exam_overlap = len(
-        {r["value_sha256"] for r in rows_by_split.get("val", [])} & {r["value_sha256"] for r in rows_by_split.get("eval_verified", [])}
+    exams = KeptOut(
+        r["value"]
+        for sp in ("val", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats", "eval_verified")
+        for r in rows_by_split.get(sp, [])
     )
+    train_eval_value_overlap = sum(r["value"] in exams for r in rows_by_split.get("train", []))
+    verified = KeptOut(r["value"] for r in rows_by_split.get("eval_verified", []))
+    val_exam_overlap = sum(r["value"] in verified for r in rows_by_split.get("val", []))
 
     # Verify zero Track A leak remained in train
     train_track_a_leaks = 0
@@ -518,6 +517,7 @@ _BROWSER = re.compile(
 )
 # A random token of a session: where it holds `--+`, decoding makes the start of an SQL comment.
 _OPAQUE_TOKEN = re.compile(r"[\w$+.-]{200,}")
+_ENTITY_NAME = re.compile(r"(<!entity\s+(?:%\s+)?)[\w.-]+")
 _RANDOM_TOKEN = re.compile(r"\b(?=[a-z]*\d)[a-z0-9]{8,}\b")
 _FIRST_OPERATOR = re.compile(r"[|;&`'\"<>$(){}\\]|\.\./")
 
@@ -557,6 +557,25 @@ def _fully_decoded(value: str) -> str:
             break
         value = decoded
     return value
+
+
+class KeptOut:
+    """Values that may not occur elsewhere, however they are encoded: `%3Cb%3E` in an exam and `<b>` in train are one question."""
+
+    def __init__(self, values: Iterable[str] = ()) -> None:
+        self._seen: Set[bytes] = set()
+        for value in values:
+            self.add(value)
+
+    @staticmethod
+    def _key(value: str) -> bytes:
+        return hashlib.sha256(_fully_decoded(value).encode("utf-8", "replace")).digest()
+
+    def add(self, value: str) -> None:
+        self._seen.add(self._key(value))
+
+    def __contains__(self, value: str) -> bool:
+        return self._key(value) in self._seen
 
 
 def load_verified_exam(
@@ -612,7 +631,7 @@ def is_mislabelled_attack_value(value: str, surface: str) -> bool:
 
 def attack_shape(value: str) -> str:
     """What is left of an attack once random markers, numbers and the text before the first operator are ignored."""
-    text = _fully_decoded(value).lower()
+    text = _ENTITY_NAME.sub(r"\1T", _fully_decoded(value).lower())
     start = _FIRST_OPERATOR.search(text)
     text = text[start.start() if start else 0 :][:200]
     return re.sub(r"\d+", "0", _RANDOM_TOKEN.sub("T", text))[:120]
@@ -620,9 +639,12 @@ def attack_shape(value: str) -> str:
 
 def _carries_known_payload(value: str, payload: str) -> bool:
     """True when a source that states its own payload placed it in this field."""
-    decoded = urllib.parse.unquote_plus(value)
+    if payload in value:
+        return True
+    # The source may state the payload as it was encoded for the wire, while the gateway's parser gives it decoded.
+    decoded, payload = _fully_decoded(value), _fully_decoded(payload)
     # A JSON body splits a payload over several leaves; a leaf must hold most of it to deserve the label.
-    return payload in value or payload in decoded or (2 * len(decoded) >= len(payload) and decoded in payload)
+    return payload in decoded or (2 * len(decoded) >= len(payload) and decoded in payload)
 
 
 def _sample_benign_by_source(
@@ -716,38 +738,6 @@ def annotate_train_similarity(rows_by_split: Dict[str, List[Dict[str, Any]]]) ->
     _SIM_INDEX.clear()
     _SIM_SETS.clear()
     return stats
-
-
-def _extract_via_wafi_inspect(
-    wafi_eval_bin: Path,
-    splits_dir: Path,
-) -> Dict[Tuple[str, str], List[Tuple[str, str, str]]]:
-    """Invoke compiled Rust `semantic_eval --dump-values` for zero training-serving skew.
-
-    Returns map `(split, record_id) -> [(surface, key, value), ...]`.
-    """
-    if not wafi_eval_bin.is_file():
-        raise FileNotFoundError(f"wafi-inspect extractor binary not found: {wafi_eval_bin}")
-    out_map: Dict[Tuple[str, str], List[Tuple[str, str, str]]] = collections.defaultdict(list)
-    with tempfile.TemporaryDirectory(prefix="wafi_inspect_dump_") as tmp_s:
-        dump_dir = Path(tmp_s)
-        cmd = [str(wafi_eval_bin), "--dump-values", str(dump_dir)]
-        for sp in ("train", "val", "locked_holdout", "eval_temporal", "eval_fresh"):
-            ap = splits_dir / sp / "attacks_in_scope.jsonl.zst"
-            if ap.exists() and ap.stat().st_size > 20:
-                cmd.append(str(ap))
-            bp = splits_dir / sp / "benign_hard.jsonl.zst"
-            if bp.exists() and bp.stat().st_size > 20:
-                cmd.extend(["--benign", str(bp)])
-        subprocess.run(cmd, check=True)
-        for zf in sorted(dump_dir.rglob("*.jsonl.zst")):
-            for item in iter_jsonl_zst(zf):
-                sp = str(item.get("eval_split") or "")
-                rid = str(item.get("id") or "")
-                out_map[(sp, rid)].append(
-                    (str(item.get("surface") or "query"), str(item.get("key") or ""), str(item.get("value") or ""))
-                )
-    return out_map
 
 
 def _balance_train_slots(
@@ -952,8 +942,7 @@ def run_ml_export(
     cfg: RegistryConfig,
     *,
     profile_name: str = "semantic_cascade_v1",
-    extractor: str = "builtin",
-    wafi_eval_bin: Optional[Path] = None,
+    fields_bin: Optional[Path] = None,
 ) -> Dict[str, Any]:
     t0 = time.monotonic()
     if profile_name not in cfg.ml_profiles:
@@ -1031,15 +1020,11 @@ def run_ml_export(
         else {}
     )
 
-    # Optional production Rust `wafi-inspect` extractor for zero training-serving skew
-    rust_fields_map: Optional[Dict[Tuple[str, str], List[Tuple[str, str, str]]]] = None
-    if extractor == "wafi-inspect":
-        if wafi_eval_bin is None:
-            raise ValueError("--wafi-eval-bin is required when --extractor wafi-inspect")
-        rust_fields_map = _extract_via_wafi_inspect(wafi_eval_bin, splits_dir)
-        print(f"[export-ml] loaded {len(rust_fields_map):,} records from wafi-inspect Rust extractor", flush=True)
-    elif extractor != "builtin":
-        raise ValueError(f"Unknown extractor {extractor!r}; expected 'builtin' or 'wafi-inspect'")
+    # One definition of what a model reads: the gateway's. The Python imitation serves tests and quick looks.
+    gateway = GatewayFields(fields_bin) if fields_bin else None
+
+    def _fields_of(rec: Dict[str, Any]) -> List[Tuple[str, str, str]]:
+        return gateway(rec) if gateway else extract_http_values(rec, dropped_headers)
 
     # Collect Track A Air-Gap fingerprints for Cross-Track Dedup Gate
     ext_fps = (
@@ -1055,13 +1040,14 @@ def run_ml_export(
     )
 
     # Extract eval splits FIRST (eval_temporal -> locked_holdout -> val) so we can guarantee
-    # 0 value_sha256 leakage from eval into train!
-    protected_eval_value_hashes: Set[str] = set()
+    # 0 leakage from eval into train!
+    exam_values = KeptOut()
     exam_verified: List[Dict[str, Any]] = []
     if prof.get("verified_exam"):
         exam_verified = load_verified_exam(cfg, prof["verified_exam"], include_param_key=include_param_key, to_mask=taxonomy.langs_to_mask)
-        protected_eval_value_hashes.update(r["value_sha256"] for r in exam_verified)
-    exam_values = {r["value_sha256"] for r in exam_verified}
+        for r in exam_verified:
+            exam_values.add(r["value"])
+    verified_values = KeptOut(r["value"] for r in exam_verified)
     rows_by_split: Dict[str, List[Dict[str, Any]]] = {}
     cross_track_dropped = 0
     eval_overlap_dropped = 0
@@ -1078,8 +1064,10 @@ def run_ml_export(
     train_attacks = splits_dir / "train" / "attacks_in_scope.jsonl.zst"
     if bool(tf.get("clean_address_benign", False)) and train_attacks.exists():
         for rec in iter_jsonl_zst(train_attacks):
-            if address := clean_address(str(rec["uri"]).split("?", 1)[0]):
-                attacked_addresses.add(address)
+            # Both forms: as the client sent it, and as the gateway's parser gives it to a model.
+            for path in (str(rec["uri"]).split("?", 1)[0], *(v for s, k, v in _fields_of(rec) if s == "uri_path" and k == "path")):
+                if address := clean_address(path):
+                    attacked_addresses.add(address)
 
     # Ordinary content in formats that otherwise occur only in attacks: in train as benign rows, and as an exam of its own
     # from texts that never enter train.
@@ -1113,7 +1101,7 @@ def run_ml_export(
         short_in_train = {r["value"] for r in train_twins if r["split_group"] == "format_twin:short_value"}
         exam_formats = _format_rows(["locked_holdout", "eval_fresh"], twin_limits["exam"], "eval_formats", skip=short_in_train)
         for r in exam_formats:
-            protected_eval_value_hashes.add(r["value_sha256"])
+            exam_values.add(r["value"])
 
     def _extract_split(split_name: str, is_train: bool) -> List[Dict[str, Any]]:
         nonlocal cross_track_dropped, eval_overlap_dropped
@@ -1122,7 +1110,7 @@ def run_ml_export(
         easy_ben_rows: List[Dict[str, Any]] = []
         seen_val_sha: Set[str] = set()
         # Models are chosen on `val`, so it may not hold a question of the verified exam either.
-        kept_out: AbstractSet[str] = protected_eval_value_hashes if is_train else exam_values if split_name == "val" else frozenset()
+        kept_out = exam_values if is_train else verified_values if split_name == "val" else KeptOut()
 
         atk_path = splits_dir / split_name / "attacks_in_scope.jsonl.zst"
         train_skel_counts: collections.Counter[str] = collections.Counter()
@@ -1154,11 +1142,7 @@ def run_ml_export(
                         lost[rec["source"]]["no family"] += 1
                     continue
 
-                fields = (
-                    rust_fields_map.get((split_name, rec["id"]))
-                    if rust_fields_map is not None
-                    else None
-                ) or extract_http_values(rec, dropped_headers)
+                fields = _fields_of(rec)
 
                 # Field-level attack attribution: isolate ONLY fields carrying actual attack constructs!
                 known_payload = str((rec.get("meta") or {}).get("attack_value") or "")
@@ -1236,7 +1220,7 @@ def run_ml_export(
                         reason = "also in an external benchmark"
                         continue
                     vsha = hashlib.sha256(clean_val.encode("utf-8", "replace")).hexdigest()
-                    if vsha in kept_out:
+                    if clean_val in kept_out:
                         eval_overlap_dropped += 1
                         reason = "also in an exam"
                         continue
@@ -1262,7 +1246,7 @@ def run_ml_export(
                     seen_val_sha.add(vsha)
                     label_of[vsha] = 1
                     if not is_train:
-                        protected_eval_value_hashes.add(vsha)
+                        exam_values.add(clean_val)
 
                     f_langs = refine_field_langs(clean_val, langs) if field_attribution else langs
                     if relabel or (relabel_noisy and trust == "multi"):
@@ -1348,11 +1332,7 @@ def run_ml_export(
                 ):
                     cross_track_dropped += 1
                     continue
-                b_fields = (
-                    rust_fields_map.get((split_name, rec["id"]))
-                    if rust_fields_map is not None
-                    else None
-                ) or extract_http_values(rec, dropped_headers)
+                b_fields = _fields_of(rec)
                 b_diff = diff_index.get(raw_sha, "medium" if is_hard else "easy")
                 b_weight = w_ben_hard if is_hard else w_ben_easy
                 if b_diff == "hard":
@@ -1380,7 +1360,7 @@ def run_ml_export(
                         if ben_val_skel_counts[bskel] >= ben_skel_cap * (8 if generated and is_train else 1):
                             continue
                     vsha = hashlib.sha256(clean_val.encode("utf-8", "replace")).hexdigest()
-                    if vsha in kept_out:
+                    if clean_val in kept_out:
                         eval_overlap_dropped += 1
                         continue
                     if vsha in seen_val_sha or label_of.get(vsha, 0) != 0 or (vsha, "benign") in wrong_labels:
@@ -1390,7 +1370,7 @@ def run_ml_export(
                     if ben_skel_cap > 0:
                         ben_val_skel_counts[bskel] += 1
                     if not is_train:
-                        protected_eval_value_hashes.add(vsha)
+                        exam_values.add(clean_val)
                     target.append(
                         {
                             "record_id": _clean_utf8(rec["id"]),
@@ -1471,7 +1451,7 @@ def run_ml_export(
                         if value_skeleton(mut) in ext_fps.value_skeletons:
                             continue
                         msha = hashlib.sha256(mut.encode("utf-8", "replace")).hexdigest()
-                        if msha in seen_val_sha or msha in protected_eval_value_hashes:
+                        if msha in seen_val_sha or mut in exam_values:
                             continue
                         seen_val_sha.add(msha)
                         aug_row = dict(base)
@@ -1499,7 +1479,7 @@ def run_ml_export(
                 tmpl = _BENIGN_WRAPPERS[wi % len(_BENIGN_WRAPPERS)]
                 wrapped = tmpl.format(payload=base["value"].replace('"', "'"))
                 wsha = hashlib.sha256(wrapped.encode("utf-8", "replace")).hexdigest()
-                if wsha in seen_val_sha or wsha in protected_eval_value_hashes:
+                if wsha in seen_val_sha or wrapped in exam_values:
                     continue
                 seen_val_sha.add(wsha)
                 wrow = dict(base)
@@ -1538,7 +1518,7 @@ def run_ml_export(
                     if hidden is None:
                         continue
                     hsha = hashlib.sha256(hidden.encode("utf-8", "replace")).hexdigest()
-                    if hsha in seen_val_sha or hsha in protected_eval_value_hashes:
+                    if hsha in seen_val_sha or hidden in exam_values:
                         continue
                     seen_val_sha.add(hsha)
                     balanced_attacks.append(
@@ -1555,12 +1535,14 @@ def run_ml_export(
         eb_ratio = float(bal.get("easy_benign_to_attack_ratio", 0.0))
         target_hb = int(math.ceil(len(balanced_attacks) * hb_ratio)) if hb_ratio > 0 else len(hard_ben_rows)
         target_eb = int(math.ceil(len(balanced_attacks) * eb_ratio)) if eb_ratio > 0 else len(easy_ben_rows)
-        # Rows that balancing may cut are replaced, so that every attacked address stays.
+        # Rows that balancing may cut are replaced, so that every attacked address and every twin stays.
+        twins = [r for r in train_twins if r["value"] not in exam_values and label_of.get(r["value_sha256"], 0) == 0]
+        replaced = attacked_addresses | {r["value"] for r in twins}
         for benign_rows in (hard_ben_rows, easy_ben_rows):
-            benign_rows[:] = [r for r in benign_rows if r["value"] not in attacked_addresses]
+            benign_rows[:] = [r for r in benign_rows if r["value"] not in replaced]
         for address in sorted(attacked_addresses):
             vsha = hashlib.sha256(address.encode("utf-8", "replace")).hexdigest()
-            if vsha in protected_eval_value_hashes or label_of.get(vsha, 0) != 0:
+            if address in exam_values or label_of.get(vsha, 0) != 0:
                 continue
             label_of[vsha] = 0
             seen_val_sha.add(vsha)
@@ -1575,13 +1557,10 @@ def run_ml_export(
                     "payload_skeleton": f"clean_address:{address[:80]}",
                 }
             )
-        if train_twins:
-            for r in train_twins:
-                vsha = r["value_sha256"]
-                if vsha in protected_eval_value_hashes or vsha in seen_val_sha or label_of.get(vsha, 0) != 0:
-                    continue
-                label_of[vsha] = 0
-                seen_val_sha.add(vsha)
+        for r in twins:
+            if r["value"] not in attacked_addresses:
+                label_of[r["value_sha256"]] = 0
+                seen_val_sha.add(r["value_sha256"])
                 hard_ben_rows.append(r)
         before = collections.Counter(r["source"] for r in balanced_attacks if not r["is_augmented"])
         if slot_balance_aug:
@@ -1625,6 +1604,8 @@ def run_ml_export(
             flush=True,
         )
 
+    if gateway:
+        gateway.close()
     if exam_verified:
         rows_by_split["eval_verified"] = exam_verified
         print(f"[export-ml] eval_verified  : total={len(exam_verified):7,} (attack={sum(r['label'] for r in exam_verified):6,})", flush=True)
@@ -1675,6 +1656,7 @@ def run_ml_export(
     manifest = {
         "ml_schema_version": 1,
         "profile": profile_name,
+        "fields": "gateway" if fields_bin else "builtin",
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "elapsed_sec": round(time.monotonic() - t0, 2),
         "semantic_languages": taxonomy.languages,

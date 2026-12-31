@@ -3,10 +3,11 @@
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from wafi_datasets.core.registry import load_registry
-from wafi_datasets.pipeline.hf_sync import stage_hf_bundle
+from wafi_datasets.pipeline.hf_sync import run_publish_hf, stage_hf_bundle
 from wafi_datasets.pipeline.ingest import run_ingest
 from wafi_datasets.pipeline.ml_export import run_ml_export
 from wafi_datasets.pipeline.split import run_split
@@ -90,6 +91,10 @@ def test_hf_bundle_staging_produces_valid_dataset_card_and_splits(tmp_path: Path
     assert (stage_dir / "manifests" / "shortcut_audit.json").exists()
     assert (stage_dir / "splits" / "api_security" / "cves_api_security_temporal.jsonl.zst").exists()
     assert (stage_dir / "fuzz_seeds" / "fuzz_seeds.tar.zst").exists()
+
+    # This export used the Python imitation of the gateway's parsers.
+    with pytest.raises(RuntimeError, match="Not published"):
+        run_publish_hf(cfg, repo_id="huangyingting/wafi-datasets")
 
 
 def test_every_published_split_is_allowed_by_the_schema() -> None:

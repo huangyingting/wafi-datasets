@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -124,8 +125,7 @@ def _cmd_export_ml(args: argparse.Namespace) -> int:
     run_ml_export(
         cfg,
         profile_name=args.profile,
-        extractor=args.extractor,
-        wafi_eval_bin=Path(args.wafi_eval_bin) if args.wafi_eval_bin else None,
+        fields_bin=Path(args.fields_bin) if args.fields_bin else None,
     )
     return 0
 
@@ -165,8 +165,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
     run_ml_export(
         cfg,
         profile_name=args.profile,
-        extractor=args.extractor,
-        wafi_eval_bin=Path(args.wafi_eval_bin) if args.wafi_eval_bin else None,
+        fields_bin=Path(args.fields_bin) if args.fields_bin else None,
     )
     if not args.skip_fuzz:
         run_export_fuzz(cfg)
@@ -355,6 +354,12 @@ def _cmd_new_source(args: argparse.Namespace) -> int:
     return 0
 
 
+_FIELDS_HELP = (
+    "The gateway's `classifier_fields` program (default: $WAFI_FIELDS_BIN). Without it, values come from a Python imitation "
+    "of the gateway's parsers, and the result cannot be published"
+)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="wafi-ds",
@@ -406,8 +411,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("export-ml", help="Layer 2b: export shortcut-free Parquet + audit in 03_ml/")
     sp.add_argument("--profile", default="semantic_cascade_v1", help="Profile in registry/ml_profiles.yaml")
-    sp.add_argument("--extractor", choices=["builtin", "wafi-inspect"], default="builtin")
-    sp.add_argument("--wafi-eval-bin", default=None, help="Path to compiled Rust semantic_eval binary")
+    sp.add_argument("--fields-bin", default=os.environ.get("WAFI_FIELDS_BIN"), help=_FIELDS_HELP)
     sp.set_defaults(func=_cmd_export_ml)
 
     sp = sub.add_parser("export-fuzz", help="Export minimized libFuzzer seed corpora to 04_fuzz_seeds/")
@@ -428,8 +432,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--clean", action="store_true", help="Wipe artifacts/ and rebuild everything from raw")
     sp.add_argument("--workers", type=int, default=0)
     sp.add_argument("--profile", default="semantic_cascade_v1")
-    sp.add_argument("--extractor", choices=["builtin", "wafi-inspect"], default="builtin")
-    sp.add_argument("--wafi-eval-bin", default=None)
+    sp.add_argument("--fields-bin", default=os.environ.get("WAFI_FIELDS_BIN"), help=_FIELDS_HELP)
     sp.add_argument("--skip-difficulty", action="store_true")
     sp.add_argument("--skip-fuzz", action="store_true")
     sp.add_argument("--snapshot-tag", default=None)

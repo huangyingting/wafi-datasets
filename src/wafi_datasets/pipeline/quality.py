@@ -40,6 +40,8 @@ _COLUMNS = ["value", "label", "langs", "source", "split_group", "surface", "is_a
 
 
 def _not_utf8(value: str) -> bool:
+    if "\ufffd" in value:  # The gateway's parser decodes the value and replaces what is not UTF-8.
+        return True
     try:
         urllib.parse.unquote_to_bytes(value).decode("utf-8")
     except UnicodeDecodeError:

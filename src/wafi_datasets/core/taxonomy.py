@@ -95,7 +95,7 @@ STRONG_CONSTRUCT_RES: Tuple[re.Pattern[str], ...] = (
     ),
     # 8. NoSQLi
     re.compile(
-        r"(?:(?:\"|'|\[)\$(?:ne|gt|gte|lt|lte|regex|options|where|in|nin|or|and|not|nor|exists|expr|function|elemMatch|jsonSchema|accumulator)\b"
+        r"(?:(?:\"|'|\[|\.)\$(?:ne|gt|gte|lt|lte|regex|options|where|in|nin|or|and|not|nor|exists|expr|function|elemMatch|jsonSchema|accumulator)\b"
         r"|\bdb\.\w+\.\w+\s*\(|;\s*return\s+true\b)",
         FLAGS,
     ),

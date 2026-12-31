@@ -313,6 +313,10 @@ def run_publish_hf(
             )
             return summary
 
+        manifest = json.loads((cfg.data_root / "03_ml" / profile_name / "manifest.json").read_text("utf-8"))
+        if manifest.get("fields") != "gateway":
+            raise RuntimeError("Not published: the values do not come from the gateway's parsers. Export again with --fields-bin.")
+
         from huggingface_hub import HfApi
 
         eff_token = (token or os.environ.get("HF_TOKEN") or "").strip() or None

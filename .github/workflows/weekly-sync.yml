@@ -42,6 +42,9 @@ jobs:
       RAW_ROOT: /tmp/wafi-raw
       DATA_ROOT: /tmp/wafi-artifacts
       HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO || 'huangyingting/wafi-datasets' }}
+      # The definition of what a model reads (wafi_inspect::fields). Change it together with a new model.
+      WAFI_FIELDS_COMMIT: e83f13c6dc0ec9fc6d9bdc859de162bc6539911b
+      WAFI_FIELDS_BIN: /tmp/wafi-src/target/release/examples/classifier_fields
     steps:
       - uses: actions/checkout@v4
 
@@ -81,6 +84,14 @@ jobs:
         run: |
           mkdir -p "$RAW_ROOT" "$DATA_ROOT"
           uv run wafi-ds --raw-root "$RAW_ROOT" --data-root "$DATA_ROOT" fetch
+
+      - name: Build the gateway's field extraction
+        run: |
+          git init -q /tmp/wafi-src
+          git -C /tmp/wafi-src fetch -q --depth=1 https://github.com/huangyingting/wafi.git "$WAFI_FIELDS_COMMIT"
+          git -C /tmp/wafi-src checkout -q FETCH_HEAD
+          (cd /tmp/wafi-src && cargo build --release --quiet -p wafi-inspect --example classifier_fields)
+          test -x "$WAFI_FIELDS_BIN"
 
       - name: Build deterministic Silver -> Splits -> Gold ML -> Fuzz Seeds & Verify
         id: build

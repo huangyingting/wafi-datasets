@@ -204,7 +204,7 @@ def twins_of(rec: Dict[str, Any], body: Any, rng: random.Random) -> Iterator[Twi
         if _FOREIGN.search(text, 0, 2000) and "\ufffd" not in text[:2000]:
             yield from _legacy_text(text, rng)
         if _DOCTYPE.search(text[:400]) and not re.search(r"<!ENTITY", text, re.I):
-            yield "doctype", rng.choice(("raw_body", "body_arg")), text[: rng.choice((600, 1500, 4000))]
+            yield "doctype", "body_arg", text[: rng.choice((600, 1500, 4000))]
         elif _LAYOUT.search(text) and "<" in text and len(text) <= 4000 and not _ACTIVE.search(text):
             yield "layout_attributes", "body_arg", text
         if _KEYWORD.search(text) and _PLAIN_PHRASE.fullmatch(text) and len(text.split()) >= 2:

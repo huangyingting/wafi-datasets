@@ -38,7 +38,9 @@ uv run wafi-ds pull-hf --repo-id huangyingting/wafi-datasets --what all
 
 # Or reproduce 100% locally from raw upstream data (every source is fetched at a pinned revision)
 uv run wafi-ds fetch
-uv run wafi-ds build --snapshot-tag v3.3
+(cd ../wafi && cargo build --release -p wafi-inspect --example classifier_fields)  # the gateway's own parsers
+export WAFI_FIELDS_BIN=../wafi/target/release/examples/classifier_fields
+uv run wafi-ds build --snapshot-tag v3.4
 
 # Publish a public HuggingFace Dataset snapshot (supports --dry-run)
 uv run wafi-ds publish-hf --repo-id huangyingting/wafi-datasets --dry-run
@@ -47,7 +49,7 @@ HF_TOKEN=hf_xxx uv run wafi-ds publish-hf --repo-id huangyingting/wafi-datasets
 # Run individual stages & tests
 uv run wafi-ds status
 uv run wafi-ds tag-difficulty
-uv run wafi-ds export-ml --profile semantic_cascade_v1 --extractor wafi-inspect --wafi-eval-bin <path/to/semantic_eval>
+uv run wafi-ds export-ml --profile semantic_cascade_v1
 uv run wafi-ds generate all
 uv run wafi-ds verify --write-lock
 uv run pytest

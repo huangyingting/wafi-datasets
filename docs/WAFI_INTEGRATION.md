@@ -136,13 +136,16 @@ ds = load_dataset("huangyingting/wafi-datasets")
 | `is_hard_benign` | `bool` | Slice flag for evaluating hard-negative FPR independently (see also `benign_hard_{prose,cookies,api}`) |
 | `is_augmented` | `bool` | `true` only on train-only evasion & slot-balance variants (always `false` in eval splits) |
 
-#### Zero Training-Serving Skew (`--extractor wafi-inspect`)
-On machines with WaFi compiled, export ML Parquet using the exact production Rust `wafi_inspect::model::RequestData` parser:
+#### Values come from the gateway's own parsers (`--fields-bin`)
+`wafi_inspect::fields::classifier_fields` in WaFi is the only definition of what a model reads of a request. The export runs it, so a
+model is trained on exactly what the gateway will send:
 ```bash
-uv run wafi-ds export-ml --profile semantic_cascade_v1 \
-  --extractor wafi-inspect \
-  --wafi-eval-bin <path-to-wafi>/target/release/examples/semantic_eval
+(cd <path-to-wafi> && cargo build --release -p wafi-inspect --example classifier_fields)
+export WAFI_FIELDS_BIN=<path-to-wafi>/target/release/examples/classifier_fields   # or --fields-bin
+uv run wafi-ds export-ml --profile semantic_cascade_v1
 ```
+Without the program, a Python imitation extracts the values. That is enough for tests, but `publish-hf` refuses the result. When
+`classifier_fields` changes, update `WAFI_FIELDS_COMMIT` in `.github/workflows/weekly-sync.yml`, export again and train again.
 
 #### Deploying the Fine-Tuned Model into `crates/wafi-classifier`
 1. Fine-tune `microsoft/deberta-v3-xsmall` (or `deberta-v3-small`) on `model_input` with `label` (binary head) and optional 13-class auxiliary head (`lang_mask`).
