@@ -52,16 +52,12 @@ cargo run --release -p wafi-modsec --example semantic_eval -- \
 cargo run --release -p wafi-modsec --example semantic_eval -- \
   --eval "$WAFI_DATASETS_DIR/02_splits/val/benign_hard.jsonl.zst"
 
-# 3. Locked blind holdout gate (NEVER inspect samples for tuning!)
-#    Snapshot v2.0+ holdout (split_salt wafi-split-v2); the v1.x holdout was retired
-#    on 2026-12-30 because it had been reported too often to be blind (DATASET_CARD.md §3).
+# 3. Locked blind holdout: NOT a routine command. It gives a release's final
+#    numbers once, totals only (DATASET_CARD.md §3), and WaFi runs it itself:
+#    `scripts/waf/regression.sh --totals locked_holdout` (the release workflow) and
+#    `scripts/waf/semantic-eval.sh --holdout "<reason>"`. WaFi's evaluation examples
+#    stop on locked_holdout files and records unless those scripts pass --holdout.
 #    Compare holdout numbers only between snapshots with the same split_salt.
-cargo run --release -p wafi-modsec --example semantic_eval -- \
-  --eval "$WAFI_DATASETS_DIR/02_splits/locked_holdout/attacks_in_scope.jsonl.zst" \
-  --json-out /tmp/holdout_attacks.json
-cargo run --release -p wafi-modsec --example semantic_eval -- \
-  --eval "$WAFI_DATASETS_DIR/02_splits/locked_holdout/benign_hard.jsonl.zst" \
-  --json-out /tmp/holdout_benign_hard.json
 
 # 4. Zero-shot temporal CVE generalization (2025-2026+ unseen CVEs)
 cargo run --release -p wafi-modsec --example semantic_eval -- \
@@ -74,16 +70,22 @@ cargo run --release -p wafi-modsec --example semantic_eval -- \
 ```bash
 cd <path-to-wafi>
 
-# All 2000-2026 API Security CVEs (IDOR/BOLA, Auth-Bypass/BAC, Shadow Exposure)
+# The routine API security CVEs (2025-2026: IDOR/BOLA, Auth-Bypass/BAC, Shadow
+# Exposure, GraphQL), with the contract engine's false-positive baseline on val
 cargo run --release -p wafi-core --example api_cve_eval -- \
-  --cves "$WAFI_DATASETS_DIR/02_splits/api_security/cves_api_security.jsonl.zst" \
-  --benign "$WAFI_DATASETS_DIR/02_splits/locked_holdout/benign_full.jsonl.zst" \
+  --cves "$WAFI_DATASETS_DIR/02_splits/api_security/cves_api_security_temporal.jsonl.zst" \
+  --benign "$WAFI_DATASETS_DIR/02_splits/val/benign_full.jsonl.zst" \
   --benign-limit 5000
-
-# Strictly unseen 2025-2026 temporal API CVEs
-cargo run --release -p wafi-core --example api_cve_eval -- \
-  --cves "$WAFI_DATASETS_DIR/02_splits/api_security/cves_api_security_temporal.jsonl.zst"
 ```
+
+`api_security/` holds two files that never mix: `cves_api_security_temporal`
+(CVEs from `temporal_start_year`, 2025, on; every record's `eval_split` is
+`eval_temporal`) is for routine evaluation, and `cves_api_security_holdout` (the
+older CVEs; `eval_split` `locked_holdout`) is a holdout, read only as
+`locked_holdout` is. The false-positive baseline (`--benign`) is run and tuned
+against routinely, so it reads `val`, never `locked_holdout`. Up to snapshot
+v2.1 the file `cves_api_security` held both parts (944 `locked_holdout` records
+beside the 681 `eval_temporal` ones); do not evaluate it.
 
 ### C. Competitor WAF Benchmarking (Track A — Air-Gapped)
 

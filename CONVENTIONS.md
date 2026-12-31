@@ -75,7 +75,7 @@ All Python files use lowercase `snake_case`, one cohesive responsibility per fil
 - **Split files**:
   - `artifacts/02_splits/<split>/<slice>.jsonl.zst`
   - Allowed `<split>`: `train`, `val`, `locked_holdout`, `eval_temporal`, `api_security`
-  - Allowed `<slice>`: `attacks_in_scope`, `attacks_out_of_scope`, `benign_hard`, `benign_full`, `cves_api_security`
+  - Allowed `<slice>`: `attacks_in_scope`, `attacks_out_of_scope`, `benign_hard`, `benign_full`; in `api_security`: `cves_api_security_temporal` (routine, `eval_split` `eval_temporal`) and `cves_api_security_holdout` (`eval_split` `locked_holdout`, read only like `locked_holdout`). A split file never mixes `eval_split` values (`wafi-ds verify` checks it).
 - **ML Parquet shards**:
   - `artifacts/03_ml/<profile>/<split>-<00000>.parquet` (5-digit zero-padded shard index)
   - `artifacts/03_ml/<profile>/manifest.json`

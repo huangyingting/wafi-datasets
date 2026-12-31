@@ -162,8 +162,8 @@ jobs:
 
           if [[ -x /tmp/wafi-bin/api_cve_eval ]]; then
             /tmp/wafi-bin/api_cve_eval \
-              --cves "$DATA_ROOT/02_splits/api_security/cves_api_security.jsonl.zst" \
-              --benign "$DATA_ROOT/02_splits/locked_holdout/benign_full.jsonl.zst" \
+              --cves "$DATA_ROOT/02_splits/api_security/cves_api_security_temporal.jsonl.zst" \
+              --benign "$DATA_ROOT/02_splits/val/benign_full.jsonl.zst" \
               --benign-limit 5000 | tee /tmp/wafi-out/api_cve_eval.txt
           fi
           rm -rf /tmp/wafi-bin

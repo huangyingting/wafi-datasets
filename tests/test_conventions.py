@@ -71,3 +71,13 @@ def test_resalting_reassigns_locked_holdout_groups():
     assert len(old_hold) == len(new_hold) == 200
     # Independent salts: the overlap is ~20% of the holdout by chance, never parity.
     assert len(old_hold & new_hold) < 80
+
+
+def test_split_files_never_mix_holdout_and_routine_records() -> None:
+    from wafi_datasets.pipeline.audit import expected_eval_split
+
+    assert expected_eval_split("val/benign_full") == "val"
+    assert expected_eval_split("locked_holdout/attacks_in_scope") == "locked_holdout"
+    assert expected_eval_split("eval_temporal/benign_full") == "eval_temporal"
+    assert expected_eval_split("api_security/cves_api_security_temporal") == "eval_temporal"
+    assert expected_eval_split("api_security/cves_api_security_holdout") == "locked_holdout"

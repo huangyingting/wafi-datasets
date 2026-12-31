@@ -54,6 +54,19 @@ def _load_schema(repo_root: Path, filename: str) -> Dict[str, Any]:
     return json.loads((repo_root / "schemas" / filename).read_text("utf-8"))
 
 
+def expected_eval_split(key: str) -> Optional[str]:
+    """The `eval_split` every record of split file `key` must carry: its
+    directory for the split directories; for `api_security`, `locked_holdout`
+    in a `*_holdout` file and `eval_temporal` otherwise. A file must never mix
+    holdout records with routine ones."""
+    folder, _, name = key.partition("/")
+    if folder == "api_security":
+        return "locked_holdout" if name.endswith("_holdout") else "eval_temporal"
+    from wafi_datasets.pipeline.split import SPLIT_NAMES
+
+    return folder if folder in SPLIT_NAMES else None
+
+
 def run_verify(
     cfg: RegistryConfig,
     *,
@@ -132,11 +145,22 @@ def run_verify(
             if sha256_file(fpath) != info["sha256"]:
                 errors.append(f"SHA-256 mismatch on split {key}")
             if info["records"] > 0:
+                # Every record of the small api_security files is checked;
+                # the split files are written per eval_split, so a sample.
+                want = expected_eval_split(key)
+                full = key.startswith("api_security/")
                 checked = 0
                 for rec in iter_jsonl_zst(fpath):
-                    jsonschema.validate(rec, http_schema)
+                    if checked < min(sample_records, 20):
+                        jsonschema.validate(rec, http_schema)
+                    if want is not None and rec.get("eval_split") != want:
+                        errors.append(
+                            f"Split {key}: a record with eval_split={rec.get('eval_split')!r}, "
+                            f"expected {want!r} (a file must not mix holdout and routine records)"
+                        )
+                        break
                     checked += 1
-                    if checked >= min(sample_records, 20):
+                    if not full and checked >= min(sample_records, 20):
                         break
             splits_lock[key] = {
                 "file": f"02_splits/{info['file']}",

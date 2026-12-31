@@ -98,8 +98,9 @@ def run_export_fuzz(
                 if _write_seed(wire_dir, prev, wire_seen, max_bytes=4096):
                     q_quota[reason] += 1
 
-    # 3. API Security seeds
-    api_path = splits_dir / "api_security" / "cves_api_security.jsonl.zst"
+    # 3. API Security seeds: the routine (temporal) part only; the holdout
+    # part's records are not looked at.
+    api_path = splits_dir / "api_security" / "cves_api_security_temporal.jsonl.zst"
     api_quota: collections.Counter[str] = collections.Counter()
     if api_path.exists():
         for rec in iter_jsonl_zst(api_path):

@@ -252,8 +252,14 @@ def test_full_pipeline_reproducible_and_leakage_free(tmp_path: Path):
     # Confirm 2026 CVE landed in eval_temporal and API CVE landed in api_security
     temporal_recs = list(iter_jsonl_zst(data_root / "02_splits" / "eval_temporal" / "attacks_in_scope.jsonl.zst"))
     assert any(r["cve_id"] == "CVE-2026-9999" for r in temporal_recs)
-    api_recs = list(iter_jsonl_zst(data_root / "02_splits" / "api_security" / "cves_api_security.jsonl.zst"))
+    api_recs = list(iter_jsonl_zst(data_root / "02_splits" / "api_security" / "cves_api_security_temporal.jsonl.zst"))
     assert any(r["cve_id"] == "CVE-2026-8888" and r["attack_class"] == "idor_bola" for r in api_recs)
+    # The routine API security file holds no holdout record; the holdout part is its own file.
+    assert all(r["eval_split"] == "eval_temporal" for r in api_recs)
+    api_holdout = data_root / "02_splits" / "api_security" / "cves_api_security_holdout.jsonl.zst"
+    if api_holdout.exists():
+        assert all(r["eval_split"] == "locked_holdout" for r in iter_jsonl_zst(api_holdout))
+    assert not (data_root / "02_splits" / "api_security" / "cves_api_security.jsonl.zst").exists()
 
     # Confirm Track A overlapping payload was purged from ML train + anon hash sanitized
     train_tbl = pq.read_table(data_root / "03_ml" / "semantic_cascade_v1" / "train-00000.parquet")

@@ -88,7 +88,7 @@ def test_hf_bundle_staging_produces_valid_dataset_card_and_splits(tmp_path: Path
     assert (stage_dir / "data" / "eval_temporal-00000.parquet").exists()
     assert (stage_dir / "manifests" / "latest.lock.json").exists()
     assert (stage_dir / "manifests" / "shortcut_audit.json").exists()
-    assert (stage_dir / "splits" / "api_security" / "cves_api_security.jsonl.zst").exists()
+    assert (stage_dir / "splits" / "api_security" / "cves_api_security_temporal.jsonl.zst").exists()
     assert (stage_dir / "fuzz_seeds" / "fuzz_seeds.tar.zst").exists()
 
 
