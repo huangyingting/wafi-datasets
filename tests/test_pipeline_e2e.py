@@ -277,6 +277,36 @@ def test_full_pipeline_reproducible_and_leakage_free(tmp_path: Path):
     assert holdout_sha_1 == holdout_sha_2
 
 
+def test_split_files_a_benign_redirect_probe_as_an_attack(tmp_path: Path):
+    mini_repo, raw_root, data_root = _build_mini_workspace(tmp_path)
+    probe = {
+        "id": "zap_redirect",
+        "label": "benign",
+        "attack_class": "benign",
+        "method": "GET",
+        "uri": "/blog/5;URL='http://8501779237819759495.owasp.org'/index.php",
+        "headers": [["Host", "shop.example.com"]],
+        "body": "",
+        "group_id": "grp_zap_redirect",
+    }
+    with (raw_root / "mini_http.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(probe) + "\n")
+    cfg = load_registry(repo_root=mini_repo)
+    run_ingest(cfg, force=True)
+    summary = run_split(cfg)
+
+    found = [
+        (path.parent.name, path.name.split(".")[0], rec)
+        for path in (data_root / "02_splits").glob("*/*.jsonl.zst")
+        for rec in iter_jsonl_zst(path)
+        if "owasp.org" in str(rec.get("uri"))
+    ]
+    assert [name for _split, name, _rec in found] == ["attacks_out_of_scope"]
+    rec = found[0][2]
+    assert (rec["label"], rec["attack_class"], rec["eval_scope"]) == ("attack", "open_redirect", "out_of_scope")
+    assert summary["sources"]["mini_http"]["counts"]["relabelled_redirect_probes"] == 1
+
+
 def test_benchmark_dual_scorer_separates_protocol_reject_from_waf():
     rows = [
         {"label": "attack", "status": 403},

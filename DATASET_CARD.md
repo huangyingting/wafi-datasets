@@ -31,6 +31,14 @@ Every build verified by `wafi-ds verify` enforces:
   - Classes whose upstream label mixes up attack families (`wamm` CWE-248/CWE-94) stay in, and their family is read from the content. `minimal_probe` rows are excluded from training unless their source states the payload. See the `v3.1` and `v3.2` changes below.
 - **Train-Only Augmentation**: Evasion transforms (selective/double URL encoding, keyword case jitter, comment/whitespace substitution, and long-context wrapping) run **only** on `train` and never touch `val`, `locked_holdout`, or `eval_temporal`.
 
+### Changes in `v3.5`
+
+**ZAP's redirect probe is an attack.** `/5;URL='http://8501779237819759495.owasp.org'/index.php` and its other spellings as a
+`Refresh` value (encoded, `//host`, without the delay when the address is quoted) were filed as benign by `wamm` and dropped from
+`v3.3` on. Where a source files one as benign it is now an `open_redirect` attack (`relabel_redirect_probe`). Like every open
+redirect it is out of scope for the semantic languages: it is in `attacks_out_of_scope`, and no model trains on it. An ordinary
+`?url=https://…` stays benign, and the other scanner probes and injections are handled as before.
+
 ### Changes in `v3.4`
 
 **A model now trains on exactly what the gateway will send it.** Until `v3.3` a Python imitation of the gateway's parsers cut requests

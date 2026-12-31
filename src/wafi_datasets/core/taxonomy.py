@@ -332,23 +332,55 @@ _UNMISTAKABLE_IN_ADDRESS = re.compile(
 )
 
 
+# ZAP's redirect probe as a `Refresh` header value: `5;URL='https://8501779237819759495.owasp.org'`. It is an open-redirect
+# attack; `?url=https://…`, without the delay or the quote, is an ordinary parameter.
+_ZAP_REFRESH_REDIRECT = re.compile(
+    r"(?:(?<![A-Za-z0-9_])\d{1,3}\s*;\s*url\s*=\s*['\"]?|(?<![A-Za-z0-9_])url\s*=\s*['\"])"
+    r"\s*(?:https?:)?[/\\]{2}\d{15,}\.owasp\.org[^'\"\s]*['\"]?",
+    FLAGS,
+)
+
+
+def _request_text(rec: Dict[str, Any]) -> str:
+    return "\n".join([str(rec.get("uri") or ""), *(v for _k, v in rec.get("headers") or ()), str(rec.get("body") or "")[:32768]])
+
+
 def is_unmistakable_injection(rec: Dict[str, Any]) -> bool:
     """For requests that a source files as benign. Far narrower than `STRONG_CONSTRUCT_RES`, which also matches multipart
     boundaries and old browser names (`Trident/7.0; Touch`) and would delete valuable hard benign traffic."""
     address = str(rec.get("uri") or "").split("?", 1)[0]
-    text = "\n".join([str(rec.get("uri") or ""), *(v for _k, v in rec.get("headers") or ()), str(rec.get("body") or "")[:32768]])
-    return _matches_when_decoded(_UNMISTAKABLE_IN_ADDRESS, address) or _matches_when_decoded(_UNMISTAKABLE_INJECTION, text)
+    return bool(
+        _search_when_decoded(_UNMISTAKABLE_IN_ADDRESS, address)
+        or _search_when_decoded(_UNMISTAKABLE_INJECTION, _request_text(rec))
+    )
 
 
-def _matches_when_decoded(rx: re.Pattern[str], text: str) -> bool:
+def relabel_redirect_probe(rec: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The record as an open-redirect attack when its source files ZAP's redirect probe as benign, else None."""
+    if rec.get("label") != "benign":
+        return None
+    probe = _search_when_decoded(_ZAP_REFRESH_REDIRECT, _request_text(rec))
+    if probe is None:
+        return None
+    return {
+        **rec,
+        "label": "attack",
+        "bucket": "app_logic",
+        "attack_class": "open_redirect",
+        "clean_notes": [*(rec.get("clean_notes") or ()), "relabeled_from_normal"],
+        "meta": {**(rec.get("meta") or {}), "attack_value": probe.group(0)},
+    }
+
+
+def _search_when_decoded(rx: re.Pattern[str], text: str) -> Optional[re.Match[str]]:
     for _ in range(3):
-        if rx.search(text):
-            return True
+        if found := rx.search(text):
+            return found
         decoded = urllib.parse.unquote_plus(text)
         if decoded == text:
-            return False
+            return None
         text = decoded
-    return bool(rx.search(text))
+    return rx.search(text)
 
 
 def _matches_any_strong(raw: str, dec: str) -> bool:

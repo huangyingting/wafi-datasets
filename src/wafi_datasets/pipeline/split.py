@@ -46,6 +46,7 @@ from wafi_datasets.core.taxonomy import (
     is_strong_construct,
     is_unmistakable_injection,
     payload_skeleton,
+    relabel_redirect_probe,
     requests_secret_file,
     uri_path_skeleton,
 )
@@ -435,6 +436,11 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                             api_hold_w.write(out_rec)
                             api_counts["holdout"] += 1
                         continue
+
+                    # Before the drop below: this probe is kept, as the attack it is, whatever the source.
+                    if relabelled := relabel_redirect_probe(rec):
+                        rec = relabelled
+                        counts["relabelled_redirect_probes"] += 1
 
                     if spec.split.drop_benign_injections and rec["label"] == "benign" and is_unmistakable_injection(rec):
                         counts["dropped_benign_injections"] += 1

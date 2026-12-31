@@ -30,6 +30,7 @@ from wafi_datasets.core.taxonomy import (
     build_inspect_blobs,
     is_strong_construct,
     is_unmistakable_injection,
+    relabel_redirect_probe,
     value_has_strong_attack_construct,
 )
 from wafi_datasets.generators.wafi_rare_families import WafiRareFamiliesGenerator
@@ -328,6 +329,43 @@ def test_a_request_is_graded_after_two_decodings_and_with_every_header() -> None
 )
 def test_injections_filed_as_benign_are_recognised(uri: str) -> None:
     assert is_unmistakable_injection({"uri": uri, "headers": [], "body": ""})
+
+
+@pytest.mark.parametrize(
+    "rec",
+    [
+        {"uri": "/blog/5;URL='http://8501779237819759495.owasp.org'/index.php"},
+        {"uri": "/go?next=5%3BURL%3D%27https%3A%2F%2F8501779237819759495.owasp.org%27"},
+        {"uri": "/go?next=5%253BURL%253D%2527HtTp%253A%255C%255C8501779237819759495.owasp.org%2527"},
+        {"uri": "/q", "headers": [("Referer", 'URL="//8501779237819759495.owasp.org"')]},
+        {"uri": "/api", "body": '{"next":"0; url=https://8501779237819759495.owasp.org/"}'},
+    ],
+)
+def test_redirect_probes_filed_as_benign_become_attacks(rec: dict) -> None:
+    out = relabel_redirect_probe({"label": "benign", "bucket": "benign", "attack_class": "benign", "headers": [], "body": "", **rec})
+    assert out is not None
+    assert (out["label"], out["bucket"], out["attack_class"]) == ("attack", "app_logic", "open_redirect")
+    assert "owasp.org" in out["meta"]["attack_value"]
+    assert out["clean_notes"] == ["relabeled_from_normal"]
+
+
+@pytest.mark.parametrize(
+    "rec",
+    [
+        {"uri": "/login?url=https://example.org"},
+        {"uri": "/login?url=http://8501779237819759495.owasp.org"},
+        {"uri": "/page", "body": "<meta http-equiv=\"refresh\" content=\"0;url='https://example.org'\">"},
+        {"uri": "/search?q=owasp.org+top+10"},
+        {"uri": "/blog%20/%20sleep(15)%20/index.php"},
+    ],
+)
+def test_ordinary_redirects_are_not_relabelled(rec: dict) -> None:
+    assert relabel_redirect_probe({"label": "benign", "headers": [], "body": "", **rec}) is None
+
+
+def test_only_benign_records_are_relabelled() -> None:
+    probe = "/5;URL='http://8501779237819759495.owasp.org'"
+    assert relabel_redirect_probe({"label": "attack", "attack_class": "sqli", "uri": probe, "headers": [], "body": ""}) is None
 
 
 def test_ordinary_requests_that_look_odd_stay_benign() -> None:
