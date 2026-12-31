@@ -272,8 +272,10 @@ def _load_suite_cases(
 
     if fmt == "canonical_jsonl":
         path = cfg.data_root / str(suite_cfg["path"])
+        only = set(suite_cfg.get("sources") or ())
         for rec in iter_jsonl_zst(path):
-            cases.append((str(rec["id"]), str(rec["label"]), record_to_raw_http(rec)))
+            if not only or rec["source"] in only:
+                cases.append((str(rec["id"]), str(rec["label"]), record_to_raw_http(rec)))
         total = len(cases)
         if limit > 0 and len(cases) > limit:
             # Deterministic stratified sampling by (label, attack_class/source) via stable shuffle

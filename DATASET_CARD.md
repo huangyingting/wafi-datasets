@@ -6,7 +6,7 @@
 
 1. **External WAF Benchmarking (Track A — Air-Gapped)**: Unmodified external suites (`blazehttp`, `attackset_httpparams`, `attackset_csic2010`) evaluated verbatim and with protocol-split scoring (`400/413/414/431` protocol rejections separated from `403` WAF detections). **Never used for training or tuning.**
 2. **Internal Evaluation, Regression & Profiling (Track B — Silver & Splits)**: Lossless Canonical HTTP v3 records split with zero group, request-hash and CVE overlap (`train` ~70%, `val` ~10%, `locked_holdout` ~20%, `eval_temporal` 2025+ CVEs, `eval_fresh` from sources that never enter training, plus `api_security`).
-3. **ML Attack Detection Training (Track B — Gold ML Parquet)**: Value-level contextual records (`[SLOT:...] [METHOD:...] <value>`, with raw `param_key` omitted from `model_input` by default to prevent parameter-name shortcuts) aligned with `wafi-inspect` and `wafi-guard` (DeBERTa-v3 CPU inference).
+3. **ML Attack Detection Training (Track B — Gold ML Parquet)**: Value-level contextual records (`[SLOT:...] [METHOD:...] <value>`, with raw `param_key` omitted from `model_input` by default to prevent parameter-name shortcuts) aligned with `wafi-inspect` and `wafi-classifier` (DeBERTa-v3 CPU inference).
 
 ---
 
@@ -28,8 +28,34 @@ Every build verified by `wafi-ds verify` enforces:
   - Anonymization hash tokens (`\b[a-z]_[0-9a-f]{8,}\b`) are replaced with `<ANON>` in ML views (`anon_hash_token_leaks == 0`).
   - Shortcut headers (`Host`, `Connection`, `Content-Length`, `Accept-Encoding`, `Sec-CH-UA*`) are excluded from value-level ML features.
   - Oversized binary uploads (`is_large_binary`) are excluded from text ML training while kept lossless in Silver HTTP.
-  - Known noisy classes (`wamm` CWE-248/CWE-94 cross-labeled SQLi) and single-character `minimal_probe` rows are excluded from `semantic_cascade_v1` training while preserved for stratified evaluation in `locked_holdout`.
+  - Classes whose upstream label mixes up attack families (`wamm` CWE-248/CWE-94) stay in, and their family is read from the content. `minimal_probe` rows are excluded from training. See the `v3.1` changes below.
 - **Train-Only Augmentation**: Evasion transforms (selective/double URL encoding, keyword case jitter, comment/whitespace substitution, and long-context wrapping) run **only** on `train` and never touch `val`, `locked_holdout`, or `eval_temporal`.
+
+### Changes in `v3.1`
+
+The model trained on `v3.0` missed command injections and several rare families. The cause was the pipeline, not a lack of data:
+
+| Fault in `v3.0` | Fix in `v3.1` |
+| --- | --- |
+| All `wamm` command and code injection was marked `noisy`, and `train` excluded that mark. This removed 24,690 requests, 88% of all command-injection requests, although only 1,238 of them had the wrong family. | They are kept, and the family is read from the content (`relabel_families_from_content`). They hold about 1,100 distinct shapes; the rest are repeats with other random markers. |
+| Burp's reflected-character probe was filed under SSRF, path traversal, code and command injection. | It injects nothing and is dropped everywhere. |
+| "Remote code execution" labels put one value into five families, so one miss counted five times. | The content decides the family when it can. |
+| `train` excluded requests without a visible attack construct, but the evaluation splits kept them. | One rule for all splits (`fallback_attribution_sources`). |
+| The attribution patterns missed some real attacks, for example `RLIKE (SELECT`, `CASE WHEN`, rare HTML events and Windows `FOR` loops. | Patterns added. |
+| Values from our own generators were in `train` and in the exams. A model that learned the generator scored 98% on deserialization, against 84% to 86% on values written by others. | Generated attacks use the `train_only` split strategy. |
+| One repository is one split group, so a large collection could land in an exam as a whole. All .NET gadgets were in `locked_holdout` and none in `train`. | Repositories with more than 100 values are grouped by file. |
+| `wamm` files about 1,500 `/ sleep(15) /` injections as benign. They took up the whole 0.1% false-positive budget, so a model that recognised them scored worse. | Dropped for every split and suite (`drop_benign_injections`). The rule is narrow on purpose: broad attack patterns also match multipart boundaries and old browser names. |
+| Repeats of one attack shape could fill an exam. | At most 60 values per shape in `train` and 20 in each evaluation split. |
+
+**Consequence.** The value-level exams are easier than in `v3.0`, because values that cannot be attributed are gone. Never compare a `v3.1` value-level score with a published `v3.0` score: score both models on the same snapshot. Request-level suites (`wafi-ml evaluate`) are not affected by attribution.
+
+**New sources.** 29,031 single field values from 22 sources and about 1,500 GitHub repositories were added under `registry/mined/`: about 10,100 attacks and 14,300 benign values for `train`, `val` and `locked_holdout`, and about 1,170 attacks and 3,530 benign values for `eval_fresh`. They target families that had fewer than 1,000 distinct shapes. [docs/DATA_SOURCE_LOG.md](docs/DATA_SOURCE_LOG.md) (Chinese) lists what was used, what was rejected and why; [LICENSES.md](LICENSES.md) lists origins and licences.
+
+**Label quality of the new sources.** Labels were read by hand on random samples in three rounds. Clear errors fell from about 5% to about 2% (3 of 150 in the last round, so the true rate may be anywhere between 0.5% and 6%). About 6% are ambiguous: the text alone does not tell whether, for example, `http://127.0.0.1:3000/ui` is an attack.
+
+**The 2026 exam.** `eval_2026_attacks` and `eval_2026_benign` in `registry/benchmark_baseline.yaml` hold values first seen or published after October 2026, plus GoTestWAF. Attacks with a near-duplicate in `train` were removed. The honeypot part is labelled by rules, so it favours attacks that rules recognise.
+
+**What remains blind.** Attribution still relies on patterns. An attack that no pattern recognises is missing from `train` and from the value-level exams alike.
 
 ### Changes in `v3.0`
 
@@ -47,7 +73,7 @@ An audit of `v2.1` found four weaknesses. Each has a fix in this version:
 
 **How honeypot requests are labelled.** Most probes only look for exposed files and inject nothing. Finch events are labelled by Suricata signatures. Flypaper and the VPS dataset carry no labels, so a request counts as an attack only when an explicit rule in `adapters/honeypot.py` recognises an injection; the rest is left out. Recall on these two sources therefore says nothing about attacks that those rules miss.
 
-**Rare families.** `wafi_rare_families` is a first-party grammar (171 templates, 9 families). It is grouped by template and never used in `eval_fresh`.
+**Rare families.** `wafi_rare_families` is a first-party grammar (171 templates, 9 families). Since `v3.1` it is used in `train` only.
 
 **What `locked_holdout` can still be used for.** Membership of the older sources is unchanged, but its errors guided the `v2.1` cleaning. Use it to compare versions, not as a blind result. `eval_fresh` stays blind only while nobody tunes on it: select models on `val`.
 

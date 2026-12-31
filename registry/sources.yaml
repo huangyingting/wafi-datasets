@@ -126,6 +126,7 @@ sources:
       sha256: c692dcdebaf9984dff49ad01f1c21964c8a83ebe1c426bd12e26f9bff9ce335d
     split:
       strategy: hash_endpoint
+      drop_benign_injections: true  # About 1,500 `/ sleep(15) /` injections are filed as benign upstream.
 
   modsec30d:
     enabled: true
@@ -434,17 +435,6 @@ sources:
     split:
       strategy: stratified_payload_skeleton
 
-  gotestwaf:
-    enabled: false
-    track: external_benchmark
-    adapter: external_verbatim
-    path: gotestwaf
-    license: MIT
-    description: Wallarm GoTestWAF API/GraphQL/WAF evasion benchmark (Track A OOD external eval only).
-    benchmark:
-      runner: gotestwaf
-    fingerprint_format: none
-
   # -------------------------------------------------------------------------
   # Benign text and API sources (v3.0): break the dependence on one site corpus
   # -------------------------------------------------------------------------
@@ -569,6 +559,218 @@ sources:
     options: {reader: vps}
     split: {strategy: stratified_group}
 
+  # -------------------------------------------------------------------------
+  # Values selected from public projects (v3.1); upstream revisions are in LICENSES.md
+  # -------------------------------------------------------------------------
+  github_security_tests:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/github_security_tests.jsonl
+    license: MIT, Apache-2.0, BSD-3-Clause or ISC (see ATTRIBUTION.tsv)
+    description: Injection values from tests of scanners, sandboxes, template engines and sanitizers.
+    split: {strategy: stratified_group}
+
+  metasploit_requests:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/metasploit_requests.jsonl
+    license: BSD-3-Clause
+    description: Request fields of Metasploit modules, placeholders filled.
+    split: {strategy: stratified_group}
+
+  wstg_examples:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/wstg_examples.jsonl
+    license: CC-BY-SA-4.0
+    description: Examples quoted in the OWASP Web Security Testing Guide.
+    split: {strategy: stratified_group}
+
+  internet_noise:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/internet_noise.jsonl
+    license: Apache-2.0
+    description: Attacks seen by a honeypot, Sep-Dec 2024.
+    split: {strategy: stratified_group}
+
+  indonesia_web_logs:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/indonesia_web_logs.jsonl
+    license: MIT
+    description: Attacks in the web logs of two public bodies, 2025.
+    split: {strategy: stratified_group}
+
+  http_tarpit:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/http_tarpit.jsonl
+    license: CC-BY-4.0
+    description: Bot requests to an HTTP tarpit, 2025.
+    split: {strategy: stratified_group}
+
+  sandbox_escape_snippets:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/sandbox_escape_snippets.jsonl
+    license: MIT and CC-BY-4.0
+    description: Python and shell snippets that escape an agent sandbox.
+    split: {strategy: stratified_group}
+
+  community_payloads:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/community_payloads.jsonl
+    license: MIT
+    description: Payload lists by two authors, probably written with an LLM; capped per family.
+    split: {strategy: stratified_group}
+
+  wordpress_scans:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/wordpress_scans.jsonl
+    license: CC-BY-4.0
+    description: Scanner requests against a WordPress lab, 2024; capped per family.
+    split: {strategy: stratified_group}
+
+  http_fixtures:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/http_fixtures.jsonl
+    license: Permissive (see ATTRIBUTION.tsv)
+    description: Benign requests from VCR, HAR, Postman, Pact, WireMock and webhook fixtures.
+    split: {strategy: stratified_group}
+
+  query_examples:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/query_examples.jsonl
+    license: MIT or Apache-2.0 (see ATTRIBUTION.tsv)
+    description: Complete, harmless queries.
+    split: {strategy: stratified_group}
+
+  stackexchange_sql:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/stackexchange_sql.jsonl
+    license: CC-BY-SA-4.0
+    description: SQL written by users of the Stack Exchange Data Explorer.
+    split: {strategy: stratified_group}
+
+  mongodb_queries:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/mongodb_queries.jsonl
+    license: CC-BY-SA-4.0
+    description: MongoDB filters and pipelines.
+    split: {strategy: stratified_group}
+
+  search_queries:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/search_queries.jsonl
+    license: CC-BY-4.0
+    description: Search queries, chosen for unusual characters.
+    split: {strategy: stratified_group}
+
+  citation_api_paths:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/citation_api_paths.jsonl
+    license: CC0-1.0
+    description: Real API paths with unusual identifiers, 2026.
+    split: {strategy: stratified_group}
+
+  honeynet_2026:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/honeynet_2026.jsonl
+    license: CC-BY-4.0
+    description: Attacks on a decoy server first seen in Oct-Nov 2026.
+    split: {strategy: fresh}
+
+  mcp_honeypot_2026:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/mcp_honeypot_2026.jsonl
+    license: CC-BY-4.0 and CC0-1.0
+    description: Attacks on an AI and MCP honeypot, Oct-Dec 2026.
+    split: {strategy: fresh}
+
+  agent_pentest_2026:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/agent_pentest_2026.jsonl
+    license: MIT
+    description: Requests of an LLM agent attacking 17 vulnerable applications, Dec 2026.
+    split: {strategy: fresh}
+
+  waf_bench_2026:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/waf_bench_2026.jsonl
+    license: CC-BY-4.0
+    description: Hand-written attacks, Oct 2026.
+    split: {strategy: fresh}
+
+  new_repo_attacks_2026:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/new_repo_attacks_2026.jsonl
+    license: MIT, Apache-2.0 or Unlicense (see ATTRIBUTION.tsv)
+    description: Injection values from their tests.
+    split: {strategy: fresh}
+
+  web_apps_2026:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/web_apps_2026.jsonl
+    license: Apache-2.0 and CC-BY-4.0
+    description: Benign browser requests to 48 web applications, Oct-Dec 2026.
+    split: {strategy: fresh}
+
+  new_repo_requests_2026:
+    enabled: true
+    track: lakehouse
+    adapter: mined_values
+    path: registry/mined/new_repo_requests_2026.jsonl
+    license: Permissive (see ATTRIBUTION.tsv)
+    description: Benign requests recorded in their tests.
+    split: {strategy: fresh}
+
+  phpggc_objects:
+    enabled: true
+    track: lakehouse
+    adapter: phpggc
+    path: phpggc/gadgetchains
+    license: Apache-2.0
+    description: Serialized PHP objects shaped like the gadget chains of ambionics/phpggc.
+    fetch: {kind: github_sparse, repo: ambionics/phpggc, commit: 99149d93e6795790a758d7f0c3e6210ce3622a48, dest: phpggc, paths: [/gadgetchains/, /LICENSE]}
+    options: {variants_per_chain: 8}
+    split: {strategy: train_only}
+
   wafi_rare_families:
     enabled: true
     track: lakehouse
@@ -577,7 +779,7 @@ sources:
     license: Apache-2.0
     description: First-party grammar for families that public corpora barely cover, grouped by template.
     options: {generator: wafi_rare_families}
-    split: {strategy: stratified_group}
+    split: {strategy: train_only}
 
   # -------------------------------------------------------------------------
   # Fresh sources: evaluation only. Every record goes to `eval_fresh`.
@@ -647,4 +849,14 @@ sources:
     description: Kubernetes documentation with YAML, shell and Go templates.
     fetch: {kind: github_sparse, repo: kubernetes/website, commit: 206106c5948a76f27beeca13b91716e0de06ec89, dest: k8s-docs, paths: [/content/en/docs/, /LICENSE]}
     options: {reader: markdown, max_records: 8000}
+    split: {strategy: fresh}
+
+  gotestwaf:
+    enabled: true
+    track: lakehouse
+    adapter: gotestwaf
+    path: gotestwaf/testcases
+    license: MIT
+    description: Wallarm GoTestWAF payloads and its false-positive texts.
+    fetch: {kind: github_sparse, repo: wallarm/gotestwaf, commit: 5daeba073823a57e79ba922beef0c2d92a8dd776, dest: gotestwaf, paths: [/testcases/, /LICENSE]}
     split: {strategy: fresh}

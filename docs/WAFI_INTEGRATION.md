@@ -102,7 +102,7 @@ uv run wafi-ds benchmark score \
   --out "$WAFI_DATASETS_DIR/05_benchmarks/$(date -u +%Y%m%d)_blazehttp_wafi.json"
 ```
 
-### D. Training an Attack Classifier for `wafi-guard` (DeBERTa-v3 CPU Inference)
+### D. Training an Attack Classifier for `wafi-classifier` (DeBERTa-v3 CPU Inference)
 
 Load directly from the **public HuggingFace dataset** (no local repo needed on GPU training nodes) or local Parquet shards:
 
@@ -125,7 +125,7 @@ ds = load_dataset("huangyingting/wafi-datasets")
 
 | Column | Type | How to Use in Training |
 | --- | --- | --- |
-| `model_input` | `string` | Primary tokenizer input (`[SLOT:QUERY] [METHOD:GET] <sanitized_value>`), fits `wafi-guard` 510-token window |
+| `model_input` | `string` | Primary tokenizer input (`[SLOT:QUERY] [METHOD:GET] <sanitized_value>`), fits `wafi-classifier` 510-token window |
 | `label` | `int8` | Binary target: `0` = benign, `1` = attack |
 | `lang_mask` | `int32` | 13-bit multi-label bitmask (`bit i = 1` for `taxonomy.yaml` language `i`: `sql, lookup, path, xss, shell, template, nosql, ssrf, xml, deser, ldap, xpath, code`) |
 | `langs` | `list<string>` | Human-readable semantic language labels |
@@ -142,12 +142,12 @@ uv run wafi-ds export-ml --profile semantic_cascade_v1 \
   --wafi-eval-bin <path-to-wafi>/target/release/examples/semantic_eval
 ```
 
-#### Deploying the Fine-Tuned Model into `crates/wafi-guard`
+#### Deploying the Fine-Tuned Model into `crates/wafi-classifier`
 1. Fine-tune `microsoft/deberta-v3-xsmall` (or `deberta-v3-small`) on `model_input` with `label` (binary head) and optional 13-class auxiliary head (`lang_mask`).
 2. Save HuggingFace artifacts: `config.json`, `tokenizer.json`, `model.safetensors` (with `id2label: {"0": "BENIGN", "1": "ATTACK"}`).
 3. Load directly in WaFi with **zero new runtime dependencies**:
    ```rust
-   let clf = wafi_guard::Classifier::load(model_dir, "ATTACK", wafi_guard::Options::default())?;
+   let clf = wafi_classifier::Classifier::load(model_dir, "ATTACK", wafi_classifier::Options::default())?;
    let score = clf.score(&formatted_slot_value);
    ```
 4. Calibrate the blocking threshold strictly on **`validation` (`benign_hard` FPR ≤ 0.1%)**, then report final blind numbers on **`locked_holdout`** and **`eval_temporal` (2025–2026 CVEs)**.
@@ -192,10 +192,10 @@ Configured automatically via a least-privilege **read-only SSH Deploy Key** (`WA
 
 ### Triggering from CLI or a 10-Line Workflow in `huangyingting/wafi`
 ```bash
-# Trigger evaluation of branch/commit `security/review` (merges against cached competitor baselines)
+# Trigger evaluation of branch/commit `dev` (merges against cached competitor baselines)
 gh api repos/huangyingting/wafi-datasets/dispatches \
   -f event_type=eval-wafi \
-  -f 'client_payload[wafi_ref]=security/review' \
+  -f 'client_payload[wafi_ref]=dev' \
   -f 'client_payload[profiles]=wafi-waf,wafi-semantic,wafi-crs+semantic'
 
 # Optional: pass a pre-built GHCR image (zero source checkout) and comment results back to a WaFi PR

@@ -60,6 +60,7 @@ def load_registry(
             holdout_start=sp_cfg.get("holdout_start"),
             val_start=sp_cfg.get("val_start"),
             temporal_start_year=sp_cfg.get("temporal_start_year"),
+            drop_benign_injections=bool(sp_cfg.get("drop_benign_injections", False)),
         )
         sources[name] = SourceSpec(
             name=name,

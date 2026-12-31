@@ -12,6 +12,7 @@ updated without drift. These rules are automatically enforced by
 | Path | Tracked in Git | Purpose |
 | --- | :---: | --- |
 | `registry/*.yaml` | Yes | Declarative source catalog, 13-language taxonomy, ML export profiles |
+| `registry/mined/<source_id>.jsonl` | Yes | Selected field values of sources that are too large to download on every build, plus `ATTRIBUTION.tsv` |
 | `schemas/<entity>.v<N>.schema.json` | Yes | Draft 2020-12 JSON Schemas for every contract boundary |
 | `manifests/holdout_guard.json` | Yes | Frozen split salt, retired salts (owner decision, date, reason) & anti-leakage invariants |
 | `manifests/snapshots/<id>.lock.json` | Yes | Immutable build lockfiles (paths, row counts, SHA-256, leakage proof) |

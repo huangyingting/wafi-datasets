@@ -209,7 +209,7 @@ def format_model_input(
     *,
     include_param_key: bool = False,
 ) -> str:
-    """Format value with compact slot context aligned to wafi-guard 510-token window.
+    """Format value with compact slot context aligned to wafi-classifier 510-token window.
 
     Omits raw `param_key` by default so models cannot memorize dataset-specific
     parameter names (e.g. `?p=` in openappsec_malicious vs `_ga` cookies in benign).
@@ -492,6 +492,42 @@ def _run_shortcut_audit(
             and len_ok
         ),
     }
+
+
+# Burp's reflected-input probe: `TOKEN'"`'"/TOKEN/><TOKEN/\>`. It only asks which characters survive, and upstream files
+# the same string under SSRF, path traversal, code and command injection.
+_CHARACTER_PROBE = re.compile(r"([a-z0-9]{8,12})['\"`\\]{2,8}/\1/><\1/\\>")
+_ONLY_A_VARIABLE = re.compile(r"\s*\{\{\s*[A-Za-z_]\w*\s*\}\}\s*")
+_RANDOM_TOKEN = re.compile(r"\b(?=[a-z]*\d)[a-z0-9]{8,}\b")
+_FIRST_OPERATOR = re.compile(r"[|;&`'\"<>$(){}\\]|\.\./")
+
+
+def _fully_decoded(value: str) -> str:
+    for _ in range(3):
+        decoded = urllib.parse.unquote_plus(value)
+        if decoded == value:
+            break
+        value = decoded
+    return value
+
+
+def is_mislabelled_attack_value(value: str, surface: str) -> bool:
+    """Values that an attack request carries but that inject nothing themselves."""
+    text = _fully_decoded(value)
+    if _CHARACTER_PROBE.search(text) or _ONLY_A_VARIABLE.fullmatch(text):
+        return True
+    if surface != "raw_body" or value_has_strong_attack_construct(value, surface=surface):
+        return False
+    letters = re.sub(r"\s", "", text)
+    return len(letters) >= 60 and len(re.findall(r"[a-z]{4,}", letters)) < len(letters) / 40
+
+
+def attack_shape(value: str) -> str:
+    """What is left of an attack once random markers, numbers and the text before the first operator are ignored."""
+    text = _fully_decoded(value).lower()
+    start = _FIRST_OPERATOR.search(text)
+    text = text[start.start() if start else 0 :][:200]
+    return re.sub(r"\d+", "0", _RANDOM_TOKEN.sub("T", text))[:120]
 
 
 def _carries_known_payload(value: str, payload: str) -> bool:
@@ -864,6 +900,11 @@ def run_ml_export(
     req_syntax_wide_cookie = bool(tf.get("require_attack_syntax_on_wide_cookies", True))
     field_attribution = bool(tf.get("field_level_attack_attribution", False))
     max_per_skel = int(tf.get("max_per_payload_skeleton", 0))
+    max_per_shape = int(tf.get("max_per_attack_shape_train", 0))
+    max_per_shape_eval = int(tf.get("max_per_attack_shape_eval", 0))
+    relabel_noisy = bool(tf.get("relabel_families_from_content", False))
+    fallback_sources = set(tf["fallback_attribution_sources"]) if "fallback_attribution_sources" in tf else None
+    drop_mislabelled = bool(tf.get("drop_mislabelled_attack_values", False))
     max_ben_skel_train = int(tf.get("max_benign_per_value_skeleton_train", 0))
     max_ben_skel_eval = int(tf.get("max_benign_per_value_skeleton_eval", 0))
 
@@ -928,6 +969,7 @@ def run_ml_export(
     rows_by_split: Dict[str, List[Dict[str, Any]]] = {}
     cross_track_dropped = 0
     eval_overlap_dropped = 0
+    dropped_mislabelled: collections.Counter[str] = collections.Counter()
 
     def _extract_split(split_name: str, is_train: bool) -> List[Dict[str, Any]]:
         nonlocal cross_track_dropped, eval_overlap_dropped
@@ -938,6 +980,8 @@ def run_ml_export(
 
         atk_path = splits_dir / split_name / "attacks_in_scope.jsonl.zst"
         train_skel_counts: collections.Counter[str] = collections.Counter()
+        shape_counts: collections.Counter[str] = collections.Counter()
+        shape_cap = max_per_shape if is_train else max_per_shape_eval
         if atk_path.exists():
             for rec in iter_jsonl_zst(atk_path):
                 if skip_large_bin and rec.get("is_large_binary"):
@@ -982,6 +1026,10 @@ def run_ml_export(
                     ]
                     if strong_fields:
                         selected_fields = strong_fields
+                    elif fallback_sources is not None and rec["source"] not in fallback_sources:
+                        # The label covers a whole request, and nothing says which field, if any, carries the attack.
+                        dropped_mislabelled[f"{split_name}:{rec['source']}:unattributed"] += 1
+                        continue
                     else:
                         # Drop generic multi-lang phishing/open-redirect URLs (e.g. hf_aiwaf 13-lang fallback)
                         if rec["source"] == "hf_aiwaf" and len(langs) >= 10:
@@ -998,6 +1046,14 @@ def run_ml_export(
                         ]
                 else:
                     selected_fields = fields
+
+                # A noisy source files SQL injection under command injection: still an attack, only the family is wrong.
+                # Keep the fields that show an attack and name the family from their content.
+                relabel = relabel_noisy and trust == "noisy"
+                if relabel:
+                    selected_fields = [
+                        (s, k, v) for s, k, v in selected_fields if value_has_strong_attack_construct(v, surface=s, param_key=k)
+                    ]
 
                 diff_tier = diff_index.get(raw_sha, "unknown")
                 base_w = w_atk_strict if trust == "strict" else w_atk_multi
@@ -1024,11 +1080,21 @@ def run_ml_export(
                         continue
                     if vsha in seen_val_sha:
                         continue
+                    if drop_mislabelled and is_mislabelled_attack_value(clean_val, surf):
+                        dropped_mislabelled[f"{split_name}:{rec['source']}"] += 1
+                        continue
+                    if shape_cap > 0:
+                        shape = attack_shape(clean_val)
+                        if shape_counts[shape] >= shape_cap:
+                            continue
+                        shape_counts[shape] += 1
                     seen_val_sha.add(vsha)
                     if not is_train:
                         protected_eval_value_hashes.add(vsha)
 
                     f_langs = refine_field_langs(clean_val, langs) if field_attribution else langs
+                    if relabel or (relabel_noisy and trust == "multi"):
+                        f_langs = taxonomy.langs_for_class(taxonomy.infer_class_from_text(_fully_decoded(clean_val))) or f_langs
                     f_mask = taxonomy.langs_to_mask(f_langs) or lang_mask
 
                     atk_rows.append(
@@ -1357,6 +1423,7 @@ def run_ml_export(
         "semantic_languages": taxonomy.languages,
         "cross_track_dedup_dropped": cross_track_dropped,
         "eval_value_overlap_dropped": eval_overlap_dropped,
+        "mislabelled_values_dropped": dict(sorted(dropped_mislabelled.items())),
         "shortcut_audit_file": audit_path.name,
         "shortcut_audit_passed": shortcut_audit["passed"],
         "splits": splits_manifest,

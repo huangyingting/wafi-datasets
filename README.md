@@ -27,6 +27,7 @@ Raw Upstream Vault ($WAFI_RAW_ROOT, default ./raw_data)
 ## Quickstart
 
 For exact `wafi` gateway/WAF/API/ML/Fuzz consumer commands, see **[`docs/WAFI_INTEGRATION.md`](docs/WAFI_INTEGRATION.md)**.
+Which data sources were searched, used and rejected, and why: **[`docs/DATA_SOURCE_LOG.md`](docs/DATA_SOURCE_LOG.md)** (Chinese).
 
 ```bash
 # Install isolated Python environment
@@ -37,7 +38,7 @@ uv run wafi-ds pull-hf --repo-id huangyingting/wafi-datasets --what all
 
 # Or reproduce 100% locally from raw upstream data (every source is fetched at a pinned revision)
 uv run wafi-ds fetch
-uv run wafi-ds build --snapshot-tag v3.0
+uv run wafi-ds build --snapshot-tag v3.1
 
 # Publish a public HuggingFace Dataset snapshot (supports --dry-run)
 uv run wafi-ds publish-hf --repo-id huangyingting/wafi-datasets --dry-run

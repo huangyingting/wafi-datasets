@@ -18,6 +18,7 @@ class SplitPolicy:
     holdout_start: Optional[str] = None
     val_start: Optional[str] = None
     temporal_start_year: Optional[int] = None
+    drop_benign_injections: bool = False
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,7 @@ class SourceSpec:
             return p
         if self.path.startswith("artifacts/") and data_root is not None:
             return data_root / self.path.removeprefix("artifacts/")
-        if self.path.startswith("src/") and repo_root is not None:
+        if self.path.startswith(("src/", "registry/")) and repo_root is not None:
             return repo_root / p
         return raw_root / p
 

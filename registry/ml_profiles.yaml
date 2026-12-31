@@ -6,7 +6,7 @@ profiles:
   semantic_cascade_v1:
     description: >
       Primary value-level multi-label dataset for Stage-2 cascade classifier
-      (aligned with wafi-guard DeBERTa-v3 510-token CPU inference).
+      (aligned with wafi-classifier DeBERTa-v3 510-token CPU inference).
     format: parquet
     max_value_bytes: 16384
     min_value_bytes: 2
@@ -27,7 +27,18 @@ profiles:
         - sec-ch-ua-mobile
         - sec-ch-ua-platform
     train_filters:
-      exclude_trust: [noisy]
+      exclude_trust: []
+      # `noisy` marks a source that mixes up attack families. The values are still attacks, so they are kept and
+      # their family is read from the content. Excluding them removed 88% of all command injection from training.
+      # Labels such as "remote code execution" name five families at once; the content decides there too.
+      relabel_families_from_content: true
+      # Sources whose requests carry one known payload. Elsewhere a field needs a visible attack construct: CVE
+      # templates also contain handshakes and mail texts, and CRS tests contain keyword fragments.
+      fallback_attribution_sources: [openappsec_malicious, payloads_curated, waftester, nemesida, wafi_evasion_synth, wafi_rare_families, gotestwaf,
+        github_security_tests, metasploit_requests, wstg_examples, internet_noise, indonesia_web_logs, http_tarpit, sandbox_escape_snippets, community_payloads, wordpress_scans, honeynet_2026, mcp_honeypot_2026, agent_pentest_2026, waf_bench_2026, new_repo_attacks_2026]
+      drop_mislabelled_attack_values: true
+      max_per_attack_shape_train: 60
+      max_per_attack_shape_eval: 20
       exclude_construct_grade: [minimal_probe]
       require_attack_syntax_on_wide_cookies: true
       field_level_attack_attribution: true
@@ -41,7 +52,7 @@ profiles:
       slot_balance_augmentation: true
       length_balance_benign: true
       benign_wrapped_attack_ratio: 0.15
-      priority_benign_sources: [wafi_hard_benign]
+      priority_benign_sources: [wafi_hard_benign, http_fixtures]
       # Requests per source as a share of the budget. A source with attacks also needs its own benign traffic,
       # otherwise its style alone gives the label away.
       benign_requests_train: 800000

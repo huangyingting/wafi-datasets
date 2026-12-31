@@ -44,7 +44,13 @@ STRONG_CONSTRUCT_RES: Tuple[re.Pattern[str], ...] = (
         r"(?:['\"`\d]--(?:\s|$|-)|--\s|/\*[^*\n]{0,64}\*/|;\s*(?:select|drop|declare|waitfor|exec|shutdown|insert|update|delete)\b)",
         FLAGS,
     ),
+    re.compile(
+        r"(?:['\"`)]\s*(?:and|or|xor|r?like|regexp|having|between)\b[^\n]{0,80}[(=<>]"
+        r"|\bcase\s+when\b[^\n]{1,80}\bthen\b|\(\s*select\s+(?:\(|case\b|concat|count))",
+        FLAGS,
+    ),
     # 2. XSS
+    re.compile(r"(?:\b(?:alert|prompt|confirm)\s*[(`]|<[a-z][^>\n]{0,200}[\s/\"']on[a-z]{4,20}\s*=)", FLAGS),
     re.compile(
         r"(?:<\s*(?:script|svg|img|iframe|object|embed|body|details|marquee|video|audio|math|style|input|form|a|link|meta|base|template)\b"
         r"|&#(?:0*60|x0*3c);|javascript\s*:|vbscript\s*:|data\s*:\s*text/html"
@@ -63,6 +69,7 @@ STRONG_CONSTRUCT_RES: Tuple[re.Pattern[str], ...] = (
     re.compile(
         r"(?:(?:;|\|\||&&|\||`|\$\()\s*(?:cat|id|whoami|uname|ls|dir|pwd|echo|printf|curl|wget|nc|ncat|bash|sh|zsh|cmd|powershell|pwsh|nslookup|dig|ping|sleep|perl|python|python3|php|ruby|awk|sed|touch|chmod|chown|netstat|env|set|type|ver)\b"
         r"|\b(?:nslookup|whoami|ifconfig|ipconfig|net\s+user|uname\s+-a|/bin/sh|/bin/bash|cmd\.exe|powershell\.exe)\b"
+        r"|&\s*(?:cat|sleep|ping|whoami|curl|wget|nslookup)[\s$%]|\bfor\s+(?:/\w\s+)?%%?\w\s+in\b"
         r"|\(\)\s*\{\s*[:_];\s*\}"
         r"|\bping\s+-[nc]\s+\d+|\bsleep\s+\d+|\$\{IFS\}|\$IFS\b)",
         FLAGS,
@@ -184,6 +191,11 @@ class TaxonomyResolver:
                 mask |= 1 << bit
         return mask
 
+    def langs_for_class(self, attack_class: str) -> List[str]:
+        """Semantic languages of one class; empty when the class says nothing about the family."""
+        langs = list((self.class_to_semantic.get(self.normalize_class(attack_class)) or {}).get("langs") or [])
+        return langs if len(langs) < len(self.languages) else []
+
     def infer_class_from_text(self, text: str) -> str:
         dec = urllib.parse.unquote_plus(text) if "%" in text else text
         for cls_name, rx in CLASS_INFER_RULES:
@@ -301,6 +313,27 @@ def build_inspect_blobs(rec: Dict[str, Any]) -> Tuple[str, str, str, str]:
     cookie_raw = "\n".join(cookie_parts)
     cookie_dec = urllib.parse.unquote_plus(cookie_raw) if "%" in cookie_raw else cookie_raw
     return short_raw, short_dec, cookie_raw, cookie_dec
+
+
+_UNMISTAKABLE_INJECTION = re.compile(
+    r"\bsleep\s*\(\s*\d+\s*\)|\|\|\s*sleep\s+\d+|\bunion\s+(?:all\s+)?select\b|\bwaitfor\s+delay\b"
+    r"|\b(?:extractvalue|updatexml|pg_sleep|benchmark)\s*\(|(?:^|/)etc/passwd\b|\.\./\.\./|\$\{@print\s*\(",
+    FLAGS,
+)
+
+
+def is_unmistakable_injection(rec: Dict[str, Any]) -> bool:
+    """For requests that a source files as benign. Far narrower than `STRONG_CONSTRUCT_RES`, which also matches multipart
+    boundaries and old browser names (`Trident/7.0; Touch`) and would delete valuable hard benign traffic."""
+    text = "\n".join([str(rec.get("uri") or ""), *(v for _k, v in rec.get("headers") or ()), str(rec.get("body") or "")[:32768]])
+    for _ in range(3):
+        if _UNMISTAKABLE_INJECTION.search(text):
+            return True
+        decoded = urllib.parse.unquote_plus(text)
+        if decoded == text:
+            return False
+        text = decoded
+    return bool(_UNMISTAKABLE_INJECTION.search(text))
 
 
 def _matches_any_strong(raw: str, dec: str) -> bool:

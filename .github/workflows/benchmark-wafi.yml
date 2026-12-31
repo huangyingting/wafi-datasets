@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       wafi_ref:
-        description: "Branch, tag, or commit SHA in huangyingting/wafi (e.g. security/review)"
+        description: "Branch, tag, or commit SHA in huangyingting/wafi (e.g. dev)"
         required: false
         type: string
-        default: "security/review"
+        default: "dev"
       wafi_image:
         description: "Optional pre-built GHCR image containing wafi-gateway (zero source checkout)"
         required: false
@@ -59,7 +59,7 @@ jobs:
       RAW_ROOT: /tmp/wafi-raw
       DATA_ROOT: /tmp/wafi-artifacts
       HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO || 'huangyingting/wafi-datasets' }}
-      WAFI_REF: ${{ github.event.client_payload.wafi_ref || inputs.wafi_ref || 'security/review' }}
+      WAFI_REF: ${{ github.event.client_payload.wafi_ref || inputs.wafi_ref || 'dev' }}
       WAFI_IMAGE: ${{ github.event.client_payload.wafi_image || inputs.wafi_image || '' }}
       WAFI_PROFILES: ${{ github.event.client_payload.profiles || inputs.profiles || 'wafi-waf,wafi-semantic,wafi-crs+semantic' }}
       SUITES: ${{ github.event.client_payload.suites || inputs.suites || 'all' }}

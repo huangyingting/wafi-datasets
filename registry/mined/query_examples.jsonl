@@ -1,0 +1,950 @@
+{"value": "(!(cn=John Doe))", "family": "benign", "where": "query", "group": "Macmod/ldapx"}
+{"value": "(&(cn=John Doe)(age>=25))", "family": "benign", "where": "form", "group": "Macmod/ldapx"}
+{"value": "(&(|(cn=John*)(sn=Doe))(age>=25)(!(email=*example.com)))", "family": "benign", "where": "form", "group": "Macmod/ldapx"}
+{"value": "(age<=30)", "family": "benign", "where": "form", "group": "Macmod/ldapx"}
+{"value": "(age>=25)", "family": "benign", "where": "form", "group": "Macmod/ldapx"}
+{"value": "(cn:=John Doe)", "family": "benign", "where": "query", "group": "Macmod/ldapx"}
+{"value": "(cn:caseExactMatch:=John Doe)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(cn:dn:=John Doe)", "family": "benign", "where": "form", "group": "Macmod/ldapx"}
+{"value": "(cn:dn:caseExactMatch:=John Doe)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(cn:dn:rule:=John Doe)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(cn=*)", "family": "benign", "where": "form", "group": "Macmod/ldapx"}
+{"value": "(cn=*Doe)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(cn=*John*Smith*Doe*Jr)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(cn=*John*Smith*Doe*Jr*)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(cn=John Doe)", "family": "benign", "where": "query", "group": "Macmod/ldapx"}
+{"value": "(cn=John*)", "family": "benign", "where": "query", "group": "Macmod/ldapx"}
+{"value": "(cn=John*Doe)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(cn=John*Smith*Doe)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(cn=John*Smith*Doe*Jr)", "family": "benign", "where": "query", "group": "Macmod/ldapx"}
+{"value": "(cn=John*Smith*Doe*Jr*)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(cn~=John)", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "(|(cn=John Doe)(cn=Jane Smith))", "family": "benign", "where": "json", "group": "Macmod/ldapx"}
+{"value": "'02' != //Low", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "'10' >= //High", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "(//email | //name)[last()]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "(//employee)[1][@id = \"1\"]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "(//employee[@id != \"2\"])[position()=2]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "(//employee[@id=3]/preceding-sibling::*)[1]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//*//email", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//*[@x][1]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//*[matches()]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//*[matches(@href, '[invalid')]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//*[matches(@href, substring())]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//@b:*", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//@x:*", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//Credit", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//Invalid = 1", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//Missing or //Absent", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//a[(ancestor::*)[1]]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//a[@x][1][@x]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//a[@x][last()-1]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//a[@x][last()][1]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//attribute::*", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//b:book", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//b['1' = true()]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//b[. < true()]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//b[0 != true()]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//b[0 = false()]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//b[false() < //b]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//b[false() <= false()]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//b[not(count(b) > 1)]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//b[true() > 0]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//b[true() >= 1]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//b[true()!='foo']", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//b[true()=0]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//body/(h1, h2, p, ..)", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//book", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//book/price[number() > 35]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//book[1 * 2]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//book[@category = \"web\"][last()]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//book[last() div 2]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//book[not(title)]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//book[price < 30]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//book[price > 35]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//designation[@discipline or @experience]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//div[@class='test' and position()=last()]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//div[@язык='русский']", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//div[string()]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//email | //employee | /empinfo", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//employee/@id", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//employee/ancestor::empinfo", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//employee/descendant::*", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//employee[@id=1]/following-sibling::*", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//employee[@id=1]/following-sibling::*[last()]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//employee[@id=1]/following-sibling::*[position()<last()]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//employee[@id=1]/following::*[position()=8]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//employee[@id=3]/preceding-sibling::*[1]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//employee[@id=3]/preceding-sibling::*[last()]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//employee[@id=3]/preceding::*", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//employee[not(@id = \"1\")]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//employee[position() = last()]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//employee[string-length(@id) > 0]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//foo:*", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//item[1]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//item[@a:* and @b:*]/@id", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//item[translate(@lang, \"日語\", \"ab\") = \"a本b\"]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//name/ancestor::*[last()-1]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//name/self::*[last()]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//name[@from=\"ca\"]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//name[lower-case(@from) = \"ca\"]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//p[(last())]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//p[(position()=1)]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//p[@id = a[@x]]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//p[contains(q/a[1], @id)]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//para[lang(../@xml:lang)]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//r[@p=../../measType/@p]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "//section[position()=1 and div]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//span/ancestor::section[2]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//title/../..", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "//title/node()[local-name() = \"\"]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "//year[text() = 2005]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "/About", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "/bookstore/book[last()]/title/text()", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "/empinfo/employee[1][@id=1]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "/empinfo/employee[@id != \"2\"][position()<2]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "/empinfo/employee[@id = \"1\" or @id = \"2\"]", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "/r//b[@id][2]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "/r/a/b/ancestor::*[position()=1]", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "/root/item[1]/@*[last()]", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "boolean(())", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "boolean(//*[@x])", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "boolean(//non-existent-node)", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "concat('value:', //leaf/ancestor::*)", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "concat(1, 2, 3)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "contains(\"a1b\", 1)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "contains('a', ())", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "count(//book[3]/author)", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "count(descendant-or-self::collaborator/*)", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "count(descendant-or-self::employee/email)", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "count(descendant-or-self::node()/*)", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "ends-with(\"\", \"\")", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "ends-with(\"abc\", \"c\")", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "ends-with(\"abc\", \"c\", \"ignored\")", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "ends-with(\"anything\", //missing)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "ends-with(\"tattoo\", \"tattoo\")", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "floor(5.2)", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "http://host22.example/books", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "matches('str', ())", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "name((((//leaf/ancestor::*))))", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "name((//leaf/ancestor::*))", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "normalize-space()", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "normalize-space(12)", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "not(1 = 2)", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "not(contains(//no-such, 'x'))", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "not(starts-with(//no-such, 'x'))", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "number(\"", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "number(\"123\") < 1000", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "number('1')", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "number('invalid')", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "position()=1", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "replace(\"abracadabra\", \"a.*?a\", \"*\")", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "round(-0.5)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "string('a', 'b')", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "string(//employee[1]/name)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "string(//leaf/ancestor::*)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "string(1.23)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "string-length('a', 'b')", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "substring(\"12345\", 0 div 0)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "substring(\"12345\", 1, //non-existent-node)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "substring(\"12345\", 6)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "substring(\"12345\", number(\"abc\"))", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "substring(\"12345\", string-length(//title), 2)", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "substring(\"héllo\", 1, 3)", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "substring(\"héllo\", 1, string-length(\"héllo\"))", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "substring(\"motor car\", 6, 20)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "substring('abc', 1, ())", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "substring((), 1)", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "substring(//non-existent-node, 1)", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "substring(//title/child::node(), 1)", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "substring(12345, 2, 3)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "substring-after(\"tattoo\", \"no-match\")", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "substring-after('abc')", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "substring-before(\"tattoo\", \"\")", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "sum(.//Entry[@missing='yes']/Amount) * (1 - 2*count(self::Credit))", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "sum(1.1 + 2)", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "translate(\"abc\", concat(\"\", \"\"), \"xy\")", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "translate(\"bar\",\"abc\",\"ABC\")", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "translate(\"日本語\", \"日語\", \"ab\")", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "translate('a', 'b')", "family": "benign", "where": "query", "group": "antchfx/xpath"}
+{"value": "translate('a', 'b', ())", "family": "benign", "where": "form", "group": "antchfx/xpath"}
+{"value": "translate((), 'a', 'b')", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "true()", "family": "benign", "where": "json", "group": "antchfx/xpath"}
+{"value": "{\"$allMatch\": {\"name.first\": \"Ochoa\", \"$or\": [{\"type\": \"work\"}, {\"type\": \"personal\"}]}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$allMatch\": {\"name.first\": \"Ochoa\", \"type\": {\"$in\": [\"work\", \"personal\"]}}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"$and\": [{\"age\": {\"$gt\": 0}}, {\"email\": {\"$gt\": null}}, {\"age\": {\"$lte\": 100}}]}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$and\": [{\"friends\": {\"$elemMatch\": {\"id\": 0, \"name\": {\"$exists\": true}}}}, {\"friends\": {\"$elemMatch\": {\"$or\": [{\"name\": {\"first\": \"Campos\", \"last\": \"Freeman\"}}, {\"name\": {\"$in\": [{\"first\": \"Gibbs\", \"last\": \"Mccarty\"}, {\"first\": \"Wilkins\", \"last\": \"Chang\"}]}}]}}}]}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"$and\": [{\"manager\": {\"$exists\": false}}, {\"exists_object.should\": {\"$exists\": true}}]}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$and\": [{\"manager\": {\"$exists\": true}}, {\"exists_object.should\": {\"$exists\": true}}]}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$and\": [{\"type\": \"user\"}, {\"$or\": [{\"order\": 1}, {\"order\": 3}]}]}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$elemMatch\": {\"$or\": [{\"name\": {\"first\": \"Campos\", \"last\": \"Freeman\"}}, {\"name\": {\"$in\": [{\"first\": \"Gibbs\", \"last\": \"Mccarty\"}, {\"first\": \"Wilkins\", \"last\": \"Chang\"}]}}]}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$elemMatch\": {\"name.first\": \"Ochoa\", \"$or\": [{\"type\": \"work\"}, {\"type\": \"personal\"}]}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"$elemMatch\": {\"name.first\": \"Ochoa\", \"name.last\": \"Burch\"}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"$elemMatch\": {\"name.first\": \"Ochoa\", \"type\": {\"$in\": [\"work\", \"personal\"]}}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$in\": [{\"first\": \"Gibbs\", \"last\": \"Mccarty\"}, {\"first\": \"Wilkins\", \"last\": \"Chang\"}]}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$or\": [{\"$text\": \"Ramona\"}, {\"age\": 43, \"manager\": true}]}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$or\": [{\"age\": {\"$gt\": 0}}, {\"email\": {\"$gt\": null}}, {\"age\": \"34\"}]}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$or\": [{\"age\": {\"$gt\": 0}}, {\"email\": {\"$gt\": null}}, {\"name.last\": \"Harvey\"}]}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"$or\": [{\"name\": {\"first\": \"Campos\", \"last\": \"Freeman\"}}, {\"name\": {\"$in\": [{\"first\": \"Gibbs\", \"last\": \"Mccarty\"}, {\"first\": \"Wilkins\", \"last\": \"Chang\"}]}}]}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"$or\": [{\"user_id\": {\"$lt\": 100}}, {\"filtered_array.[]\": 1}]}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"$or\": [{\"user_id\": {\"$lt\": 10}}, {\"filtered_array.[]\": 1}]}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"$or\": [{\"user_id\": {\"$lt\": 20}}, {\"filtered_array.[]\": 1}]}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"_id\": {\"$gt\": 0}, \"another\": \"wrong\"}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"age\": 10, \"cars\": {\"$gt\": \"1\"}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"age\": 22, \"$and\": []}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"age\": 22, \"$and\": [{\"company\": {\"$all\": []}}]}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"age\": 22, \"$or\": []}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"age\": 22, \"$or\": [{\"manager\": false}, {\"location.state\": \"Missouri\"}]}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"age\": 22, \"company\": {\"$all\": []}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"age\": 22, \"company\": {\"$in\": []}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$exists\": true}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$gt\": 10}, \"cars\": 2, \"name\": {\"$gt\": \"A\"}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$gt\": 40}, \"location.state\": {\"$regex\": \"(?i)new.*\"}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$gte\": 0, \"$lt\": 40}, \"name\": {\"$gte\": 0}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$in\": [1, 5, 22, 31]}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$in\": [1, 5, 22]}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$in\": [1, 5]}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$in\": [22, 31]}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$lt\": 22}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$lt\": 23}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$lt\": 33}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$nin\": [1, 5, 22, 31]}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$nin\": [1, 5, 22]}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"age\": {\"$nin\": [1, 5]}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"bestfriends\": {\"$elemMatch\": {\"$eq\": \"Cyclops\"}}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"cars\": \"2\", \"age\": 10, \"name\": {\"$gt\": \"AA\"}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"cars\": \"2\", \"age\": {\"$gt\": 10}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"cars\": \"2\", \"name\": \"Eddie\", \"age\": {\"$gt\": 10}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"cars\": {\"$gt\": 10}, \"age\": {\"$gt\": 10}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"company\": {\"$all\": []}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"company\": {\"$gt\": \"Zialactic\"}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"exists_field\": {\"$exists\": false}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"exists_field\": {\"$exists\": true}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"exists_object.should\": {\"$exists\": false}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"exists_object.should\": {\"$exists\": true}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"favorites\": {\"$nin\": []}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"foo\": {\"$gt\": \"bar car apple\"}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"foo\": {\"$lt\": \"bar car apple\"}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$allMatch\": {\"name.first\": \"Ochoa\", \"$or\": [{\"type\": \"work\"}, {\"type\": \"personal\"}]}}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$allMatch\": {\"name.first\": \"Ochoa\", \"type\": {\"$in\": [\"work\", \"personal\"]}}}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$allMatch\": {\"type\": \"personal\"}}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$elemMatch\": {\"$or\": [{\"name\": {\"first\": \"Campos\", \"last\": \"Freeman\"}}, {\"name\": {\"$in\": [{\"first\": \"Gibbs\", \"last\": \"Mccarty\"}, {\"first\": \"Wilkins\", \"last\": \"Chang\"}]}}]}}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$elemMatch\": {\"id\": 0, \"name\": {\"$exists\": true}}}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$elemMatch\": {\"name.first\": \"Ochoa\", \"$or\": [{\"type\": \"work\"}, {\"type\": \"personal\"}]}}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$elemMatch\": {\"name.first\": \"Ochoa\", \"name.last\": \"Burch\"}}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$elemMatch\": {\"name.first\": \"Ochoa\", \"type\": \"work\"}}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$elemMatch\": {\"name.first\": \"Ochoa\", \"type\": {\"$in\": [\"work\", \"personal\"]}}}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"friends\": {\"$elemMatch\": {\"name.first\": \"Vargas\"}}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"id\": 0, \"name\": {\"$exists\": true}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"manager\": {\"$exists\": false}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"manager\": {\"$exists\": true}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"name\": \"Eddie\", \"age\": 10, \"cars\": {\"$gt\": \"1\"}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"name\": \"Eddie\", \"age\": {\"$gt\": 1}, \"cars\": {\"$gt\": \"1\"}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"name\": \"perfield\", \"default\": \"keyword\", \"fields\": {\"$default\": \"standard\"}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"name\": {\"$eq\": \"demo02\"}}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"name\": {\"$gt\": \"Eddie\"}, \"age\": 10, \"cars\": {\"$gt\": \"1\"}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"name\": {\"$gt\": \"demo01\"}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"name\": {\"$in\": [{\"first\": \"Gibbs\", \"last\": \"Mccarty\"}, {\"first\": \"Wilkins\", \"last\": \"Chang\"}]}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"name.first\": \"Ochoa\", \"$or\": [{\"type\": \"work\"}, {\"type\": \"personal\"}]}", "family": "benign", "where": "form", "group": "apache/couchdb"}
+{"value": "{\"name.first\": \"Ochoa\", \"type\": {\"$in\": [\"work\", \"personal\"]}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"name.forename\": {\"$exists\": true}}", "family": "benign", "where": "query", "group": "apache/couchdb"}
+{"value": "{\"results\": {\"$elemMatch\": {\"$gte\": 80, \"$lt\": 85}}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"type\": \"user\", \"roles\": {\"$eq\": [\"reader\"]}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"user_id\": {\"$lt\": 100}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": "{\"user_id\": {\"$lt\": 10}}", "family": "benign", "where": "json", "group": "apache/couchdb"}
+{"value": " ( & ( cn =*) ) ", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": " ( cn =*) ", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": " (&(cn={0})(uid={1})) ", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(!(&(ou~= people)(age>=30)))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(!(&(ou~=people)(age>=30)))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(!(cn=Tim Howes))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(%s=%s)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(&(&(jagplayUserGroup=Active)(!(jagplayUserGroup=Banned))(jagplayUserNickname=admin)))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(&(cn=foo)(uid=bar))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(&(cn={0})(uid={1}))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(&(jagplayUserNickname=admin)(&(jagplayUserGroup=Active)(!(jagplayUserGroup=Banned)))) ", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(&(o_u~=people)(a_g_e>=30))", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(&(objectClass=Person)(|(sn=Jensen)(cn=Babs J\\2A)))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(&(objectClass=nisNetgroup)(|(nisNetGroupTriple=a*a)(nisNetGroupTriple=\\28*,acc1,*\\29)))", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(&(objectClass=person)(objectClass=organizationalUnit))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(&(ou~=people)(age>=30))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(&(ou~=people)(age>=30)) ", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(&(ou~=people))", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(&(|(203.0.113.4=h*)(203.0.113.5=h*)(2.16.840.1.113730.3.1.241=h*)(203.0.113.43=h*))(!(objectClass=computer))(|(objectClass=person)(objectClass=group)(objectClass=organizationalUnit)(objectClass=domain))(!(&(userAccountControl:1.2.840.113556.1.4.803:=2))))", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.3;lang-de;version-124>=#Bafdl fkajsd)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.3;lang-de;version-124>=\\23\\42afdl fkajsd)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.3;lang-de;version-124>=\\23\\42asdl fkajsd)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.4=x)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.5:1.3434.23.2:=dummyAssertion\\23\\ac)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.5:1.3434.23.2:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.5:dn:1.3434.23.2:=dummyAssertion\\23\\2A)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.5:dn:1.3434.23.2:=dummyAssertion\\23\\ac)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.5:dn:1.3434.23.2:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(203.0.113.5=*)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:1.2.3:=Wilma Flintstone)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:1.3434.23.2:=dummyAssertion\\23\\2A)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:1.3434.23.2:=dummyAssertion\\23\\ac)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:1.3434.23.2:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:=dummyAssertion)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(:dn:1.3434.23.2:=dummyAssertion\\23\\2A)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:dn:1.3434.23.2:=dummyAssertion\\23\\ac)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(:dn:1.3434.23.2:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(:dn:2.4.6.8.10:=Dino)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(:dn:stupidMatch:=dummyAssertion\\23\\2A)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:dn:stupidMatch:=dummyAssertion\\23\\ac)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:dn:stupidMatch:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(:dn:stupidMatch;lang-en:=dummyAssertion\\23\\ac)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:dn:stupidMatch;lang-en:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:stupidMatch:=dummyAssertion\\23\\2A)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(:stupidMatch:=dummyAssertion\\23\\ac)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(:stupidMatch:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(a_b_=people)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn =x)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(cn:203.0.113.6:=x)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn:=Betty Rubble)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn:caseExactMatch:=Fred Flintstone)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(cn:caseExactMatch:=x)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(cn;lang-en=x)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(cn='~%\\28'$'\\5C)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn='~%\\28'$'\\5Cac)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(cn=*\\5CC3\\5CE9*)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(cn=*é*)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(cn=ACME\\28tm\\29)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn=Babs Jensen)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn=\\28\\5C\\2A\\00\\29)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(cn=\\C2\\A2)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(cn=\\E2\\89\\A0)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(cn=\\E2\\89\\A0\\61\\61)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn=\\E2\\89\\A0aa)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn=\\E3\\81\\99)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(cn=foo)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn=jims group\\28not bob\\29)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn=test)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(cn=x)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(cn={0})", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(memberOf:1.2.840.113556.1.4.1941:=CN=\\5C23SOME,OU=Groups,OU=EMEA,DC=example,DC=net)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(memberOf:1.2.840.113556.1.4.1941:=CN=\\5c#SOME,OU=Groups,OU=EMEA,DC=example,DC=net)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(memberOf=1.2.840.113556.1.4.1301=$#@&*()==,203.0.113.12=local,203.0.113.12=users,203.0.113.12=readimanager)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(memberOf=CN=\\5C23SOME,OU=Groups,OU=EMEA,DC=example,DC=net)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(memberOf=CN=\\5c#SOME,OU=Groups,OU=EMEA,DC=example,DC=net)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(o:dn:=Ace Industry)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(o=*)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(o=*igan)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(o=*of*)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(o=*sit*of*chi*)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(o=*sit*of*igan)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(o=of*)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(o=the*igan)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(o=the*sit*of*igan)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(o=univ*)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(o=univ*of*mich*)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(o=univ\\2Aof\\2Amich\\2A)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(objectClass=*)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(objectguid=\\29\\4C\\04\\B5\\D4\\ED\\38\\46\\87\\EE\\77\\58\\5C\\32\\AD\\91)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou:=dummyAssertion\\23\\2A)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou:=dummyAssertion\\23\\ac)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou:dn:stupidMatch:=dummyAssertion\\23\\2A)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou:dn:stupidMatch:=dummyAssertion\\23\\ac)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou:dn:stupidMatch:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou:stupidMatch:=dummyAssertion\\23\\2A)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou:stupidMatch:=dummyAssertion\\23\\ac)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou:stupidMatch:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou:stupidMatch;lang-de:=dummyAssertion\\23\\ac)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou:stupidMatch;lang-de:=dummyAssertion\\23\\c4\\8d)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou;lang-de;version-124>=#Basdl fkajsd)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou;lang-de;version-124>=\\23\\42asdl fkajsd)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou;lang-de>=#Basdl fkajsd)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou;lang-de>=\\23\\42asdl fkajsd)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou<=)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou<=test)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou=)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou=*)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou=*b*c*d*e*)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou=*b*c*d*e*f)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou=*bar)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou=*foo*)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou=\\5C*\\00*=*\\2Abb)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou=\\5C*\\00*\\3D*\\2Abb)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou=a*b*c*d*e*)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou=a*b*c*d*e*f)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou=foo* *bar)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou=foo* a *bar)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou=foo*)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou=foo*bar)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou=foo*guy*bar)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou=people)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou=people/in/my/company)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(ou=test)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou>=)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou>=test)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(ou~=)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou~=people)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(ou~=test)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(sn:dn:2.4.6.8.10:=Barney Rubble)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(uid=#f1)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(uid=*)", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(userCertificate;binary=*)", "family": "benign", "where": "form", "group": "apache/directory-ldap-api"}
+{"value": "(userPassword=*)", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(|(age>=30))", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(|(ou~=people)(age>=30))", "family": "benign", "where": "query", "group": "apache/directory-ldap-api"}
+{"value": "(|(ou~=people)(age>=30)) ", "family": "benign", "where": "json", "group": "apache/directory-ldap-api"}
+{"value": "(!(sn=Miller))", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(&(objectClass=organizationalPerson)(uid=%s))", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(&(objectClass=organizationalPerson))", "family": "benign", "where": "query", "group": "go-ldap/ldap"}
+{"value": "(&(objectClass=person)(!(objectClass=computer)))", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(&(objectclass=inetorgperson)(cn=\\e4\\b8\\ad\\e6\\96\\87))", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(&(objectclass=inetorgperson)(cn=中文))", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(&(sn=Doe)(givenName=John))", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(&(sn=Miller)(givenName=Bob))", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(cn:1.2.3.4.5:=Fred Flintstone)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(cn:=foo)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(cn:dn:=foo)", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(cn=DoeJo)", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(cn=cis-fac)", "family": "benign", "where": "query", "group": "go-ldap/ldap"}
+{"value": "(cn\\2aevil:1\\29\\28x=\\2a:=v)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(memberOf:1.2.840.113556.1.4.1941:=CN=User1,OU=blah,DC=mydomain,DC=net)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(memberOf:=foo)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(memberOf:test:=foo)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(o:DN:=Ace Industry)", "family": "benign", "where": "query", "group": "go-ldap/ldap"}
+{"value": "(o:Dn:=Ace Industry)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(objectClass=group)", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(objectClass=inetOrgPerson)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(objectGUID='\\fc\\fe\\a3\\ab\\f9\\90N\\aaGm\\d5I~\\d12)", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(objectGUID=\\a)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(objectGUID=\\d0\\b0\\d0\\b1\\d0\\b2\\d0\\b3\\d0\\b4\\d0\\b5\\d1\\91\\d0\\b6\\d0\\b7\\d0\\b8\\d0\\b9\\d0\\ba\\d0\\bb\\d0\\bc\\d0\\bd\\d0\\be\\d0\\bf\\d1\\80\\d1\\81\\d1\\82\\d1\\83\\d1\\84\\d1\\85\\d1\\86\\d1\\87\\d1\\88\\d1\\89\\d1\\8a\\d1\\8b\\d1\\8c\\d1\\8d\\d1\\8e\\d1\\8f)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(objectGUID=\\ed\\95\\a8\\ec\\88\\98\\eb\\aa\\a9\\eb\\a1\\9d)", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(objectGUID=\\zz)", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(objectGUID=абвгдеёжзийклмнопрстуфхцчшщъыьэюя)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(objectGUID=함수목록)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn:DN:2.4.6.8.10:=Barney Rubble)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn<=Miller)", "family": "benign", "where": "query", "group": "go-ldap/ldap"}
+{"value": "(sn=*)", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(sn=*Mill)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn=*Mill*)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn=*i*le*)", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(sn=*i*ler)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn=Mi*\\ed\\95\\a8*r)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn=Mi*l*r)", "family": "benign", "where": "form", "group": "go-ldap/ldap"}
+{"value": "(sn=Mi*le*)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn=Mi*함*r)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn=Mill*)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn=Miller)", "family": "benign", "where": "query", "group": "go-ldap/ldap"}
+{"value": "(sn>=Miller)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(sn~=Miller)", "family": "benign", "where": "query", "group": "go-ldap/ldap"}
+{"value": "(uid\\29\\28uid=admin=x)", "family": "benign", "where": "json", "group": "go-ldap/ldap"}
+{"value": "(|(sn=Doe)(givenName=Max*))", "family": "benign", "where": "query", "group": "go-ldap/ldap"}
+{"value": "(|(sn=Miller)(givenName=Bob))", "family": "benign", "where": "query", "group": "go-ldap/ldap"}
+{"value": "SELECT  coalesce(json_agg(\"root\" ), '[]' ) AS \"root\" FROM  (SELECT  row_to_json((SELECT  \"_e\"  FROM  (SELECT  \"_root.base\".\"id\" AS \"id\", \"_root.base\".\"title\" AS \"title\", \"_root.base\".\"content\" AS \"content\"       ) AS \"_e\"      ) ) AS \"root\" FROM  (SELECT  *  FROM \"public\".\"article\"  WHERE ('true')    LIMIT 2 ) AS \"_root.base\"      ) AS \"_root\"", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "SELECT  coalesce(json_agg(\"root\" ), '[]' ) AS \"root\" FROM  (SELECT  row_to_json((SELECT  \"_e\"  FROM  (SELECT  \"_root.base\".\"name\" AS \"name\"       ) AS \"_e\"      ) ) AS \"root\" FROM  (SELECT  *  FROM \"public\".\"user\"  WHERE ('true')     ) AS \"_root.base\"      ) AS \"_root\"", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "SELECT  coalesce(json_agg(\"root\" ORDER BY \"root.or.author.pg.id\" DESC NULLS FIRST), '[]' ) AS \"root\" FROM  (SELECT  row_to_json((SELECT  \"_e\"  FROM  (SELECT  \"_root.base\".\"id\" AS \"id\", \"_root.base\".\"title\" AS \"title\", \"_root.base\".\"content\" AS \"content\"       ) AS \"_e\"      ) ) AS \"root\", \"_root.or.author\".\"root.or.author.pg.id\" AS \"root.or.author.pg.id\" FROM  (SELECT  *  FROM \"public\".\"article\"  WHERE ('true')     ) AS \"_root.base\" LEFT OUTER JOIN LATERAL (SELECT  \"_root.or.author.base\".\"id\" AS \"root.or.author.pg.id\" FROM  (SELECT  *  FROM \"public\".\"author\"  WHERE ((\"_root.base\".\"author_id\") = (\"id\"))    LIMIT 1 ) AS \"_root.or.author.base\"      ) AS \"_root.or.author\" ON ('true')    ORDER BY \"root.or.author.pg.id\" DESC NULLS FIRST LIMIT 3 OFFSET 2) AS \"_root\"", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "SELECT EXISTS (SELECT * FROM information_schema.tables WHERE table_schema = 'hdb_catalog' and table_name = 'event_log');", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "SELECT ISNULL((SELECT [t_user1].[id] AS [id],\n               [t_user1].[name] AS [name],\n               [t_user1].[age] AS [age]\n        FROM [dbo].[user] AS [t_user1]\n        FOR JSON PATH, INCLUDE_NULL_VALUES), (N''+NCHAR(91)+''+NCHAR(93)+'')) AS [root]", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "SELECT ISNULL((SELECT [t_user1].[name] AS [name]\n        FROM [dbo].[user] AS [t_user1]\n        FOR JSON PATH, INCLUDE_NULL_VALUES), (N''+NCHAR(91)+''+NCHAR(93)+'')) AS [root]", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "fragment MyFragment on query_root {\n  author_by_pk(id: $authorId){\n    id\n    name\n  }\n}\nquery ($authorId : Int!) {\n  ...MyFragment\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation ($id: ID, $name: String) {\n  mirror_transformed_output(arg: {id: $id, name: $name}){\n    foo\n    bar\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation ($placed: datetime) {\n  insert_orders(\n    objects: [{id: 1, placed: $placed}]\n    if_matched: {\n      match_columns: id\n      update_columns: [placed]\n      where: {placed: {_lt: $placed}}\n    }\n  ){\n    affected_rows\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation ($post_3_color: colors_enum, $post_4_color: colors_enum, $post_5_color: colors_enum) {\n  insert_posts(objects: [\n    { title: \"Post 1\", custom_color: blue },\n    { title: \"Post 2\" },\n    { title: \"Post 3\", custom_color: $post_3_color },\n    { title: \"Post 4\", custom_color: $post_4_color },\n    { title: \"Post 5\", custom_color: $post_5_color }\n  ]) {\n    returning {\n      title\n      custom_color\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation DeleteAuthor3 {\n  delete_author(where: {id: {_eq: 3}}){\n    affected_rows\n    returning{\n      id\n      name\n      emails\n      info\n      location\n      articles{\n        id\n        title\n        content\n      }\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation MyMutation {\n  insertAuthorLocal(objects: {name: \"Author 3\", id: 3}) {\n    __typename\n    returning {\n      __typename\n      id\n      name\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation MyMutation {\n  test_insert_author_local_query(objects: {name: \"Author 3\", id: 3}) {\n    __typename\n    returning {\n      __typename\n      id\n      name\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation article_author{\n  insert_article(\n    objects: [\n      {\n        title: \"Article 1 by Author 1\",\n        content: \"Article content for Article 1 by Author 1\",\n        is_published: true\n        author: {\n          data: {\n            id: 1\n            name: \"Author 1\"\n          }\n          on_conflict: {\n            constraint: author_pkey,\n            update_columns: []\n          }\n        }\n      }\n    ]\n  ){\n    affected_rows\n    returning{\n      id\n      title\n      content\n      author{\n        id\n        name\n      }\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation delete_article {\n  delete_article (\n    where: {id: {_eq: 1}}\n  ) \n  { affected_rows\n    returning\n    { id\n      title\n      content\n      author_id\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation delete_article {\n  delete_article (\n    where: {id: {_eq: 1}}\n  ) {\n      affected_rows\n      returning{\n        id\n        title\n        content\n        author_id\n      }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation insertArea($areas: [area_insert_input!]!) {\n  insert_area(objects: $areas) {\n    returning{\n      id\n      name\n      area\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation insert_article {\n  insert_article (\n    objects: [\n      {\n        content: \"Updated Article 1 content\",\n        id: 1,\n        author_id: 1\n      },\n      {\n        content: \"Updated Article 2 content\",\n        id: 2,\n        author_id: 1\n      },\n      }\n      ],\n    on_conflict: {\n      action: random\n    }\n  ) {\n    returning {\n      title\n      content\n      }\n    }\n  }", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation insert_article {\n  insert_article (\n    objects: [\n      {\n        title: \"Article\"\n        content: \"Updated Article 1 content\"\n        author_id: 1\n      }\n      ],\n    if_matched: {\n      match_columns: title\n      update_columns: [content]\n    }\n  ) {\n    affected_rows\n    }\n  }", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation insert_author($author: author_insert_input = {name: \"default\"}) {\n  insert_author_one(object: $author) {\n    id\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation insert_author($name: String!) {\n  insert_author_one(object: {name: $name}) {\n    id\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation insert_author($name: String) {\n  insert_author_one(object: {name: $name}) {\n    id\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation insert_person($value: jsonb) {\n  insert_person(\n    objects: [\n      {\n        details: $value\n      }\n    ]\n  ) {\n    returning {\n      id\n      details\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation nested_author_insert {\n   insert_author(\n     objects: [\n       {\n         name: \"Author 3\",\n         articles: {\n           data: [\n             {\n               title: \"Article 1 by Author 3\",\n               content: \"Content for Article 1 by Author 3\",\n               is_published: false\n             },\n             {\n               title: \"Article 2 by Author 3\",\n               content: \"Content for Article 2 by Author 3\",\n               is_published: false\n             }\n           ]\n         }\n       },\n       {\n         name: \"Author 4\"\n       }\n     ]\n   ) {\n     affected_rows\n     returning {\n       id\n       name\n       articles {\n         id\n         title\n         content\n         is_published\n       }\n       fetch_articles(args: {search: \"Article\"}){\n         id\n         title\n         content\n       }\n     }\n   }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation nested_author_insert {\n  insert_author_one (\n    object: {\n      name: \"Author 3\",\n      detail_fk: {\n        data: {\n          phone: \"1234567890\"\n        }\n      }\n    }\n  ) {\n    id\n    name\n    detail_fk {\n      id\n      phone\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation update_person($value: jsonb) {\n  update_person(\n    where: {id: {_eq: 1}},\n    _delete_at_path: {\n      details: [\"name\", \"last\"]\n    }\n  ){\n    affected_rows\n    returning{\n      id\n      details\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation update_person($value: jsonb) {\n  update_person(\n    where: {id: {_eq: 2}},\n    _delete_elem: {\n      details: 0\n    }\n  ){\n    affected_rows\n    returning{\n      id\n      details\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation update_test_t2 {\n  update_hge_tests_test_t2(\n    where: {c1: {_eq: 1}},\n    _set: {c2: \"test11\"}\n  ) {\n    returning {\n      c1\n      c2\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  AddAuthors(\n    objects: [{AuthorId: 1, name: \"Author 1 updated\"}]\n    on_conflict: {\n      constraint: author_pkey\n      update_columns: [AuthorId, name]\n    }\n  ){\n    affected_rows\n    returning{\n      AuthorId\n      name\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  DeleteArticles(where: {ArticleId: {_eq: 1}}){\n    affected_rows\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  createUser(id: 321, username: \"barfoo\") {\n    user {\n      id\n      username\n    }\n  }\n  insert_hello (objects: [{name: \"Some text\"}]) {\n    affected_rows\n    returning {\n      id\n      name\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  create_user(email: \"user@example.com\", name: \"Clarke\"){\n    __typename\n    id\n    user {\n      __typename\n      name\n      email\n      is_admin\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  create_users(users: [{email: \"user@example.com\", name: \"Blake\"}, {email: \"random-email\", name: \"Elsa\"}]){\n    id\n    __typename\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  create_user{\n    id\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  delete_articles (where: {id: {_eq: 1}}) {\n    affected_rows\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_article(\n    objects: [\n      {\n        id: 5\n        title: \"Article 5\"\n        author: null\n      }\n    ]\n  ){\n    affected_rows\n    returning{\n      id\n      title\n      author {\n        name\n      }\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_article(\n    objects: [\n      { title: \"Article by Author 1\"\n      , content: \"Some content\"\n      , author_id: 1\n      }\n    ]\n  ){\n    affected_rows\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_article(objects: {title: \"some title\", content: \"some content\", author_id: 1}){\n    affected_rows\n    returning{\n      title\n      content\n      author{\n        id\n        name\n      }\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_author(\n    objects: [\n      {\n        name: \"Author 4\"\n        articles: null\n      }\n    ]\n  ){\n    affected_rows\n    returning{\n      name\n      articles{\n        id\n        title\n        content\n      }\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_author_one(\n    object: {\n      name: \"Author 3\"\n      is_registered: true\n      articles: {\n        data: [\n          {\n            title: \"Article 4\"\n            content: \"Article by Author 3\"\n          }\n        ]\n      }\n    }\n  ){\n    id\n    name\n    articles{\n      id\n      title\n      content\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_authors (objects: { first_name: \"Alex\"\n                           , last_name: \"Michaeledes\"\n                           , phone: \"32132314\"\n                           , age: 32\n                           , editor_id: 1\n                           })\n  {\n    affected_rows\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_leads(\n    objects: [{\n      id: 1\n      name: \"lead 2\"\n      added_by: \"sales 1\"\n    }]\n    on_conflict: {\n      constraint: leads_pkey\n      update_columns: [name]\n    }\n  ) {\n    affected_rows\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_nullPrefixTestTable(objects: [{nullName: \"2\"}]\n  on_conflict:{constraint:nullPrefixTestTable_pkey, update_columns:[nullName]}){\n    affected_rows\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_resident(\n    objects: [\n      {\n        id: 4\n        age: 25\n      }\n    ]\n  ){\n    affected_rows\n    returning{\n      id\n      name\n      age\n      is_user\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  insert_users(objects: [\n    { name: \"Matthew\", favorite_color: yellow },\n    { name: \"Robby\", favorite_color: purple }\n  ]) {\n    returning {\n      name\n      favorite_color\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  omitted_response_field {\n    city\n    country\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  pgscalar_response\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  updateUsers(where: {favouriteDay: {_eq: SUNDAY}}, _set: {favouriteDay: MONDAY}) {\n    returning {\n      id\n      favouriteDay\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  updateUsersByPk(pkColumns: {id: 3}, _set: {favouriteDay: WEDNESDAY}) {\n    id\n    favouriteDay\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  update_article(\n    _set: {author_id: 2}\n    _inc: {author_id: 1}\n    where: {id: {_eq: 1}}\n  ){\n    affected_rows\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  update_author(\n    where: {id: {_eq: 1}},\n    _set: {name: \"Author 1 updated\"}\n  ){\n    affected_rows\n    returning{\n      id\n      name\n      articles{\n        id\n        title\n        content\n      }\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  update_numerics(\n    where: {id: {_eq: 1}},\n    _inc: {\n       num_double: -3E-4\n       num_money: -2E-2\n       num_numeric: -1E-30\n    }\n  ){\n    affected_rows\n    returning {\n      id\n      num_double\n      num_money\n      num_numeric\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  update_numerics(\n    where: {id: {_eq: 1}},\n    _inc: {\n       num_smallint: -1\n       num_integer: -1\n       num_bigint: -1\n       num_real: -1.1\n       num_double: -1.1\n       num_money: -1.1\n       num_numeric: -1.1\n    }\n  ){\n    affected_rows\n    returning {\n      id\n      num_smallint\n      num_integer\n      num_bigint\n      num_double\n      num_money\n      num_numeric\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation {\n  volatile_func1 {\n    name\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "mutation{\n  delete_resident(\n    where: {id: {_eq: 1}}\n  ){\n    affected_rows\n    returning {\n       id\n       name\n       age\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query ($email: String!) @cached(ttl: 300) {\n  get_user_by_email_with_client_header_forwarding(email: $email) {\n    id\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query ($email: String!){\n  get_user_by_email_nested_join(email: $email){\n      id\n      user_id {\n        id\n        user {\n          name\n        }\n      }\n      address {\n        city\n        country\n      }\n      addresses {\n        city\n        country\n      }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query ($id: Int!) {\n  custom_profiles_by_pk(id: $id) {\n    id\n  }\n  messages(where: { id: { eq: $id }}) {\n    id\n    msg\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query ($point: geometry!){\n  dummy_rast(where: {rast: {_st_intersects_geom_nband: {geommin: $point}}}){\n    rid\n    rast\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query ($rast: raster){\n  dummy_rast(where: {rast: {_st_intersects_rast: $rast}}){\n    rid\n    rast\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query ($tags: jsonb) {\n  article (\n  where: { tags: {_contains: \"latest\"}}\n  ) {\n    id\n    title\n    content\n    tags\n    author {\n      id\n      name\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query DataOnly {\n  test {\n    id\n    created_at\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query IntrospectionQuery {\n  __schema {\n    queryType {\n      name\n      }\n    mutationType {\n      name\n      }\n    subscriptionType {\n      name\n      }\n      types {\n      ...FullType\n      }\n    directives {\n      name\n      description\n      locations\n      args {\n      ...InputValue\n      }\n    }\n  }\n}\n\nfragment FullType on __Type {\n  kind\n  name\n  description\n  fields(includeDeprecated: true) {\n    name\n    description\n    args {\n    ...InputValue\n    }\n    type {\n    ...TypeRef\n    }\n    isDeprecated\n    deprecationReason\n  }\n  inputFields {\n    ...InputValue\n  }\n  interfaces {\n    ...TypeRef\n  }\n  enumValues(includeDeprecated: true) {\n      name\n      description\n      isDeprecated\n      deprecationReason\n  }\n  possibleTypes {\n    ...TypeRef\n  }\n}\n\nfragment InputValue on __InputValue {\nname\ndescription\ntype {\n...TypeRef\n}\ndefaultValue\n}\n\nfragment TypeRef on __Type {\n  kind\n  name\n  ofType {\n    kind\n    name\n    ofType {\n      kind\n      name\n      ofType {\n        kind\n        name\n        ofType {\n          kind\n          name\n          ofType {\n            kind\n            name\n            ofType {\n              kind\n              name\n              ofType {\n                kind\n                name\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query IntrospectionQuery {\n  query_root: __type(name: \"query_root\") {\n    name\n    kind\n    fields {\n      name\n      description\n    }\n  }\n  mutation_root: __type(name: \"mutation_root\") {\n    name\n    kind\n    fields {\n      name\n      description\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query IntrospectionQuery($includeDeprecated: Boolean!) {\n  __type(name:\"__TypeKind\") {\n    name\n    enumValues(includeDeprecated: $includeDeprecated) {\n      name\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query MyQuery {\n  s2 {\n    __typename\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query author($limit: Int) {\n  author(limit: $limit) {\n    id\n    name\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query checkMutation {\n  __type(name: \"articles_insert_input\") {\n    name\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query geometry($point: geometry!) {\n  within: geom_3d_table(\n    where: {\n      geom_col: {_st_3d_d_within: {distance: 5, from: $point}}\n      }\n  ) {\n    type\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query get_author($limit: String) {\n  author(limit: $limit) {\n    id\n    name\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query nodeQuery($author_id: ID!, $article_id: ID!, $non_exist_article_id: ID!){\n  author_node: node(id: $author_id){\n    __typename\n    ... on author{\n      name\n      articles_connection{\n        edges{\n          cursor\n          node{\n            title\n            content\n          }\n        }\n      }\n    }\n  }\n\n  article_node_with_author_id: node(id: $author_id){\n    id\n    ... on article{\n      title\n      content\n    }\n  }\n\n  article_node: node(id: $article_id){\n    __typename\n    ... on article{\n      title\n      content\n      author{\n        name\n      }\n    }\n  }\n  non_exist_article: node(id: $non_exist_article_id){\n    ... on article{\n      title\n      content\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n    author_alias_by_pk(id: 1){\n      name\n    }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n    hasura_article(order_by: {id: asc}) {\n      id\n      title\n      author {\n        id\n        name\n        articles_aggregate(order_by: {id: asc}) {\n          nodes {\n            id\n            title\n            author {\n              id\n              name\n            }\n          }\n        }\n      }\n    }\n  }", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  Album(order_by: {Tracks_aggregate: {avg: {milliseconds: desc}}}){\n    album_id\n    title\n    Tracks_aggregate{\n      aggregate{\n        avg{\n          milliseconds\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  a: authorLocal {\n    b: id\n    c: name\n    d: __typename\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  a: my_source {\n    b: __typename\n    c: fpref_author_local_fsuff {\n      d: id\n      e: name\n      f: __typename\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  add_to_score(args: {search: \"Bla\", increment: 3}){\n    name\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  article (where: {id: {_lt: 3}}) {\n    title\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  article(limit: \"3\", offset: 1) {\n    id\n    title\n    content\n    author {\n      id\n      name\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  article(limit: null, order_by: {id: desc}) {\n    id\n    title\n    content\n    author {\n      id\n      name\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  article(offset: -1) {\n    id\n    title\n    content\n    author {\n      id\n      name\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  article_aggregate {\n    aggregate {\n      max {\n        id\n      }\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  article_aggregate{\n    aggregate{\n      count\n    }\n    nodes{\n      id\n      title\n      content\n      author_id\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  article_connection{\n    pageInfo{\n      hasNextPage\n      startCursor\n      endCursor\n      hasPreviousPage\n    }\n    edges{\n      cursor\n      node_id: node{\n        id\n      }\n      node{\n        title\n        content\n        author{\n          name\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  article_multi {\n    id\n    title\n    content\n    author {\n      id1\n      id2\n      name\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  author {\n    name\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  author(where: {articles: {}}) {\n    name\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  authorDetails {\n    author_id\n    name\n    __typename\n  }\n  articleLocal (where: {authorId: {_eq: 1}}) {\n    id\n    title\n    __typename\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  authorLocalByPk(id: 1) {\n    id\n    name\n    __typename\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  author_connection(\n    last: 1\n    order_by: {articles_aggregate: {count: asc}}\n  ){\n    pageInfo{\n      startCursor\n      endCursor\n      hasPreviousPage\n      hasNextPage\n    }\n    edges{\n      cursor\n      node{\n        name\n        articles_aggregate{\n          aggregate{\n            count\n          }\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  author_connection{\n    edges{\n      cursor\n      node{\n        id\n        name\n        articles{\n          id\n          title\n          content\n        }\n        articles_aggregate{\n          aggregate{\n            count\n          }\n        }\n        articles_connection{\n          edges{\n            cursor\n            node{\n              id\n              title\n              content\n            }\n          }\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  author_details_by_pk(id: 1){\n    id\n    name\n  }\n\n  author_details{\n    id\n    name\n    articles {\n      id\n      title\n      content\n      author_id\n    }\n  }\n\n  author_details_with_bool_exp: author_details(where: {id: {_eq: 2}}){\n    id\n    name\n  }\n\n  author_details_aggregate{\n    aggregate{\n      count\n    }\n    nodes{\n      id\n      name\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  author_local {\n    id\n    name\n    __typename\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  author_multi {\n      id1\n      id2\n      name\n      articles {\n        id\n        title\n        }\n    }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  authors {\n    id\n    name\n    followers\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  author{\n    name\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  city (\n  where: {name: {_ilike: \"new %\" }}\n  ) {\n    name\n    country\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  custom_profiles {\n    id\n    name\n    messagesNestedArr {\n      name\n      msg\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  custom_profiles {\n    id\n    searchUnion {\n      ... on Author {\n        name\n      }\n      ... on Book {\n        title\n      }\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  custom_profiles {\n    id\n  }\n  messages {\n    id\n    msg\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  custom_profiles {\n    profile_id\n    messagesNestedArgs(where: { name: { eq:  \"alice\" } }) {\n      id\n      msg\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  employee {\n    name\n    title\n    manager_remarks\n    hr_remarks\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  employee_aggregate {\n    aggregate {\n      count\n      sum {\n        salary\n      }\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  geom_table{\n    id\n    type\n    geom_col\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_Artist(order_by: {artist_self_id: asc}) {\n    artist_self_id\n    albums_aggregate(order_by: {album_self_id: asc}) {\n      nodes {\n        album_self_id\n      }\n      aggregate {\n        count\n        sum {\n          album_self_id\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_article (\n    where: { id: {_eq: 1}}\n  )  {\n    id\n    title\n    content\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_article {\n    id\n    title\n    content\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_author  (order_by: {id: asc}, where: {name: {_eq: \"John\\\\\"}}) {\n    id\n    name\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_author (order_by: {id: asc}) {\n    id\n    name\n    articles (order_by: {id: asc}){\n      id\n      title\n      content\n      article_citations (order_by: {cited_article_id: asc}) {\n        description\n        cited_article {\n          id\n          title\n          content\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_author (order_by: {id: asc}) {\n    id\n    name\n    articles (order_by: {id:asc}){\n      id\n      title\n      content\n      article_citations_aggregate {\n        aggregate {\n          count\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_author(order_by: {id: asc}) {\n    id\n    articles_aggregate(offset: 10) {\n      aggregate {\n        count(distinct: true)\n        max {\n          is_published\n        }\n        min {\n          is_published\n        }\n        sum {\n          id\n          author_id\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_author{\n    articles(order_by: {id: desc}){\n      title\n      content\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_city (\n  where: {name: {_like: \"%ham\" }},\n  order_by: {name: asc}\n  ) {\n    name\n    country\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  hasura_spatial_types_geog(\n    where: {\n      multipoint: {\n        _st_d_within: { distance: 1, from: \"POLYGON ((0 0, 10 10, 10 10, 10 0, 0 0))\"}\n      }\n    }\n  ) {\n    multipoint\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  intentional_error(\n    blob: {\n      message: \"intentionally generated error\"\n      extensions: { foo: \"bar\", code: \"action-error\" }\n    }\n  ) {\n    id\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  m1: message (\n    where : {\n      _or: [\n        {content: {_ilike: \"%hello%\"}}\n        {children: {content: {_ilike: \"%hello%\"}}}\n      ]\n    }\n  ) {\n    id\n  }\n  level1: message (\n    where : {\n      parent: {parent_id: {_is_null: true}}\n    }\n  ) {\n    id\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  my_hello(arg: \"me\")\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  my_source {\n    fpref_author_local_by_pk_fsuff(id: 1) {\n      id\n      name\n      __typename\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  node(id: \"WzEsICJwdWJsaWMiLCAidXNlciJdCg==\"){\n    ... on user{\n      first_name\n      last_name\n      age\n      address\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  person_aggregate(offset: 1, order_by: {id: desc}, where: {id: {_gte: 2}}) {\n    bar:nodes {\n      id\n      name\n    }\n    foo:aggregate {\n      count\n      sum {\n        id\n      }\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  profiles {\n    id\n    messagesSingleField (includes: {id: [1]}) {\n      id\n      name\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  search_tracks(args: {search: \"up\"}){\n    id\n    name\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  spatial_types_geom {\n    point\n    linestring\n    circularstring\n    compoundcurve\n    polygon\n    curvepolygon\n    multipoint\n    multilinestring\n    multipolygon\n    geometrycollection\n  }\n\n  spatial_types_geog {\n    point\n    linestring\n    circularstring\n    compoundcurve\n    polygon\n    curvepolygon\n    multipoint\n    multilinestring\n    multipolygon\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  spatial_types_geom(\n    where: {\n      linestring: {\n          _st_crosses: \"LINESTRING(1.5 1, 0 2.5)\"\n        }\n      }\n    ) {\n      linestring\n    }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  spatial_types_geom(\n    where: {\n      point: {\n        _st_within: \"POLYGON ((2 2, 2 5, 5 5, 5 2, 2 2))\"\n      }\n    }\n  ) {\n    point\n  }\n\n  spatial_types_geog(\n    where: {\n      multipoint: {\n        _st_within: \"POLYGON ((0 0, 10 10, 10 10, 10 0, 0 0))\"\n      }\n    }\n  ) {\n    multipoint\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  student_marks{\n    name\n    total_marks\n    total_marks_offset\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  students{\n    id\n    name\n    grade_session\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  test_author_local_by_pk_query(id: 1) {\n    id\n    name\n    __typename\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  test_new{\n    id\n    name\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  tree (\n    where: {path: {_ancestor_any: [\"Tree.Collections.Pictures\", \"Tree.Hobbies\"]}}\n  ) {\n    path\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  tree (\n    where: {path: {_ancestor_any: [\"Tree.Collections.Pictures.\"]}}\n  ) {\n    path\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  tree (\n    where: {path: {_matches_any: [\"*.Pictures.*\", \"*.Hobbies.*\"]}}\n  ) {\n    path\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  typed_nested_null {\n    id\n    child {\n      id\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query {\n  user (id: 1) {\n    id\n    username\n    non_existing_field\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  user(id: 2) {\n    id\n    username\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "query {\n  users(where: {all_docs: {_and: [\n    {id: {_eq: 3}},\n    {title: {_like: \"Admin%\"}}\n  ]}}) {\n    id\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query {\n  without_join_column: get_messages {\n    content\n    user {\n      name\n    }\n  }\n  with_join_column: get_messages {\n    content\n    user_name\n    user {\n      name\n    }\n  }\n  with_aliased_join_column: get_messages {\n    content\n    something: user_name\n    user {\n      name\n    }\n  }\n  poisoned_join_column: get_messages {\n    user_name: content\n    user {\n      name\n    }\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "query($i: IncludeInpObj) {\n  messages(includes: $i) {\n    id\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query{\n  article_aggregate{\n    aggregate{\n      count\n      sum{\n        id\n        id_sum: id\n        author_id\n        author_id_sum: author_id\n      }\n      sum_fields: sum{\n        id\n        id_sum: id\n        author_id\n        author_id_sum: author_id\n      }\n      avg{\n        id\n        id_avg: id\n        author_id\n        author_id_avg: author_id\n      }\n      avg_fields: avg{\n        id\n        id_avg: id\n        author_id\n        author_id_avg: author_id\n      }\n      max{\n        id\n        id_max: id\n        title\n        title_max: title\n        content\n        content_max: content\n        author_id\n        author_id_max: author_id\n      }\n      max_fields: max{\n        id\n        id_max: id\n        title\n        title_max: title\n        content\n        content_max: content\n        author_id\n        author_id_max: author_id\n      }\n      min{\n        id\n        id_min: id\n        title\n        title_min: title\n        content\n        content_min: content\n        author_id\n        author_id_min: author_id\n      }\n      min_fields: min{\n        id\n        id_min: id\n        title\n        title_min: title\n        content\n        content_min: content\n        author_id\n        author_id_min: author_id\n      }\n    }\n    nodes{\n      id\n      title\n      content\n      is_published\n      author{\n        id\n        name\n      }\n    }\n    articles: nodes{\n      id\n      title\n      content\n      is_published\n      author{\n        id\n        name\n      }\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "query{\n  author(order_by: {get_articles_aggregate: {count: desc}}){\n    id\n    name\n    get_articles{\n      id\n      title\n      content\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "select * from author", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "subscription ($condition: test_bool_exp) {\n  test(where: $condition) {\n    id\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "subscription {\n  hello\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "{\n   search(episode: 2) {\n     __typename\n     ... on Droid {\n       id\n       name\n     }\n     ... on Human {\n       id\n       name\n       non_existing_field\n     }\n   }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "{\n  hero(episode: 4) {\n    id\n    name\n    ... on Droid {\n      id\n      name\n      primaryFunction\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "{\n  hero(episode: 4) {\n    name: foo_id\n    id: foo_name\n    ... on Droid {\n      foo_name: foo_primaryFunction\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "{\n  space_wars: star_wars {\n    my_hero: super_hero(episode: 4) {\n      my_id: ident\n      my_name: foo_name_f\n      my_typename: __typename\n    }\n  }\n}", "family": "benign", "where": "form", "group": "hasura/graphql-engine"}
+{"value": "{\n  star_wars {\n    my_heroes: super_heroes {\n      my_id: ident\n      my_name: foo_name_f\n      my_typename: __typename\n      ... on FooHuman_x {\n        my_droid: android {\n          my_droid_name: foo_name_f\n          my_droid_typename: __typename\n        }\n      }\n    }\n  }\n}", "family": "benign", "where": "query", "group": "hasura/graphql-engine"}
+{"value": "{\n  user(id:\"1\") {\n    id\n    username\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "{\n  users {\n    name\n    favorite_color\n  }\n}", "family": "benign", "where": "json", "group": "hasura/graphql-engine"}
+{"value": "(&(objectClass=*))", "family": "benign", "where": "json", "group": "ldapjs/node-ldapjs"}
+{"value": "(objectclass=*)", "family": "benign", "where": "query", "group": "ldapjs/node-ldapjs"}
+{"value": "(|(cn=ogo*)(givenname=ogo*)(sn=ogo*)(mail=ogo*)(member=ogo*)(primaryphone=ogo*)(telephonenumber=ogo*)(homephone=ogo*)(mobile=ogo*)(carphone=ogo*)(facsimiletelephonenumber=ogo*)(homefacsimiletelephonenumber=ogo*)(otherphone=ogo*)(otherfacsimiletelephonenumber=ogo*)(internationalisdnnumber=ogo*)(pager=ogo*)(radio=ogo*)(telex=ogo*)(assistantphone=ogo*)(companyphone=ogo*)(callbackphone=ogo*)(tty=ogo*)(o=ogo*)(ou=ogo*)(roomnumber=ogo*)(title=ogo*)(businessrole=ogo*)(managername=ogo*)(assistantname=ogo*)(postaladdress=ogo*)(l=ogo*)(st=ogo*)(postofficebox=ogo*)(postalcode=ogo*)(c=ogo*)(homepostaladdress=ogo*)(mozillahomelocalityname=ogo*)(mozillahomestate=ogo*)(mozillahomepostalcode=ogo*)(mozillahomecountryname=ogo*)(otherpostaladdress=ogo*)(jpegphoto=ogo*)(usercertificate=ogo*)(labeleduri=ogo*)(displayname=ogo*)(spousename=ogo*)(note=ogo*)(anniversary=ogo*)(birthdate=ogo*)(mailer=ogo*)(fileas=ogo*)(category=ogo*)(calcaluri=ogo*)(calfburl=ogo*)(icscalendar=ogo*))", "family": "benign", "where": "query", "group": "ldapjs/node-ldapjs"}
+{"value": ".github/workflows/hello-world-workflow.yml", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": ".github/workflows/pr.yaml", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "0000000000000000000000000000000000000000", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": ":electron: Build cross-platform desktop apps with JavaScript, HTML, and CSS", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "< 7.5.2", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "<!-- ||  {\"approved\":[\"MarshallOfSound\",\"nornagon\"],\"declined\":[],\"requestedChanges\":[]}  || -->\n#### Approved\n\n* @MarshallOfSound \n ,* @nornagon", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "<h1>hello-world-npm</h1>\n<p>This is a simple npm package that demonstrates the <a href=\"https://host8.example/features/package\">GitHub Package Registry</a>.</p>\n<h2>Installation</h2>\n<p><code>$ npm install</code></p>\n<h2>Usage</h2>\n<pre><code>const myPackage = require('hello-world-node-package');\nmyPackage.helloWorld();\n</code></pre>", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": ">= 2.10.0, < 2.10.7", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": ">= 2.9.0, < 2.9.18", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "@@ -1 +1 @@\n-# Hello-World", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "A collection of all demos managed by GitHub", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "API Review", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "Add new gemfile", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "Add the frozen_string_literal comment to the top of files to help transition to frozen string literals by default.", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "Anchore Container Vulnerability Report (T0)", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "Anything added dilutes everything else.", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "Build cross platform desktop apps with JavaScript, HTML, and CSS", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "Build pull_request 3 by @ilmax", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "Building a SQL or Java Persistence query from user-controlled sources is vulnerable to insertion of malicious code by the user.", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "CVE-2020-27218 Severity=Medium Package=http2-hpack Version=9.4.27.v20200227", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "Enabled by default | Safe | Supports autocorrection | VersionAdded | VersionChanged\n--- | --- | --- | --- | ---\nEnabled | No | Yes (Unsafe) | 0.36 | 0.79\n\nThis cop is designed to help you transition from mutable string literals\nto frozen string literals.\nIt will add the comment `# frozen_string_literal: true` to the top of\nfiles to enable frozen string literals. Frozen string literals may be\ndefault in future Ruby. The comment will be added below a shebang and\nencoding comment. The frozen string literal comment is only valid in\nRuby 2.3+.\n\nNote that the cop will ignore files where the comment exists but is set\nto `false` instead of `true`.\n\n### Examples\n\n#### EnforcedStyle: always (default)\n\n```ruby\n# The `always` style will always add the frozen string literal comment\n# to a file, regardless of the Ruby version or if `freeze` or `<<` are\n# called on a string literal.\n# bad\nmodule Bar\n  # ...\nend\n\n# good\n# frozen_string_literal: true\n\nmodule Bar\n  # ...\nend\n\n# good\n# frozen_string_literal: false\n\nmodule Bar\n  # ...\nend\n```\n#### EnforcedStyle: never\n\n```ruby\n# The `never` will enforce that the frozen string literal comment does\n# not exist in a file.\n# bad\n# frozen_string_literal: true\n\nmodule Baz\n  # ...\nend\n\n# good\nmodule Baz\n  # ...\nend\n```\n#### EnforcedStyle: always_true\n\n```ruby\n# The `always_true` style enforces that the frozen string literal\n# comment is set to `true`. This is a stricter option than `always`\n# and forces projects to use frozen string literals.\n# bad\n# frozen_string_literal: false\n\nmodule Baz\n  # ...\nend\n\n# bad\nmodule Baz\n  # ...\nend\n\n# good\n# frozen_string_literal: true\n\nmodule Bar\n  # ...\nend\n```\n\n### Configurable attributes\n\nName | Default value | Configurable values\n--- | --- | ---\nEnforcedStyle | `always` | `always`, `always_true`, `never`", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "GitHub Actions 5", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "Hello-World in a docker container", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "How people build software.", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "ISC License", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "Insertion of Sensitive Information into Log File in ansible", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "It's all good.", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "Minus odio facilis repudiandae. Soluta odit aut amet magni nobis. Et voluptatibus ex dolorem et eum.", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "My first repo on GitHub!", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "No bandwidth to fix this", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "Octoherd script to replace Pika with ESBuild", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "This is a really good change! :+1:", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "Update README.md", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "Work that can be completed in one hour or less.", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "Working better together!", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "You are totally right! I'll get this fixed right away.", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "ci(action): update actions/setup-node digest to 8c91899", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "docker pull ghcr.io/Codertocat/hello-world:", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "dynamic/pages/pages-build-deployment", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "ghcr.io/Codertocat/hello-world:", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "git://github.com/Codertocat/Hello-World.git", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "git://github.com/electron/electron.git", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "git://github.com/octo-org/octo-repo.git", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "github-actions[bot]", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "http://host8.example/apps/super-duper", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "http://host8.example/github", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "http://super-duper.example.com", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "lgtm|26764", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "npm install @Codertocat/@1.0.0", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "octoherd-script-replace-pika-with-esbuild", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "path/to/requirements.txt", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "pull_request_review_comment", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "refs/heads/code-feature", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "refs/heads/master", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "refs/pull/11/merge", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "repository_vulnerability_alert", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "semver vulnerable to Regular Expression Denial of Service", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "src/main/java/com/github/demo/service/BookService.java", "family": "benign", "where": "query", "group": "octokit/webhooks"}
+{"value": "ssh://git@localhost:3035/github/hello-world.git", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "user@example.com:Codertocat/Hello-World.git", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "user@example.com:electron/electron.git", "family": "benign", "where": "json", "group": "octokit/webhooks"}
+{"value": "user@example.com:octo-org/octo-repo.git", "family": "benign", "where": "form", "group": "octokit/webhooks"}
+{"value": "(doc['foo'].value?.length() ?: 0) + params.x;", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "(doc['missing'].size() == 0 ? 0 : doc['missing'].value.length()) + params.x;", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "(params.x + params.y)/2", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "/^\\[\\]\\r\\\\]|\\\\.)*\\](?:(?:\\r\\n)?[\\t])*)(?:\\.(?:(?:\\r\\n)?[\\t])*(?:[^()<>@,;:\\\\\" | .\\[\\]\\000-\\031]+(?:(?:(?:\\r\\n)?[\\t])+|\\Z|(?=[\\[\"()<>@,;:\\\\\".\\[\\]]))|\\[([^\\[\\ | ]\\r\\\\]|\\\\.)*\\](?:(?:\\r\\n)?[\\t])*))*(?:,@(?:(?:\\r\\n)?[ \\t])*(?:[^()<>@,;:\\\\\".\\  | [\\]\\000-\\031]+(?:(?:(?:\\r\\n)?[\\t])+|\\Z|(?=[\\[\"()<>@,;:\\\\\".\\[\\]]))|\\[([^\\[\\]\\ | r\\\\]|\\\\.)*\\](?:(?:\\r\\n)?[\\t])*)(?:\\.(?:(?:\\r\\n)?[\\t])*(?:[^()<>@,;:\\\\\".\\[\\]   | \\000-\\031]+(?:(?:(?:\\r\\n)?[\\t])+|\\Z|(?=[\\[\"()<>@,;:\\\\\".\\[\\]]))|\\[([^\\[\\]\\r\\\\] | |\\\\.)*\\](?:(?:\\r\\n)?[\\t])*))*)*:(?:(?:\\r\\n)?[\\t])*)?(?:[^()<>@,;:\\\\\".\\[\\] \\0 | 00-\\031]+(?:(?:(?:\\r\\n)?[\\t])+|\\Z|(?=[\\[\"()<>@,;:\\\\\".\\[\\]]))|\"(?:[^\\\"\\r\\\\]|\\\\ | .|(?:(?:\\r\\n)?[\\t]))*\"(?:(?:\\r\\n)?[\\t])*)(?:\\.(?:(?:\\r\\n)?[ \\t])*(?:[^()<>@, | ;:\\\\\".\\[\\]\\000-\\031]+(?:(?:(?:\\r\\n)?[\\t])+|\\Z|(?=[\\[\"()<>@,;:\\\\\".\\[\\]]))|\"(? | :[^\\\"\\r\\\\]|\\\\.|(?:(?:\\r\\n)?[\\t]))*\"(?:(?:\\r\\n)?[\\t])*))*@(?:(?:\\r\\n)?[ \\t])* | ]))|\\[([^\\[\\]\\r\\\\]|\\\\.)*\\](?:(?:\\r\\n)?[\\t])*))*\\>(?:(?:\\r\\n)?[ \\t])*)(?:,\\s*( | \".\\[\\]]))|\"(?:[^\\\"\\r\\\\]|\\\\.|(?:(?:\\r\\n)?[\\t]))*\"(?:(?:\\r\\n)?[ \\t])*)(?:\\.(?:( | \\[\"()<>@,;:\\\\\".\\[\\]]))|\"(?:[^\\\"\\r\\\\]|\\\\.|(?:(?:\\r\\n)?[\\t]))*\"(?:(?:\\r\\n)?[\\t/", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "AT[a-z]{2,}HERE", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "MovingFunctions.ewma(values, 0.1)", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "MovingFunctions.holt(values, 0.1, 0.1)", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "MovingFunctions.max(values)", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "MovingFunctions.min(values)", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "MovingFunctions.stdDev(values, MovingFunctions.unweightedAvg(values))", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "MovingFunctions.sum(values)", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "SELECT * FROM books", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "StringBuilder b = new StringBuilder(); for (def date : doc.dates) {\n  b.append(\" \").append(date.getDayOfWeekEnum().value);\n} return b.toString().trim()", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "The index {{ctx.index}} failed during validation.", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "The index {{ctx.index}} failed.", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "_score * doc['myParent.weight'].value", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "_score * foo bar + doc['myParent.weight'].value", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "at[a-z]{2,}here", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "boolean compare(Supplier s, def v) {return s.get() == v;} compare(() -> { return doc['foo'].value }, params.x);", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.ctx = ctx", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.foo = 'yyy'", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.foo = params.bar", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.foo_sha1 = ctx._source.foo.sha1();ctx._source.foo_sha256 = ctx._source.foo.sha256();", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.has_now = ctx._now > 0", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.pages = 376;", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.ran_script = true", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.year += 1900", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.year += params.century", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx._source.year += params.value", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx.length = ctx.words.length", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx.op = \"none\";", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "ctx.stop == true", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "date_range:[2017-09-03 TO 2017-09-04]", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "decayDateLinear(params.origin, params.scale, params.offset, params.decay, doc['date'].value)", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "decayGeoExp(params.origin, params.scale, params.offset, params.decay, doc['location'].value)", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "decayGeoLinear(params.origin, params.scale, params.offset, params.decay, doc['location'].value)", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "def x = [:] ; def y = [:] ; x.a = y ; y.a = x ; return x", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc.date.get(0)", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['binary'].get(0).utf8ToString()", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['binary'].value.utf8ToString()", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['boolean'].get(0)", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['boolean'].value", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['f'].size()", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['field'].value.length() <= params.max_length", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['foo'].value + params.x;", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['geo_point'].get(0)", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['geo_point'].value", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['i'].value", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['i'].value * _score", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['ip'].get(0)", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['ip'].value", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['keyword'].get(0)", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['keyword'].value", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['num1'].value > 1;", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['num1'].value > params.param1;", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['num1'].value;", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['numeric_field'].value * 2", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['rank'].value / params.max_rank", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['year'].value % 2 == 1", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "doc['year'].value > params.year", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "emit('1')", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "emit('one')", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "emit('test')", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "emit(ZonedDateTime.parse(params._source[\"date\"]).toInstant().toEpochMilli())", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "emit(doc['year'].value + 1)", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "emit(params._source[\"array_of_long\"][0]);emit(params._source[\"array_of_long\"][1]);", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "emit(params._source[\"array_of_text\"][0]);emit(params._source[\"array_of_text\"][1]);", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "emit(params._source[\"geo\"][0], params._source[\"geo\"][1])", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "emit(params._source[\"json_field\"])", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "emit(params._source[\"keyword\"])", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "emit(params._source[\"text\"])", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "fe80::260:97ff:fe07:69ea", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "float_range:[3 TO 4]", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "if (doc['ratings'].length > 0) {\n  int total = 0;\n  for (int i = 0; i < doc['ratings'].length; ++i) {\n    total += doc['ratings'][i];\n  }\n  return total / doc['ratings'].length;\n} else {\n  return 0;\n}", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "if (doc[params.field].size() == 0) return params.default_value; else { return sumTotalTermFreq(params.field); }", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "if (doc[params.field].size() == 0) return params.default_value; else { return totalTermFreq(params.field, params.term); }", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "if (values.length > 1) { MovingFunctions.holtWinters(values, 0.1, 0.1, 0.1, 1, true)}", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "int total = 0;\nfor (int i = 0; i < doc['ratings'].length; ++i) {\n  total += doc['ratings'][i];\n}\nreturn total;", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "integer_range:[3 TO 4]", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "ip_range:[192.168.0.3 TO 192.168.0.4]", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "lang=en", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "long_range:[3 TO 4]", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "movies-*", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "my_field.lower:*NODE*EXCEPTION*", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "my_field:*Node*Exception*", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "params.that = 3", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "q=a%26b", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "randomScore(100)", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "randomScore(100, '_seq_no')", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "return doc.double[0] + 1", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "return doc.number[0] + 1", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "return doc.str[0] + \"1\"", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "return doc['num1'].value;", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "saturation(doc['dval'].value, params.k)", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "search source=books", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "sigmoid(doc['dval'].value, params.k, params.a)", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "size=large", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "source = opensearch_dashboards_sample_data_logs | stats count() by tags", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "termFreq(params.field, params.term)", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "test: /h[a-z].*/", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "test_alias: /h[a-z].*/", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "while (true) {}", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "year:1998", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "{\n  \"query\": {\n    \"match\": {\n      \"{{field}}\": \"{{value}}\"\n    }\n  }\n}", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "{ \"query\": { \"match\": { \"text\": \"{{my_value}}\" } }, \"size\": {{my_size}} }", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "{ \"query\": { \"match\": { \"text\": \"{{{my_value}}\" } }, \"size\": {{my_size}} }", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\": {\n\"match_all\": {}}}", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\": {\"match\": {", "family": "benign", "where": "form", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\": {\"match\": {\"foo\": \"{{value}}\"} } }", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\": {\"match\": {\"title\": \"{{title}}\"}}}", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\": {\"match\": {\"{{field}}\": \"{{value}}\"} } }", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\": {\"match_all\": {} } }", "family": "benign", "where": "query", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\": {\"match_all\": {} }, \"track_total_hits\": \"{{trackTotalHits}}\" }", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\": {\"{{query_type}}\": {{query_content}} } }", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\": {\"{{query_type}}\": {} }", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "{\"query\":{\"multi_match\":{\"query\":\"%SearchText%\",\"fields\":[\"id\",\"title\",\"category\",\"bullets\",\"description\",\"attrs.Brand\",\"attrs.Color\"]}}}", "family": "benign", "where": "json", "group": "opensearch-project/OpenSearch"}
+{"value": "SELECT 'DESKTOP-7APIVOE' AS `Calculation_1122522251639717888` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT 'hello' FROM opensearch_dashboards_sample_data_flights HAVING (COUNT(1) > 0)", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT ((Origin = 'Frankfurt am Main Airport') and (Dest = 'Sydney Kingsford Smith International Airport')) AS Calculation_462181953506873347 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT ((Origin = 'Munich Airport') OR (Origin = 'Itami Airport')) AS Calculation_462181953506873347 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT (CASE WHEN (`opensearch_dashboards_sample_data_flights`.`AvgTicketPrice` > 500) THEN 'High' WHEN NOT (`opensearch_dashboards_sample_data_flights`.`AvgTicketPrice` > 500) THEN 'Low' ELSE NULL END) AS `Calculation_462181953506873347` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT (CASE `opensearch_dashboards_sample_data_flights`.`OriginWeather` WHEN 'Sunny' THEN '1' WHEN 'Rain' THEN '0' ELSE 'NA' END) AS `Calculation_462181953506873347` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT (RIGHT(RTRIM(`opensearch_dashboards_sample_data_flights`.`Origin`), LENGTH('Airport')) = 'Airport') AS `Calculation_462181953506873347` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT (case when (FlightDelay = 0) then 'No delay' else cast(null as char(1)) end) AS Calculation_462181953506873347 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT (not isnull(date_format(Origin, '%Y'))) AS Calculation_462181953506873347 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT (right(rtrim(Origin), length('Airport')) = 'Airport') AS Calculation_462181953506873347 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT * FROM (SELECT * FROM (SELECT Origin FROM opensearch_dashboards_sample_data_flights) AS flights) AS f", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT * FROM (SELECT Origin FROM opensearch_dashboards_sample_data_flights) AS flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT * FROM (SELECT Origin, Dest, AvgTicketPrice FROM opensearch_dashboards_sample_data_flights) AS flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT 1 + 2 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT ABS(AvgTicketPrice) FROM (SELECT AvgTicketPrice FROM opensearch_dashboards_sample_data_flights) AS flights GROUP BY ABS(AvgTicketPrice)", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT ABS(DistanceMiles), (FlightDelayMin * 2) - 3 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT ABS(FlightDelayMin) AS delay FROM opensearch_dashboards_sample_data_flights GROUP BY delay", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT ABS(flights.FlightDelayMin) AS delay FROM opensearch_dashboards_sample_data_flights AS flights GROUP BY delay", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT ALL OriginWeather FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT AVG(AvgTicketPrice) FILTER(WHERE ABS(AvgTicketPrice) < 10000) AS filtered FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AVG(AvgTicketPrice) FILTER(WHERE Carrier = 'OpenSearch Dashboards Airlines') AS filtered FROM opensearch_dashboards_sample_data_flights GROUP BY Origin ORDER BY Origin", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT Abs(dayOfWeek) FROM opensearch_dashboards_sample_data_flights GROUP BY abS(dayOfWeek)", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice AS AvgTicketPrice,   Cancelled AS Cancelled,   Carrier AS Carrier FROM opensearch_dashboards_sample_data_ecommerce   LEFT JOIN opensearch_dashboards_sample_data_flights ON (opensearch_dashboards_sample_data_ecommerce.day_of_week_i = dayOfWeek) LIMIT 1000", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice FROM opensearch_dashboards_sample_data_flights ORDER BY AvgTicketPrice DESC", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice FROM opensearch_dashboards_sample_data_flights ORDER BY AvgTicketPrice LIMIT 0", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice FROM opensearch_dashboards_sample_data_flights ORDER BY AvgTicketPrice LIMIT 10 OFFSET 100", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice FROM opensearch_dashboards_sample_data_flights ORDER BY AvgTicketPrice LIMIT 10 OFFSET 5", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice FROM opensearch_dashboards_sample_data_flights ORDER BY AvgTicketPrice LIMIT 100", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice FROM opensearch_dashboards_sample_data_flights ORDER BY AvgTicketPrice desc", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights ORDER BY AvgTicketPrice LIMIT 10", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights WHERE AvgTicketPrice + 100 <= 500", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights WHERE AvgTicketPrice <= 500", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights WHERE AvgTicketPrice <= 500 AND Cancelled = False", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights WHERE AvgTicketPrice <= 500 AND FlightDelayMin = 0", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights WHERE AvgTicketPrice <= 500 OR FlightDelayMin = 0", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights WHERE AvgTicketPrice <= 500 ORDER BY DestAirportID LIMIT 5", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights WHERE AvgTicketPrice <= 500 ORDER BY FlightDelayMin LIMIT 5", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights WHERE Carrier LIKE '%Air%'", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights WHERE Carrier LIKE 'JetBeat_'", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, STDDEV_POP(AvgTicketPrice) OVER () AS num FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT AvgTicketPrice, VAR_POP(AvgTicketPrice) OVER () AS num FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT CASE FlightDelay WHEN true THEN 1 WHEN false THEN 0 END AS bool, MAX(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights GROUP BY CASE FlightDelay WHEN true THEN 1 WHEN false THEN 0 END", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT CASE WHEN FlightDelay = true THEN 1 ELSE 0 END AS bool, MAX(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights GROUP BY CASE WHEN FlightDelay = true THEN 1 ELSE 0 END", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT COUNT('hello') FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT COUNT(*) AS count FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT COUNT(*), AVG(FlightDelayMin), SUM(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights GROUP BY OriginCountry, OriginCityName", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT COUNT(FlightNum) FROM opensearch_dashboards_sample_data_flights GROUP BY FlightDelay ORDER BY COUNT(FlightNum)", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT COUNT(FlightNum) FROM opensearch_dashboards_sample_data_flights GROUP BY OriginCountry", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT COUNT(timestamp) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT Cancelled AS `Cancel` FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT Carrier, AVG(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights GROUP BY Carrier ORDER BY Carrier LIMIT 2", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT DISTINCT CASE WHEN Carrier = 'OpenSearch-Air' Then FlightDelayMin END AS delay FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT DISTINCT CASE WHEN FlightDelay = true Then Carrier END AS name FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT DISTINCT CASE WHEN FlightDelay = true Then Carrier WHEN FlightDelay = false THEN NULL END AS name FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT DISTINCT OriginWeather, FlightDelay FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT DISTINCT SUBSTRING(OriginWeather, 1, 1) AS origin FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT Dest FROM (SELECT Dest, OriginWeather FROM (SELECT Dest, OriginWeather, AvgTicketPrice FROM (SELECT Dest, Origin, OriginWeather, AvgTicketPrice FROM opensearch_dashboards_sample_data_flights WHERE Origin = 'Zurich Airport') AS flights_data WHERE AvgTicketPrice < 10000) AS flights WHERE OriginWeather = 'Clear') AS f", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT Dest, locate('air',Dest) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT DestCityName,  SUM(AvgTicketPrice) AS $__alias__0 FROM opensearch_dashboards_sample_data_flights ORDER BY $__alias__0 DESC,  DestCityName ASC LIMIT 10", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT DistanceMiles, DENSE_RANK() OVER (ORDER BY DistanceMiles DESC) AS rnk FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT DistanceMiles, RANK() OVER (ORDER BY DistanceMiles) AS rnk FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT DistanceMiles, ROW_NUMBER() OVER (ORDER BY DistanceMiles DESC) AS num FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT DistanceMiles, ROW_NUMBER() OVER (ORDER BY DistanceMiles) AS num FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightDelay FROM opensearch_dashboards_sample_data_flights GROUP BY FlightDelay", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightDelay, OriginWeather FROM opensearch_dashboards_sample_data_flights GROUP BY FlightDelay, OriginWeather ORDER BY FlightDelay DESC, OriginWeather DESC", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightDelayMin, AvgTicketPrice, STDDEV_POP(AvgTicketPrice) OVER (ORDER BY FlightDelayMin) AS num FROM opensearch_dashboards_sample_data_flights ORDER BY FlightDelayMin, AvgTicketPrice NULLS LAST, FlightNum", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightDelayMin, AvgTicketPrice, STDDEV_SAMP(AvgTicketPrice) OVER (ORDER BY FlightDelayMin) AS num FROM opensearch_dashboards_sample_data_flights ORDER BY FlightDelayMin, AvgTicketPrice NULLS LAST, FlightNum", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightDelayMin, DistanceMiles, AVG(DistanceMiles) OVER (ORDER BY FlightDelayMin) AS num FROM opensearch_dashboards_sample_data_flights ORDER BY FlightDelayMin, DistanceMiles NULLS LAST, FlightNum", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightDelayMin, DistanceMiles, MAX(DistanceMiles) OVER (ORDER BY FlightDelayMin) AS num FROM opensearch_dashboards_sample_data_flights ORDER BY FlightDelayMin, DistanceMiles NULLS LAST, FlightNum", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightNum FROM opensearch_dashboards_sample_data_flights WHERE FlightDelayMin >= CASE WHEN FlightDelay = true THEN 200 ELSE 0 END", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightNum, AvgTicketPrice FROM opensearch_dashboards_sample_data_flights ORDER BY FlightNum DESC, AvgTicketPrice", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightNum, AvgTicketPrice FROM opensearch_dashboards_sample_data_flights ORDER BY FlightNum, AvgTicketPrice", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightNum, AvgTicketPrice FROM opensearch_dashboards_sample_data_flights ORDER BY FlightNum, AvgTicketPrice DESC", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightNum, DistanceMiles, FlightDelay FROM opensearch_dashboards_sample_data_flights ORDER BY DistanceMiles ASC NULLS LAST, FlightDelay DESC NULLS FIRST", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightNum, DistanceMiles, FlightDelay FROM opensearch_dashboards_sample_data_flights ORDER BY DistanceMiles NULLS FIRST, FlightDelay NULLS LAST", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightNum, DistanceMiles, FlightDelay FROM opensearch_dashboards_sample_data_flights ORDER BY DistanceMiles NULLS LAST, FlightDelay NULLS FIRST", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT FlightNum, DistanceMiles, FlightDelay FROM opensearch_dashboards_sample_data_flights ORDER BY DistanceMiles, FlightDelay ASC NULLS LAST", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT IF(ISNULL(0), NULL, SUBSTRING(`opensearch_dashboards_sample_data_flights`.`Origin`,GREATEST(1,FLOOR(0)),FLOOR(5))) AS `Calculation_462181953493630977` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT LEFT(Origin, 3) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT LOG(MAX(AvgTicketPrice) + MIN(AvgTicketPrice)) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT LOWER(`opensearch_dashboards_sample_data_flights`.`Origin`) AS `Calculation_462181953493630977` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT LTRIM(`opensearch_dashboards_sample_data_flights`.`Origin`) AS `Calculation_462181953493630977` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT MIN(`opensearch_dashboards_sample_data_flights`.`Origin`) AS `TEMP(Calculation_462181953504628738)(2376748618)(0)`,   MAX(`opensearch_dashboards_sample_data_flights`.`Origin`) AS `TEMP(Calculation_462181953504628738)(2968235173)(0)` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT Origin FROM opensearch_dashboards_sample_data_flights ORDER BY SUBSTRING(Origin, 3, 3)", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT OriginCountry AS country, OriginCityName AS city, AVG(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights GROUP BY country, city", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT OriginCountry FROM opensearch_dashboards_sample_data_flights GROUP BY OriginCountry ORDER BY OriginCountry", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT OriginCountry, AVG(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights GROUP BY OriginCountry", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT OriginCountry, COUNT(*), AVG(FlightDelayMin), SUM(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights GROUP BY OriginCountry", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT OriginCountry, OriginCityName, AVG(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights GROUP BY OriginCountry, 2", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT OriginWeather, AVG(FlightTimeMin) AS a, SUM(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights GROUP BY OriginWeather ORDER BY a, SUM(FlightDelayMin)", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT OriginWeather, AVG(FlightTimeMin) FROM opensearch_dashboards_sample_data_flights GROUP BY OriginWeather ORDER BY AVG(FlightTimeMin)", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT OriginWeather, AVG(FlightTimeMin) FROM opensearch_dashboards_sample_data_flights GROUP BY OriginWeather ORDER BY SUM(FlightTimeMin)", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT OriginWeather, AVG(FlightTimeMin), SUM(FlightDelayMin) AS s FROM opensearch_dashboards_sample_data_flights GROUP BY OriginWeather ORDER BY AVG(FlightTimeMin), s", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT SUBSTRING(`opensearch_dashboards_sample_data_flights`.`OriginWeather`, 1, 1024) AS `OriginWeather` FROM `opensearch_dashboards_sample_data_flights` WHERE (RIGHT(RTRIM(LOWER(SUBSTRING(`opensearch_dashboards_sample_data_flights`.`OriginWeather`, 1, 1024))), LENGTH('.')) = '.') GROUP BY 1", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT SUM((`opensearch_dashboards_sample_data_flights`.`AvgTicketPrice` * `opensearch_dashboards_sample_data_flights`.`AvgTicketPrice`)) AS `TEMP(Calculation_462181953506873347)(1705728846)(0)`,   SUM(`opensearch_dashboards_sample_data_flights`.`AvgTicketPrice`) AS `TEMP(Calculation_462181953506873347)(2465277995)(0)`,   COUNT(`opensearch_dashboards_sample_data_flights`.`AvgTicketPrice`) AS `TEMP(Calculation_462181953506873347)(2633997250)(0)` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT SUM(1) AS `cnt_max_user_connections_ok` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT SUM(AvgTicketPrice - 10) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT SUM(DistanceMiles) AS sum_DistanceMiles_ok FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT SUM(`opensearch_dashboards_sample_data_flights`.`FlightDelayMin`) AS `sum_Offset_ok` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT UPPER('hello') AS `literal` FROM opensearch_dashboards_sample_data_flights HAVING (COUNT(1) > 0)", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT UPPER(UPPER('hello')) AS `literal` FROM opensearch_dashboards_sample_data_flights HAVING (COUNT(1) > 0)", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT VAR_POP(AvgTicketPrice) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT VAR_SAMP(AvgTicketPrice) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT WEEK_OF_YEAR(timestamp) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT `flights`.`AvgTicketPrice`, `Carrier` FROM opensearch_dashboards_sample_data_flights AS flights WHERE `flights`.`AvgTicketPrice` <= 500", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT `opensearch_dashboards_sample_data_flights`.`OriginCityName` AS `OriginCityName` FROM `opensearch_dashboards_sample_data_flights` GROUP BY 1 ORDER BY `OriginCityName` ASC", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT `user`, AVG(day_of_week_i) OVER (ORDER BY `user`) AS num FROM opensearch_dashboards_sample_data_ecommerce", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT `user`, AVG(day_of_week_i) OVER (PARTITION BY `user` ORDER BY order_id) AS num FROM opensearch_dashboards_sample_data_ecommerce", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT `user`, COUNT(day_of_week_i) OVER (ORDER BY `user`) AS cnt FROM opensearch_dashboards_sample_data_ecommerce", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT `user`, STDDEV_POP(day_of_week_i) OVER (ORDER BY `user`) AS num FROM opensearch_dashboards_sample_data_ecommerce ORDER BY `user`", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT `user`, STDDEV_POP(day_of_week_i) OVER (PARTITION BY `user` ORDER BY order_id) AS num FROM opensearch_dashboards_sample_data_ecommerce ORDER BY `user`", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT `user`, VAR_POP(day_of_week_i) OVER (ORDER BY `user`) AS num FROM opensearch_dashboards_sample_data_ecommerce ORDER BY `user`", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT abs(DistanceMiles), Abs(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT avg(log(AvgTicketPrice)) FROM opensearch_dashboards_sample_data_flights GROUP BY DestCountry", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT avg(log(AvgTicketPrice)) FROM opensearch_dashboards_sample_data_flights GROUP BY DestCountry, dayOfWeek", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT count(DistanceMiles) AS temp(Calculation_462181953506873347)(2070533874)(0),   sum(DistanceMiles) AS temp(Calculation_462181953506873347)(3496560911)(0),   sum((DistanceMiles * DistanceMiles)) AS temp(Calculation_462181953506873347)(3595387140)(0) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT count(timestamp) from opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT customer_gender, `user`, ROW_NUMBER() OVER (ORDER BY customer_gender, `user`) AS num FROM opensearch_dashboards_sample_data_ecommerce", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT customer_gender, `user`, customer_id, DENSE_RANK() OVER (PARTITION BY customer_gender, `user` ORDER BY customer_id) AS num FROM opensearch_dashboards_sample_data_ecommerce", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT customer_gender, `user`, customer_id, RANK() OVER (PARTITION BY customer_gender, `user` ORDER BY customer_id) AS num FROM opensearch_dashboards_sample_data_ecommerce", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT customer_gender, `user`, customer_id, ROW_NUMBER() OVER (PARTITION BY customer_gender, `user` ORDER BY customer_id) AS num FROM opensearch_dashboards_sample_data_ecommerce", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT f.Origin FROM (SELECT * FROM opensearch_dashboards_sample_data_flights) AS f", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT f.o FROM (SELECT Origin AS o FROM opensearch_dashboards_sample_data_flights) AS f", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT flights.AvgTicketPrice, Carrier FROM opensearch_dashboards_sample_data_flights flights", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT flights.OriginCountry, flights.OriginCityName, SUM(FlightDelayMin) FROM opensearch_dashboards_sample_data_flights AS flights GROUP BY 1, 2", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT flights.`FlightNum` FROM opensearch_dashboards_sample_data_flights AS flights WHERE flights.`AvgTicketPrice` <= 500", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT flights.origin AS a FROM (SELECT Origin AS origin, AvgTicketPrice AS price FROM opensearch_dashboards_sample_data_flights GROUP BY origin, price) flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT if(AvgTicketPrice >= 0, space(floor(AvgTicketPrice)), null) AS Calculation_462181953493630977 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT if(isnull(0), null, substring(Origin,greatest(1,floor(0)),floor(5))) AS Calculation_462181953493630977 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT ifnull(FlightDelay, 0) AS Calculation_462181953506873347 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT length(Origin) AS Calculation_462181953493630977 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT lower(Origin) AS Calculation_462181953493630977 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT ltrim(Origin) AS Calculation_462181953493630977 FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT origin FROM (SELECT Origin AS origin, AvgTicketPrice AS price FROM opensearch_dashboards_sample_data_flights) AS f WHERE f.price > 100", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT origin FROM (SELECT Origin AS origin, AvgTicketPrice AS price FROM opensearch_dashboards_sample_data_flights) AS f WHERE price > 100", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT origin, price FROM (SELECT Origin AS origin, AvgTicketPrice AS price FROM opensearch_dashboards_sample_data_flights GROUP BY origin, price) AS f", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT origin, price FROM (SELECT Origin AS origin, Dest AS dest, AvgTicketPrice AS price FROM opensearch_dashboards_sample_data_flights GROUP BY origin, dest, price) AS f GROUP BY origin, price", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT price FROM (SELECT AvgTicketPrice AS price FROM opensearch_dashboards_sample_data_flights ORDER BY AvgTicketPrice, FlightNum LIMIT 10) AS flights ORDER BY price LIMIT 5, 5", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "SELECT substring(OriginWeather, 1, 2) AS OriginWeather FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "form", "group": "opensearch-project/sql"}
+{"value": "SELECT substring(OriginWeather, 1, 5) AS OriginWeather FROM opensearch_dashboards_sample_data_flights WHERE (substring(OriginWeather, 1, 5) = 'ABC')", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "SELECT sum((AvgTicketPrice * AvgTicketPrice)) AS temp(Calculation_462181953506873347)(1705728846)(0),   sum(AvgTicketPrice) AS temp(Calculation_462181953506873347)(2465277995)(0),   count(AvgTicketPrice) AS temp(Calculation_462181953506873347)(2633997250)(0) FROM opensearch_dashboards_sample_data_flights", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "source=accounts | eval ratio = balance / 0 | fields ratio", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "source=accounts | eval ratio = balance / 2 | fields ratio", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "source=accounts | eventstats avg(age) as avg_age", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "source=accounts | eventstats rank() as rank_value", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "source=accounts | replace \"*_a\" with \"b_*_*\" in firstname", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "source=accounts | rex field=email \"(?<username>[^@]+)@(?<domain>.+)\"", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "source=accounts | stats avg(name)", "family": "benign", "where": "query", "group": "opensearch-project/sql"}
+{"value": "source=accounts | where session.id = 1", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "source=accounts | where status = 1", "family": "benign", "where": "json", "group": "opensearch-project/sql"}
+{"value": "(!(!(foo=*)))", "family": "benign", "where": "form", "group": "spring-projects/spring-ldap"}
+{"value": "(!(a=b))", "family": "benign", "where": "form", "group": "spring-projects/spring-ldap"}
+{"value": "(!(foo=*))", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(!(foo=a*b))", "family": "benign", "where": "query", "group": "spring-projects/spring-ldap"}
+{"value": "(&(!(foo=*))(!(!(bar=*))))", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(&(!(foo=*))(!(bar=*)))", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(&(a=b)(c=d)(e=f))", "family": "benign", "where": "form", "group": "spring-projects/spring-ldap"}
+{"value": "(&(a=b)(c=d))", "family": "benign", "where": "query", "group": "spring-projects/spring-ldap"}
+{"value": "(&(foo=*)(!(bar=*)))", "family": "benign", "where": "form", "group": "spring-projects/spring-ldap"}
+{"value": "(&(foo=*)(bar=*))", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(&(foo=a*b)(!(bar=a*b)))", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(&(foo=a*b)(bar=a*b))", "family": "benign", "where": "form", "group": "spring-projects/spring-ldap"}
+{"value": "(a=b)", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(bar=a*b)", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(foo<=456)", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(foo<=\\2abar\\28fie\\29)", "family": "benign", "where": "form", "group": "spring-projects/spring-ldap"}
+{"value": "(foo=*)", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(foo=456)", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(foo=\\2abar\\28fie\\29)", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(foo=a*b)", "family": "benign", "where": "query", "group": "spring-projects/spring-ldap"}
+{"value": "(foo>=456)", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(foo>=\\2abar\\28fie\\29)", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(foo~=\\2abar\\28fie\\29)", "family": "benign", "where": "form", "group": "spring-projects/spring-ldap"}
+{"value": "(objectGUID=)", "family": "benign", "where": "query", "group": "spring-projects/spring-ldap"}
+{"value": "(objectGUID=\\00\\2a\\5c\\7f\\80\\90\\ff\\41)", "family": "benign", "where": "query", "group": "spring-projects/spring-ldap"}
+{"value": "(objectGUID=\\5c90\\5cd1)", "family": "benign", "where": "query", "group": "spring-projects/spring-ldap"}
+{"value": "(objectGUID=\\90\\d1\\c6\\8e\\01\\be\\44\\85)", "family": "benign", "where": "form", "group": "spring-projects/spring-ldap"}
+{"value": "(|(a=b)(c=d)(e=f))", "family": "benign", "where": "json", "group": "spring-projects/spring-ldap"}
+{"value": "(|(a=b)(c=d))", "family": "benign", "where": "form", "group": "spring-projects/spring-ldap"}

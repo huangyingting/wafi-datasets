@@ -122,6 +122,7 @@ suites:
     track: lakehouse
     format: canonical_jsonl
     path: 02_splits/eval_fresh/attacks_in_scope.jsonl.zst
+    sources: [finch_honeypot, flypaper_honeypot, afrog_pocs, vulhub_pocs]
     ci_limit: 0                     # Honeypot captures and PoCs from sources that never enter train/val
     seed: 20261230
 
@@ -129,7 +130,24 @@ suites:
     track: lakehouse
     format: canonical_jsonl
     path: 02_splits/eval_fresh/benign_full.jsonl.zst
+    sources: [oasst2_prompts, kubernetes_docs]
     ci_limit: 6000                  # Chat prompts and documentation from sources that never enter train/val
+    seed: 20261230
+
+  eval_2026_attacks:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/eval_fresh/attacks_in_scope.jsonl.zst
+    sources: [honeynet_2026, mcp_honeypot_2026, agent_pentest_2026, waf_bench_2026, new_repo_attacks_2026, gotestwaf]
+    ci_limit: 0                     # Attacks first seen or published after October 2026, plus GoTestWAF
+    seed: 20261230
+
+  eval_2026_benign:
+    track: lakehouse
+    format: canonical_jsonl
+    path: 02_splits/eval_fresh/benign_full.jsonl.zst
+    sources: [web_apps_2026, new_repo_requests_2026, gotestwaf]
+    ci_limit: 0                     # Requests of 48 web applications and of tests in repositories created after October 2026
     seed: 20261230
 
   holdout_attacks:

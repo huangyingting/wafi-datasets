@@ -41,6 +41,7 @@ from wafi_datasets.core.taxonomy import (
     build_inspect_blobs,
     classify_benign_hard_subtype,
     is_strong_construct,
+    is_unmistakable_injection,
     payload_skeleton,
     uri_path_skeleton,
 )
@@ -179,7 +180,7 @@ def _precompute_group_map(
     val_ratio_of_dev: float,
 ) -> Optional[Dict[str, str]]:
     strat = spec.split.strategy
-    if strat in ("hash_endpoint", "chronological", "fresh"):
+    if strat in ("hash_endpoint", "chronological", "fresh", "train_only"):
         return None
 
     if strat == "stratified_band_site":
@@ -249,6 +250,9 @@ def _resolve_record_split(
     strat = spec.split.strategy
     if strat == "fresh":
         return f"fresh:{rec['group_id']}", "eval_fresh"
+    if strat == "train_only":
+        # Values from our own generators. In an exam they would only show that a model has learned the generator.
+        return f"grp:{spec.name}:{rec['group_id']}", "train"
 
     if strat == "stratified_band_site":
         gid = str(rec["group_id"])
@@ -418,6 +422,10 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                         if is_temp:
                             api_tmp_w.write(out_rec)
                             api_counts["temporal_2025_plus"] += 1
+                        continue
+
+                    if spec.split.drop_benign_injections and rec["label"] == "benign" and is_unmistakable_injection(rec):
+                        counts["dropped_benign_injections"] += 1
                         continue
 
                     split_group, eval_split = _resolve_record_split(

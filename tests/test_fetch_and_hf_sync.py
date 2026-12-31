@@ -30,6 +30,8 @@ def test_every_enabled_upstream_source_has_valid_fetch_config():
     for spec in cfg.enabled_sources():
         if spec.name.startswith("wafi_"):
             continue  # First-party generated suite, not fetched externally
+        if spec.adapter == "mined_values":
+            continue  # Selected values are kept in registry/mined
         assert spec.fetch, f"Enabled source {spec.name!r} is missing a fetch: config"
         assert spec.fetch.get("kind") in SUPPORTED_FETCH_KINDS, (
             f"Unsupported fetch kind on {spec.name!r}: {spec.fetch.get('kind')!r}"

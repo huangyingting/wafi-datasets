@@ -3,24 +3,34 @@
 from __future__ import annotations
 
 import collections
+import json
+import random
+import re
 from pathlib import Path
+
+import pytest
 
 import yaml
 
 from wafi_datasets.adapters.honeypot import classify
 from wafi_datasets.adapters.openapi_examples import _requests
+from wafi_datasets.adapters.mined_values import FAMILY_CLASS, request_for
+from wafi_datasets.adapters.phpggc import read_classes, serialize
 from wafi_datasets.adapters.poc_http import _afrog
 from wafi_datasets.adapters.text_corpus import _advisory, _reads_like_prose
 from wafi_datasets.core.http_wire import normalize_http_bytes
 from wafi_datasets.core.http_wrap import wrap_text
 from wafi_datasets.core.io_zstd import ZstdJsonlWriter
 from wafi_datasets.core.registry import load_registry
+from wafi_datasets.core.taxonomy import TaxonomyResolver, is_unmistakable_injection, value_has_strong_attack_construct
 from wafi_datasets.generators.wafi_rare_families import WafiRareFamiliesGenerator
 from wafi_datasets.pipeline.ml_export import (
     _carries_known_payload,
     _sample_benign_by_source,
     annotate_train_similarity,
+    attack_shape,
     extract_http_values,
+    is_mislabelled_attack_value,
 )
 from wafi_datasets.pipeline.split import SPLIT_PRIORITY, _resolve_record_split
 
@@ -126,3 +136,106 @@ def test_rare_family_templates_render_completely() -> None:
     assert len(families) == 9 and min(families.values()) >= 80
     assert len({r["group_id"] for r in records}) >= 150
     assert records == WafiRareFamiliesGenerator().generate_records()
+
+
+def test_scanner_character_probe_is_not_an_attack_but_echo_injection_is() -> None:
+    probe = "https%3A%2F%2Fa.example%2F%3Fk3nvkz73lr%2527%2522%60'%22%2Fk3nvkz73lr%2F%3E%3Ck3nvkz73lr%2F%5C%3Eiwfypou5cb"
+    assert is_mislabelled_attack_value(probe, "body_arg")
+    assert is_mislabelled_attack_value("{{watch_url}}", "query")
+    assert not is_mislabelled_attack_value("{{7*7}}", "query")
+    assert not is_mislabelled_attack_value("fb.1.17506689|echo q4svs0t21g po8bikyq7o||a #'", "cookie")
+
+
+def test_attack_shape_ignores_random_markers_and_the_text_before_the_payload() -> None:
+    first = attack_shape("fb.1.1750668951|echo q4svs0t21g po8bikyq7o||a #'")
+    assert first == attack_shape("SID=abcdef%7Cecho%20icbm9xqh21%20c6qp7vfps0%7C%7Ca%20%23'")
+    assert first != attack_shape("fb.1.1750668951|nslookup q4svs0t21g.example||a #'")
+
+
+def test_noisy_family_labels_keep_the_attack_and_take_the_family_from_the_content() -> None:
+    cfg = load_registry()
+    taxonomy = TaxonomyResolver(cfg.taxonomy)
+    assert "noisy" not in cfg.ml_profiles["semantic_cascade_v1"]["train_filters"]["exclude_trust"]
+    assert taxonomy.langs_for_class(taxonomy.infer_class_from_text("1 union select 2")) == ["sql"]
+    assert taxonomy.langs_for_class(taxonomy.infer_class_from_text("a|echo x y||b")) == ["shell"]
+    assert taxonomy.langs_for_class("injection") == []
+
+
+def test_php_objects_follow_the_serialization_format() -> None:
+    source = "namespace A\\\\B { class C extends D { private $x; protected ?array $y; public $z = 1; /* public $no; */ } }"
+    classes = read_classes(source.replace("\\\\", "\\"))
+    assert classes == [("A\\B\\C", [("private", "x"), ("protected", "y"), ("public", "z")])]
+    for seed in range(50):
+        text = serialize(classes, random.Random(seed))
+        for m in re.finditer(r's:(\d+):"', text):
+            end = m.end() + int(m[1])
+            assert text[end : end + 2] == '";', text
+        assert text.count("{") == text.count("}") and 'O:5:"A\\B\\C":' in text
+
+
+def test_request_level_labels_are_not_spread_over_ordinary_fields() -> None:
+    filters = load_registry().ml_profiles["semantic_cascade_v1"]["train_filters"]
+    assert not {"crs_regression", "nuclei_cves", "wamm", "modsec30d"} & set(filters["fallback_attribution_sources"])
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "/blog/2020') RLIKE (SELECT (CASE WHEN (1=1) THEN 20 ELSE 0x28 END))",
+        "x\\'+alert(1),//",
+        '<bdi draggable="true" ondrag="confirm(1)">test</bdi>',
+        "FOR %%G IN (a,b,c) DO echo %%G",
+        "/index.php&sleep$mc 15&/feed",
+    ],
+)
+def test_attacks_that_earlier_patterns_missed_are_attributed(value: str) -> None:
+    assert value_has_strong_attack_construct(value, surface="query")
+
+
+@pytest.mark.parametrize("value", ["a=1&id=2&category=cat&sleepy=no", "/.aws/credentials", "Sales for Q3 in Europe (net)", "it's on sale = yes"])
+def test_ordinary_values_are_not_attributed(value: str) -> None:
+    assert not value_has_strong_attack_construct(value, surface="query")
+
+
+def test_generated_attacks_never_reach_an_exam() -> None:
+    cfg = load_registry()
+    for name in ("phpggc_objects", "wafi_rare_families"):
+        spec = next(s for s in cfg.enabled_sources(track="lakehouse") if s.name == name)
+        assert {_resolve_record_split(spec, {"group_id": f"g{i}"}, None, "salt")[1] for i in range(50)} == {"train"}
+
+
+def test_mined_values_are_registered_and_carry_no_private_data() -> None:
+    cfg = load_registry()
+    specs = {s.name: s for s in cfg.enabled_sources(track="lakehouse") if s.adapter == "mined_values"}
+    folder = cfg.repo_root / "registry" / "mined"
+    assert set(specs) == {f.stem for f in folder.glob("*.jsonl")}
+    private = re.compile(r"AKIA[0-9A-Z]{12}|gh[pousr]_\w{20}|xox[abprs]-|PRIVATE KEY-|/home/(?!user|runner|ubuntu|app|node)\w+/")
+    attributable = set(cfg.ml_profiles["semantic_cascade_v1"]["train_filters"]["fallback_attribution_sources"])
+    for name in specs:
+        rows = [json.loads(line) for line in (folder / f"{name}.jsonl").open(encoding="utf-8", newline="\n")]
+        assert {r["family"] for r in rows} <= set(FAMILY_CLASS)
+        assert not [r["value"][:60] for r in rows if private.search(r["value"])], name
+        assert name in attributable or all(r["family"] == "benign" for r in rows), name
+
+
+@pytest.mark.parametrize("where", ["query", "form", "json", "cookie"])
+@pytest.mark.parametrize("value", ["1' or 1=1 -- &x=2", "%27%20or%201=1", "{\"$ne\": null}", "a+b=c; id"])
+def test_a_mined_value_survives_the_trip_through_a_request(where: str, value: str) -> None:
+    parsed, err = normalize_http_bytes(request_for(value, where, "k"), fix_uri_spaces=True)
+    assert not err and parsed is not None
+    assert any(_carries_known_payload(v, value) for _s, _k, v in extract_http_values(parsed, {"user-agent", "host"}))
+
+
+@pytest.mark.parametrize("uri", ["/blog%20/%20sleep(15)%20/index.php", "/a?q=1%20union%20all%20select%20null", "/x/..%2f..%2f..%2fetc%2fpasswd"])
+def test_injections_filed_as_benign_are_recognised(uri: str) -> None:
+    assert is_unmistakable_injection({"uri": uri, "headers": [], "body": ""})
+
+
+def test_ordinary_requests_that_look_odd_stay_benign() -> None:
+    agent = "Mozilla/5.0 (Windows NT 6.3; WOW64; Trident/7.0; Touch; MALNJS; rv:11.0) like Gecko"
+    form = '------boundary\r\nContent-Disposition: form-data; name="ts"\r\n\r\n1750584\r\n------boundary--'
+    for rec in (
+        {"uri": "/edit-profile/{{ data.url }}", "headers": [("User-Agent", agent)], "body": form},
+        {"uri": "/q", "headers": [], "body": "SELECT best option FROM list and sleep well"},
+    ):
+        assert not is_unmistakable_injection(rec)
