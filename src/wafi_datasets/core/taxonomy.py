@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 import urllib.parse
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 
 FLAGS = re.I | re.ASCII
@@ -40,8 +40,9 @@ STRONG_CONSTRUCT_RES: Tuple[re.Pattern[str], ...] = (
         r"|(?:\b(?:or|and)\s+true\b)|(?:['\"]\s*\|\|\s*['\"])|(?:['\"]\s*\+\s*['\"]))",
         FLAGS,
     ),
+    # `rr3---sn-x` is a host of YouTube, `59----1751` a trace id and `<!-- x` HTML: none of them ends an SQL statement.
     re.compile(
-        r"(?:['\"`\d]--(?:\s|$|-)|--\s|/\*[^*\n]{0,64}\*/|;\s*(?:select|drop|declare|waitfor|exec|shutdown|insert|update|delete)\b)",
+        r"(?:['\"`]--(?:\s|$|-)|\d--(?:\s|$)|(?<!<!)--\s|/\*[^*\n]{0,64}\*/|;\s*(?:select|drop|declare|waitfor|exec|shutdown|insert|update|delete)\b)",
         FLAGS,
     ),
     re.compile(
@@ -62,7 +63,7 @@ STRONG_CONSTRUCT_RES: Tuple[re.Pattern[str], ...] = (
         r"(?:\.\./|\.\.\\|%2e%2e|%252e|\.\.%2f|\.\.%5c|\.\.%c0%af|\.\.%25c0%25af|%2e\./|\.%2e/"
         r"|/etc/passwd|/etc/shadow|/etc/hosts|/proc/self|/proc/version"
         r"|boot\.ini|win\.ini|c:\\windows|c:/windows|web-inf/web\.xml"
-        r"|/\.env\b|/\.git/config|/\.htpasswd|/wp-config\.php|php://|file://|expect://|phar://|zip://|jar://)",
+        r"|/\.env\b|/\.git/config|/\.htpasswd|/wp-config\.php|php://|file://|expect://|phar://|zip://|jar://|/\.\.;/)",
         FLAGS,
     ),
     # 4. Shell / CMDi
@@ -98,6 +99,8 @@ STRONG_CONSTRUCT_RES: Tuple[re.Pattern[str], ...] = (
         r"|\bdb\.\w+\.\w+\s*\(|;\s*return\s+true\b)",
         FLAGS,
     ),
+    # A busy wait: the JavaScript form of `sleep`, sent to find server-side evaluation.
+    re.compile(r"\bnew\s+Date\b[^\n]{0,80}\bwhile\s*\([^\n]{0,60}<\s*\d{3,}", FLAGS),
     # 9. Deserialization / Prototype Pollution
     re.compile(
         r"(?:O:\d+:\"[^\"]+\":\d+:\{|rO0AB|aced0005|__proto__|constructor\.prototype|\"@type\"|!!(?:java|javax|python|ruby)|ysoserial|java\.lang\.ProcessBuilder)",
@@ -317,7 +320,14 @@ def build_inspect_blobs(rec: Dict[str, Any]) -> Tuple[str, str, str, str]:
 
 _UNMISTAKABLE_INJECTION = re.compile(
     r"\bsleep\s*\(\s*\d+\s*\)|\|\|\s*sleep\s+\d+|\bunion\s+(?:all\s+)?select\b|\bwaitfor\s+delay\b"
-    r"|\b(?:extractvalue|updatexml|pg_sleep|benchmark)\s*\(|(?:^|/)etc/passwd\b|\.\./\.\./|\$\{@print\s*\(",
+    r"|\b(?:extractvalue|updatexml|pg_sleep|benchmark)\s*\(|(?:^|/)etc/passwd\b|\.\./\.\./|\$\{@print\s*\("
+    # What ZAP writes into every field: `/5;URL='http://8501779237819759495.owasp.org'/index.php`.
+    r"|\b\d{15,}\.owasp\.org\b|\bzApPX\d|thishouldnotexistandhopefullyitwillnot",
+    FLAGS,
+)
+# In an address, unlike in prose or source code, these have no ordinary meaning: `/blog&sleep 15&/`, `/${508169+800948}`.
+_UNMISTAKABLE_IN_ADDRESS = re.compile(
+    r"[;&|`]\s*sleep\s+\d+|<script\b[^>]*>\s*(?:alert|prompt|confirm)\s*\(|\$\{\s*\d{3,}\s*[-+* ]\s*\d{3,}\s*\}|/\]\]>/",
     FLAGS,
 )
 
@@ -325,24 +335,27 @@ _UNMISTAKABLE_INJECTION = re.compile(
 def is_unmistakable_injection(rec: Dict[str, Any]) -> bool:
     """For requests that a source files as benign. Far narrower than `STRONG_CONSTRUCT_RES`, which also matches multipart
     boundaries and old browser names (`Trident/7.0; Touch`) and would delete valuable hard benign traffic."""
+    address = str(rec.get("uri") or "").split("?", 1)[0]
     text = "\n".join([str(rec.get("uri") or ""), *(v for _k, v in rec.get("headers") or ()), str(rec.get("body") or "")[:32768]])
+    return _matches_when_decoded(_UNMISTAKABLE_IN_ADDRESS, address) or _matches_when_decoded(_UNMISTAKABLE_INJECTION, text)
+
+
+def _matches_when_decoded(rx: re.Pattern[str], text: str) -> bool:
     for _ in range(3):
-        if _UNMISTAKABLE_INJECTION.search(text):
+        if rx.search(text):
             return True
         decoded = urllib.parse.unquote_plus(text)
         if decoded == text:
             return False
         text = decoded
-    return bool(_UNMISTAKABLE_INJECTION.search(text))
+    return bool(rx.search(text))
 
 
 def _matches_any_strong(raw: str, dec: str) -> bool:
-    for rx in STRONG_CONSTRUCT_RES:
-        if rx.search(raw):
-            return True
-        if dec is not raw and rx.search(dec):
-            return True
-    return False
+    # A payload that was encoded twice shows itself only after the second decoding.
+    twice = urllib.parse.unquote_plus(dec) if "%" in dec else dec
+    texts = {raw, dec, twice}
+    return any(rx.search(text) for rx in STRONG_CONSTRUCT_RES for text in texts)
 
 
 def is_strong_construct(
@@ -420,6 +433,47 @@ _STD_UA_BOILERPLATE_RE = re.compile(
 _PLAIN_URL_RE = re.compile(r"^https?://[A-Za-z0-9._:-]+(?:/[A-Za-z0-9._~:/?#\[\]@!$&()*+,;=%-]*)?$", re.I)
 
 
+_HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
+# A file whose name alone decides what the server does with it.
+_ACTIVE_FILE_NAME = re.compile(
+    r"\.\s*(?:php\d?|phtml|phar|pht|jspx?|aspx?|ashx|asa|cer|cgi|pl|py|sh|bash|exe|bat|ps1|war|jar|htaccess|user\.ini)(?![a-z0-9])"
+    r"|^(?:/tmp/)?sess_\w|\.\.[/\\]",
+    re.I,
+)
+_SECRET_ADDRESS = re.compile(
+    r"/\.(?:aws/(?:credentials|config)|ssh/(?:id_\w+|authorized_keys)|svn/(?:entries|wc\.db)|docker/config\.json|azure/credentials)", re.I
+)
+
+
+def requests_secret_file(address: str) -> bool:
+    return bool(_SECRET_ADDRESS.search(address))
+
+
+def multipart_parts(body: str) -> Optional[List[Tuple[str, str, str]]]:
+    """`(name, filename, content)` of every form field, or None when the text is not a multipart form."""
+    first = re.match(r"\s*(--[^\r\n]{1,200}?)[ \t]*\r?\n", body)
+    if not first or not re.search(r"content-disposition\s*:\s*form-data", body, re.I):
+        return None
+    parts = []
+    for chunk in body.split(first[1])[1:]:
+        head, *content = re.split(r"\r?\n\r?\n", chunk, maxsplit=1)
+        if "form-data" not in head.lower():
+            continue
+        name = re.search(r"\bname\s*=\s*(\"[^\"\r\n]*\"|[^;\r\n]*)", head, re.I)
+        filename = re.search(r"\bfilename\*?\s*=\s*(\"[^\r\n]*\"|[^;\r\n]*)", head, re.I)
+        parts.append((name[1].strip('"') if name else "", filename[1].strip('"') if filename else "", "".join(content).strip()))
+    return parts or None
+
+
+def multipart_carries_attack(parts: Iterable[Tuple[str, str, str]]) -> bool:
+    """Judges the fields: the dashes of a boundary look like an SQL comment and once made every login form an attack."""
+    return any(
+        _ACTIVE_FILE_NAME.search(filename)
+        or any(text and (has_fallback_attack_operator(text) or value_has_strong_attack_construct(text)) for text in (name, filename, content))
+        for name, filename, content in parts
+    )
+
+
 def value_has_strong_attack_construct(value: str, surface: str = "query", param_key: str = "") -> bool:
     """Field-level attack attribution: True ONLY when THIS specific field value carries concrete attack syntax.
 
@@ -430,11 +484,19 @@ def value_has_strong_attack_construct(value: str, surface: str = "query", param_
         return False
     kl = param_key.lower()
     if surface == "header":
+        if not _HEADER_NAME.fullmatch(param_key or "x"):
+            return False  # A line of the body that a broken capture filed as a header.
+        if kl == "accept":
+            value = value.replace("/*", "/x")  # `image/*;q=0.8,*/*` holds what reads like an SQL comment.
         if kl == "user-agent" and _STD_UA_BOILERPLATE_RE.match(value.strip()):
             return False
         if kl in ("referer", "origin") and _PLAIN_URL_RE.match(value.strip()):
             # Only treat Referer/Origin as attack if it actually embeds a concrete attack construct
             pass
+    if surface == "raw_body" and (parts := multipart_parts(value)):
+        return multipart_carries_attack(parts)
+    if surface == "uri_path" and requests_secret_file(value):
+        return True
 
     dec1 = urllib.parse.unquote_plus(value) if ("%" in value or "+" in value) else value
     dec2 = urllib.parse.unquote_plus(dec1) if ("%" in dec1 and dec1 != value) else dec1
@@ -447,6 +509,11 @@ def value_has_strong_attack_construct(value: str, surface: str = "query", param_
         if dec2 is not dec1 and rx.search(dec2):
             return True
     return False
+
+
+def any_header_carries_attack(rec: Dict[str, Any]) -> bool:
+    """Scanners also inject into headers that the request text for grading leaves out, such as `X-Same-Domain`."""
+    return any(value_has_strong_attack_construct(v, surface="header", param_key=k) for k, v in rec.get("headers") or ())
 
 
 def refine_field_langs(value: str, default_langs: List[str]) -> List[str]:

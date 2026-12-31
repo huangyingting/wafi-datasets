@@ -127,6 +127,9 @@ sources:
     split:
       strategy: hash_endpoint
       drop_benign_injections: true  # About 1,500 `/ sleep(15) /` injections are filed as benign upstream.
+      # A scanner's whole crawl carries the attack label. About 16,400 of those requests, such as `GET news.yahoo.com/`,
+      # are ordinary in every field; they reached no training value but counted as missed attacks in every request-level figure.
+      drop_attacks_without_payload: true
 
   modsec30d:
     enabled: true

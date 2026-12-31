@@ -19,6 +19,7 @@ class SplitPolicy:
     val_start: Optional[str] = None
     temporal_start_year: Optional[int] = None
     drop_benign_injections: bool = False
+    drop_attacks_without_payload: bool = False
 
 
 @dataclass(frozen=True)

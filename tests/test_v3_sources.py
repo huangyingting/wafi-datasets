@@ -23,7 +23,14 @@ from wafi_datasets.core.http_wire import normalize_http_bytes
 from wafi_datasets.core.http_wrap import wrap_text
 from wafi_datasets.core.io_zstd import ZstdJsonlWriter
 from wafi_datasets.core.registry import load_registry
-from wafi_datasets.core.taxonomy import TaxonomyResolver, is_unmistakable_injection, value_has_strong_attack_construct
+from wafi_datasets.core.taxonomy import (
+    TaxonomyResolver,
+    any_header_carries_attack,
+    build_inspect_blobs,
+    is_strong_construct,
+    is_unmistakable_injection,
+    value_has_strong_attack_construct,
+)
 from wafi_datasets.generators.wafi_rare_families import WafiRareFamiliesGenerator
 from wafi_datasets.pipeline.format_twins import format_twins, hide_attack, php_serialize
 from wafi_datasets.pipeline.ml_export import (
@@ -34,6 +41,7 @@ from wafi_datasets.pipeline.ml_export import (
     clean_address,
     extract_http_values,
     is_mislabelled_attack_value,
+    load_verified_exam,
 )
 from wafi_datasets.pipeline.split import SPLIT_PRIORITY, _resolve_record_split
 
@@ -229,7 +237,84 @@ def test_a_mined_value_survives_the_trip_through_a_request(where: str, value: st
     assert any(_carries_known_payload(v, value) for _s, _k, v in extract_http_values(parsed, {"user-agent", "host"}))
 
 
-@pytest.mark.parametrize("uri", ["/blog%20/%20sleep(15)%20/index.php", "/a?q=1%20union%20all%20select%20null", "/x/..%2f..%2f..%2fetc%2fpasswd"])
+def _form(*fields: tuple[str, str, str]) -> str:
+    lines = []
+    for name, filename, content in fields:
+        extra = f'; filename="{filename}"' if filename else ""
+        lines += ["------WebKitFormBoundaryX1", f'Content-Disposition: form-data; name="{name}"{extra}', "", content]
+    return "\r\n".join([*lines, "------WebKitFormBoundaryX1--", ""])
+
+
+@pytest.mark.parametrize(
+    ("fields", "attack"),
+    [
+        ([("user", "", "admin"), ("pass", "", "Password123!"), ("submit", "", "Login")], False),
+        ([("file", "report.txt", "a1b2c3d4")], False),
+        ([("user", "", "admin' or 1=1-- "), ("pass", "", "x")], True),
+        ([("file", "test. php.jpg", "harmless")], True),
+        ([("file", "/tmp/sess_d8ew88tq", "harmless")], True),
+        ([("id' or '1'='1", "", "1")], True),
+    ],
+)
+def test_a_form_is_judged_by_its_fields_and_not_by_its_dashes(fields: list, attack: bool) -> None:
+    body = _form(*fields)
+    assert value_has_strong_attack_construct(body, surface="raw_body") is attack
+    assert is_mislabelled_attack_value(body, "raw_body") is not attack
+
+
+@pytest.mark.parametrize(
+    ("value", "attack"),
+    [
+        ("Mozilla/5.0 (Windows Phone 8.1; ARM; Trident/7.0; Touch; rv:11.0; NOKIA; Lumia 920) like Gecko", False),
+        ("Mozilla/5.0 (X11; Linux x86_64; rv:70.0) Gecko/20100101 Firefox/70.0 UNION ALL select NULL --", True),
+        ("Notification - {{watch_url}}", False),
+        ("/edit-profile/post.php/?action=edit&post={{ data.id }}", False),
+        ("/edit-profile/{{ data.icon }} UNION ALL select NULL --", True),
+        ("{{config}}", True),
+        ("JWT ${'x'.repeat(8000)}", False),
+        ('filename="shell.php"', False),
+        ('filename="../../../shell.php"', True),
+        ("0bNDCCR9O3XLuKenZS_Vw1XW" * 9 + "--+Tail", False),
+        ("0bNDCCR9O3XLuKenZS_Vw1XW" * 9 + "' or 4046=4046--+", True),
+        ('select * from x where a = \'{"_R":"/?q=rsohbpo92c\\\'"`\\\\\\\'"/rsohbpo92c/><rsohbpo92c/\\\\>"}\'', False),
+    ],
+)
+def test_what_looks_like_an_attack_only_by_its_format_is_not_one(value: str, attack: bool) -> None:
+    assert is_mislabelled_attack_value(value, "query") is not attack
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["/pixel' (function(){var a=new Date();do{var b=new Date();}while(b-a<20000);}()) '", "/openam/oauth2/..;/ccversion/Version", "/public/.aws/credentials"],
+)
+def test_attacks_that_once_had_no_pattern_are_attributed(value: str) -> None:
+    assert value_has_strong_attack_construct(value, surface="uri_path")
+
+
+@pytest.mark.parametrize(
+    ("value", "attack"),
+    [("1--", True), ("admin'-- -", True), ("https://rr3---sn-uxax.example/x", False), ("0-1-423787-6b41575f2b09cb59----1751363099209", False), ("<!-- wp:image -->", False)],
+)
+def test_dashes_are_an_sql_comment_only_where_one_can_stand(value: str, attack: bool) -> None:
+    assert value_has_strong_attack_construct(value) is attack
+
+
+def test_a_request_is_graded_after_two_decodings_and_with_every_header() -> None:
+    twice = {"uri": "/blog%2527%2520and%25200%2520in%2520(select%2520sleep(15)%2520)%2520--%2520/index.php", "headers": [], "body": ""}
+    assert is_strong_construct("wamm", *build_inspect_blobs(twice))
+    assert any_header_carries_attack({"headers": [("X-Same-Domain", "1||pg_sleep(20)--")]})
+    ordinary = [("Accept", "text/html,image/svg+xml,image/*,*/*;q=0.8"), ("Accept", "image/png,image/*;q=0.8,*/*;q=0.5"), ('{"events"', """[{"attribution":"//*[@id='nav-orders']/SPAN[2]"}]""")]
+    assert not any_header_carries_attack({"headers": ordinary})
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "/blog%20/%20sleep(15)%20/index.php", "/a?q=1%20union%20all%20select%20null", "/x/..%2f..%2f..%2fetc%2fpasswd",
+        "/blog%26sleep%2015%26/wp-login.php", "/'%22%3Cscript%3Ealert(1);%3C/script%3E/wp-login.php", "/blog/$%7B508169+800948%7D/x",
+        "/blog/5;URL='http://8501779237819759495.owasp.org'/index.php",
+    ],
+)
 def test_injections_filed_as_benign_are_recognised(uri: str) -> None:
     assert is_unmistakable_injection({"uri": uri, "headers": [], "body": ""})
 
@@ -240,6 +325,7 @@ def test_ordinary_requests_that_look_odd_stay_benign() -> None:
     for rec in (
         {"uri": "/edit-profile/{{ data.url }}", "headers": [("User-Agent", agent)], "body": form},
         {"uri": "/q", "headers": [], "body": "SELECT best option FROM list and sleep well"},
+        {"uri": "/q?code=make%20%26%20sleep%205", "headers": [], "body": "<script>alert(1)</script>"},
     ):
         assert not is_unmistakable_injection(rec)
 
@@ -251,6 +337,7 @@ def test_ordinary_requests_that_look_odd_stay_benign() -> None:
         ("/blog/index.php) UNION ALL SELECT NULL", "/blog/index.php"),
         ("/cgi-bin/../../etc/passwd", None),
         ("/wp-config.php.bak'", None),
+        ("/home/ubuntu/.aws/credentials'", None),
         ("/ordinary/path", None),
         ("q=1' or 1=1", None),
     ],
@@ -292,6 +379,22 @@ def test_quality_checks_notice_what_once_went_wrong(tmp_path: Path) -> None:
     for expected in ("distinct attack shapes", "one group holds", "supplies 100%", "both attack and benign", "attacked addresses", "outside train", "only 0 values in locked_holdout", "not UTF-8: 100%", "short benign values"):
         assert expected in text, text
     assert "DOCTYPE" not in text
+
+
+def test_the_verified_exam_is_final(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    cfg = load_registry()
+    spec = cfg.ml_profiles["semantic_cascade_v1"]["verified_exam"]
+    rows = load_verified_exam(cfg, spec, include_param_key=False, to_mask=lambda _langs: 1)
+    assert min(collections.Counter(r["label"] for r in rows).values()) > 900
+    assert len({r["value_sha256"] for r in rows}) == len(rows)
+    assert not [r["value"] for r in rows if r["label"] == 1 and is_mislabelled_attack_value(r["value"], r["surface"])]
+
+    with ZstdJsonlWriter(tmp_path / "exam.jsonl.zst") as out:
+        out.write({"value": "changed"})
+    with pytest.raises(ValueError, match="is final"):
+        load_verified_exam(SimpleNamespace(repo_root=tmp_path), {**spec, "path": "exam.jsonl.zst"}, include_param_key=False, to_mask=lambda _langs: 1)
 
 
 def test_php_serialize_writes_what_php_writes() -> None:

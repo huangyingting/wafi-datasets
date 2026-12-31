@@ -4,6 +4,7 @@ boilerplate UA/Referer exclusion, and length-shortcut audit.
 
 from pathlib import Path
 import json
+import shutil
 import yaml
 
 from wafi_datasets.core.registry import load_registry
@@ -237,6 +238,7 @@ def test_ml_shortcut_audit_passes_under_multiple_salts(tmp_path: Path):
         (repo_dir / "manifests").mkdir(parents=True)
         for p in (real_cfg.repo_root / "schemas").glob("*.json"):
             (repo_dir / "schemas" / p.name).write_text(p.read_text("utf-8"), "utf-8")
+        shutil.copytree(real_cfg.repo_root / "registry" / "exams", repo_dir / "registry" / "exams")
         for fn in ("taxonomy.yaml", "ml_profiles.yaml"):
             (repo_dir / "registry" / fn).write_text((real_cfg.repo_root / "registry" / fn).read_text("utf-8"), "utf-8")
         guard = json.loads((real_cfg.repo_root / "manifests" / "holdout_guard.json").read_text("utf-8"))

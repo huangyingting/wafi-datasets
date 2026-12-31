@@ -1,5 +1,6 @@
 """End-to-end tests for pluggable adapters, zero-leakage splits, Air-Gap dedup, and deterministic rebuilds."""
 
+import shutil
 import csv
 import json
 from pathlib import Path
@@ -173,6 +174,7 @@ def _build_mini_workspace(tmp_path: Path):
     (mini_repo / "registry" / "taxonomy.yaml").write_text(
         (real_cfg.repo_root / "registry" / "taxonomy.yaml").read_text("utf-8"), "utf-8"
     )
+    shutil.copytree(real_cfg.repo_root / "registry" / "exams", mini_repo / "registry" / "exams")
     (mini_repo / "registry" / "ml_profiles.yaml").write_text(
         # A dozen records cannot satisfy limits meant for the full dataset.
         (real_cfg.repo_root / "registry" / "ml_profiles.yaml").read_text("utf-8").replace("quality_checks: true", "quality_checks: false"),

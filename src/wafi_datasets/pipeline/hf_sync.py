@@ -13,6 +13,7 @@ Published HuggingFace Dataset layout (public, zero custom loader scripts):
     eval_temporal-*.parquet
     eval_fresh-*.parquet
     eval_formats-*.parquet
+    eval_verified-*.parquet
   splits/                          # Lossless Canonical HTTP v3 (.jsonl.zst) for WAF replay
     manifest.json
     {train,val,locked_holdout,eval_temporal,eval_fresh,api_security}/*.jsonl.zst
@@ -44,6 +45,7 @@ HF_SPLIT_RENAME = {
     "eval_temporal": "eval_temporal",
     "eval_fresh": "eval_fresh",
     "eval_formats": "eval_formats",
+    "eval_verified": "eval_verified",
 }
 HF_SPLIT_UNRENAME = {v: k for k, v in HF_SPLIT_RENAME.items()}
 
@@ -67,6 +69,7 @@ def render_hf_dataset_card(
     hold_n = splits_meta.get("locked_holdout", {}).get("total_rows", 0)
     fresh = splits_meta.get("eval_fresh", {})
     formats = splits_meta.get("eval_formats", {})
+    verified = splits_meta.get("eval_verified", {})
     temp_n = splits_meta.get("eval_temporal", {}).get("total_rows", 0)
 
     lines = [
@@ -101,6 +104,8 @@ def render_hf_dataset_card(
         "        path: data/eval_fresh-*.parquet",
         "      - split: eval_formats",
         "        path: data/eval_formats-*.parquet",
+        "      - split: eval_verified",
+        "        path: data/eval_verified-*.parquet",
         "---",
         "",
         f"# WaFi Datasets (`{repo_id}`)",
@@ -133,6 +138,7 @@ def render_hf_dataset_card(
         f"| `eval_temporal` | {temp_n:,} | {splits_meta.get('eval_temporal', {}).get('attack_rows', 0):,} | 0 | 0 | CVEs published in 2025–2026 |",
         f"| `eval_fresh` | {fresh.get('total_rows', 0):,} | {fresh.get('attack_rows', 0):,} | {fresh.get('benign_hard_rows', 0):,} | {fresh.get('benign_easy_rows', 0):,} | Sources that never enter `train` or `validation` (honeypots, PoCs, chat, docs) |",
         f"| `eval_formats` | {formats.get('total_rows', 0):,} | 0 | {formats.get('benign_hard_rows', 0):,} | 0 | Ordinary content in formats that attacks also use (legacy encodings, PHP-serialized data, DOCTYPE); tests false alarms |",
+        f"| `eval_verified` | {verified.get('total_rows', 0):,} | {verified.get('attack_rows', 0):,} | {verified.get('benign_hard_rows', 0):,} | 0 | Every answer was checked one by one; frozen, for final numbers |",
         "",
         "## Quick Usage",
         "",

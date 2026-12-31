@@ -24,7 +24,7 @@ import time
 import urllib.parse
 import zlib
 from pathlib import Path
-from typing import AbstractSet, Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import AbstractSet, Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -40,6 +40,7 @@ from wafi_datasets.core.taxonomy import (
     has_attack_syntax_char,
     has_fallback_attack_operator,
     is_plain_external_url_or_path,
+    multipart_parts,
     refine_field_langs,
     value_has_strong_attack_construct,
     value_skeleton,
@@ -416,9 +417,12 @@ def _run_shortcut_audit(
 
     train_val_hashes = {r["value_sha256"] for r in rows_by_split.get("train", [])}
     eval_hashes: Set[str] = set()
-    for sp in ("val", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats"):
+    for sp in ("val", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats", "eval_verified"):
         eval_hashes.update(r["value_sha256"] for r in rows_by_split.get(sp, []))
     train_eval_value_overlap = len(train_val_hashes & eval_hashes)
+    val_exam_overlap = len(
+        {r["value_sha256"] for r in rows_by_split.get("val", [])} & {r["value_sha256"] for r in rows_by_split.get("eval_verified", [])}
+    )
 
     # Verify zero Track A leak remained in train
     train_track_a_leaks = 0
@@ -476,6 +480,7 @@ def _run_shortcut_audit(
         "cross_track_dropped_during_export": cross_track_dropped,
         "train_remaining_track_a_leaks": train_track_a_leaks,
         "train_vs_eval_value_sha256_overlap": train_eval_value_overlap,
+        "val_vs_verified_exam_overlap": val_exam_overlap,
         "include_param_key_in_model_input": include_param_key,
         "metadata_auc_slot_method_only": slot_method_auc,
         "metadata_auc_slot_method_val": val_slot_method_auc,
@@ -490,6 +495,7 @@ def _run_shortcut_audit(
             and boilerplate_header_leaks == 0
             and train_track_a_leaks == 0
             and train_eval_value_overlap == 0
+            and val_exam_overlap == 0
             and auc_ok
             and len_ok
         ),
@@ -497,9 +503,21 @@ def _run_shortcut_audit(
 
 
 # Burp's reflected-input probe: `TOKEN'"`'"/TOKEN/><TOKEN/\>`. It only asks which characters survive, and upstream files
-# the same string under SSRF, path traversal, code and command injection.
-_CHARACTER_PROBE = re.compile(r"([a-z0-9]{8,12})['\"`\\]{2,8}/\1/><\1/\\>")
-_ONLY_A_VARIABLE = re.compile(r"\s*\{\{\s*[A-Za-z_]\w*\s*\}\}\s*")
+# the same string under SSRF, path traversal, code and command injection. Inside JSON every quote gains backslashes.
+_CHARACTER_PROBE = re.compile(r"([a-z0-9]{8,12})['\"`\\]{2,40}/\1/><\1/\\+>")
+# A scan template or a WordPress page left its variable unfilled. `{{config}}` and its like are attacks on the engine itself.
+_UNFILLED_VARIABLE = re.compile(
+    r"\{\{\s*(?!(?:config|self|_self|request|settings|app|session|this|cycler|joiner|namespace)\b)(?:data\.)?[A-Za-z_]\w*\s*\}\}"
+    r"|\$\{'\w'\.repeat\([\d\s*]+\)\}"  # The source text of a test that builds a long value.
+)
+# A line of an upload copied out of its form. Alone in a parameter it names a file and does nothing.
+_UPLOAD_LINE = re.compile(r"\s*filename=\"[^\"/\\;<>|&`$]*\"\s*", re.I)
+# `Trident/7.0; Touch` reads like `; touch` in a shell. Only known product tokens may follow the parentheses.
+_BROWSER = re.compile(
+    r"(?:https?://)?Mozilla/\d\.\d \([^()'\"<>|&`$]{4,160}\)(?: (?:[A-Za-z]+/[\w.]+|\(KHTML, like Gecko\)|like Gecko|Mobile|Safari))*\s*"
+)
+# A random token of a session: where it holds `--+`, decoding makes the start of an SQL comment.
+_OPAQUE_TOKEN = re.compile(r"[\w$+.-]{200,}")
 _RANDOM_TOKEN = re.compile(r"\b(?=[a-z]*\d)[a-z0-9]{8,}\b")
 _FIRST_OPERATOR = re.compile(r"[|;&`'\"<>$(){}\\]|\.\./")
 
@@ -511,7 +529,11 @@ _FRAGMENT = re.compile(
     re.I,
 )
 _ADDRESS_END = re.compile(r"[|;&`'\"<>$(){}\\*!^\[\]\s+]|\.\.|%[0-9a-f]{2}|--|//|0x", re.I)
-_SENSITIVE_NAME = re.compile(r"etc/|passwd|\.env|\.git|\.ini|\.conf|boot|cgi-bin|shell|eval|admin/exec|wp-config|web-inf|/bin/|alert", re.I)
+_SENSITIVE_NAME = re.compile(
+    r"etc/|passwd|\.env|\.git|\.ini|\.conf|boot|cgi-bin|shell|eval|admin/exec|wp-config|(?:web|meta)-inf|/bin/|alert"
+    r"|/\.(?:aws|svn|ssh|hg|docker|kube|azure|ht)|credentials|id_[rd]sa|actuator|\.bak\b|\.sql\b",
+    re.I,
+)
 
 
 def clean_address(value: str) -> Optional[str]:
@@ -537,13 +559,53 @@ def _fully_decoded(value: str) -> str:
     return value
 
 
+def load_verified_exam(
+    cfg: RegistryConfig, spec: Dict[str, str], *, include_param_key: bool, to_mask: Callable[[List[str]], int]
+) -> List[Dict[str, Any]]:
+    """The exam whose answers were checked one by one, as rows of the split `eval_verified`."""
+    path = cfg.repo_root / spec["path"]
+    if sha256_file(path) != spec["sha256"]:
+        raise ValueError(f"{path} changed: a verified exam is final, a correction needs a new version")
+    rows = []
+    for r in iter_jsonl_zst(path):
+        vsha, attack = r["value_sha256"], r["label"] == 1
+        if hashlib.sha256(r["value"].encode("utf-8", "replace")).hexdigest() != vsha:
+            raise ValueError(f"{path}: {vsha[:16]} does not match its value")
+        rows.append(
+            {
+                "record_id": f"verified:{vsha[:16]}", "source": r["source"], "split": "eval_verified",
+                "split_group": f"verified:{vsha[:16]}", "label": r["label"], "is_hard_benign": not attack,
+                "label_trust": "strict", "construct_grade": "n/a", "sample_weight": 1.0, "langs": r["langs"],
+                "lang_mask": to_mask(r["langs"]), "surface": r["surface"], "method": r["method"], "param_key": r["param_key"],
+                "value": r["value"],
+                "model_input": format_model_input(r["surface"], r["method"], r["param_key"], r["value"], include_param_key=include_param_key),
+                "is_augmented": False, "difficulty_tier": "medium", "value_sha256": vsha, "source_raw_sha256": vsha,
+                "payload_skeleton": f"verified:{vsha[:16]}",
+            }
+        )
+    return rows
+
+
 def is_mislabelled_attack_value(value: str, surface: str) -> bool:
     """Values that an attack request carries but that inject nothing themselves."""
     text = _fully_decoded(value)
-    if _CHARACTER_PROBE.search(text) or _ONLY_A_VARIABLE.fullmatch(text) or _FRAGMENT.fullmatch(text.strip()):
+    if _CHARACTER_PROBE.search(text) or _FRAGMENT.fullmatch(text.strip()):
+        return True
+    if _BROWSER.fullmatch(text) or _UPLOAD_LINE.fullmatch(text):
+        return True
+    if (
+        _OPAQUE_TOKEN.fullmatch(value)
+        and value_has_strong_attack_construct(value, surface=surface)
+        and not value_has_strong_attack_construct(value.replace("+", "_"), surface=surface)
+    ):
+        return True
+    rest = _UNFILLED_VARIABLE.sub("x", text)
+    if rest != text and not has_fallback_attack_operator(rest) and not value_has_strong_attack_construct(rest, surface=surface):
         return True
     if surface != "raw_body" or value_has_strong_attack_construct(value, surface=surface):
         return False
+    if multipart_parts(value):
+        return True
     letters = re.sub(r"\s", "", text)
     return len(letters) >= 60 and len(re.findall(r"[a-z]{4,}", letters)) < len(letters) / 40
 
@@ -995,6 +1057,11 @@ def run_ml_export(
     # Extract eval splits FIRST (eval_temporal -> locked_holdout -> val) so we can guarantee
     # 0 value_sha256 leakage from eval into train!
     protected_eval_value_hashes: Set[str] = set()
+    exam_verified: List[Dict[str, Any]] = []
+    if prof.get("verified_exam"):
+        exam_verified = load_verified_exam(cfg, prof["verified_exam"], include_param_key=include_param_key, to_mask=taxonomy.langs_to_mask)
+        protected_eval_value_hashes.update(r["value_sha256"] for r in exam_verified)
+    exam_values = {r["value_sha256"] for r in exam_verified}
     rows_by_split: Dict[str, List[Dict[str, Any]]] = {}
     cross_track_dropped = 0
     eval_overlap_dropped = 0
@@ -1054,6 +1121,8 @@ def run_ml_export(
         hard_ben_rows: List[Dict[str, Any]] = []
         easy_ben_rows: List[Dict[str, Any]] = []
         seen_val_sha: Set[str] = set()
+        # Models are chosen on `val`, so it may not hold a question of the verified exam either.
+        kept_out: AbstractSet[str] = protected_eval_value_hashes if is_train else exam_values if split_name == "val" else frozenset()
 
         atk_path = splits_dir / split_name / "attacks_in_scope.jsonl.zst"
         train_skel_counts: collections.Counter[str] = collections.Counter()
@@ -1167,7 +1236,7 @@ def run_ml_export(
                         reason = "also in an external benchmark"
                         continue
                     vsha = hashlib.sha256(clean_val.encode("utf-8", "replace")).hexdigest()
-                    if is_train and vsha in protected_eval_value_hashes:
+                    if vsha in kept_out:
                         eval_overlap_dropped += 1
                         reason = "also in an exam"
                         continue
@@ -1311,7 +1380,7 @@ def run_ml_export(
                         if ben_val_skel_counts[bskel] >= ben_skel_cap * (8 if generated and is_train else 1):
                             continue
                     vsha = hashlib.sha256(clean_val.encode("utf-8", "replace")).hexdigest()
-                    if is_train and vsha in protected_eval_value_hashes:
+                    if vsha in kept_out:
                         eval_overlap_dropped += 1
                         continue
                     if vsha in seen_val_sha or label_of.get(vsha, 0) != 0 or (vsha, "benign") in wrong_labels:
@@ -1556,6 +1625,9 @@ def run_ml_export(
             flush=True,
         )
 
+    if exam_verified:
+        rows_by_split["eval_verified"] = exam_verified
+        print(f"[export-ml] eval_verified  : total={len(exam_verified):7,} (attack={sum(r['label'] for r in exam_verified):6,})", flush=True)
     if exam_formats:
         rows_by_split["eval_formats"] = exam_formats
         print(f"[export-ml] eval_formats   : total={len(exam_formats):7,} {dict(collections.Counter(r['split_group'][12:] for r in exam_formats))}", flush=True)
@@ -1564,7 +1636,7 @@ def run_ml_export(
 
     # Write Parquet shards + compute per-split & per-language stats
     splits_manifest: Dict[str, Any] = {}
-    for sp in ("train", "val", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats"):
+    for sp in ("train", "val", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats", "eval_verified"):
         if sp not in rows_by_split:
             continue
         rows = rows_by_split[sp]

@@ -79,7 +79,7 @@ def test_hf_bundle_staging_produces_valid_dataset_card_and_splits(tmp_path: Path
     fm = yaml.safe_load(parts[1])
     data_files = fm["configs"][0]["data_files"]
     split_names = [d["split"] for d in data_files]
-    assert split_names == ["train", "validation", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats"]
+    assert split_names == ["train", "validation", "locked_holdout", "eval_temporal", "eval_fresh", "eval_formats", "eval_verified"]
 
     # Verify expected staged paths exist
     assert (stage_dir / "data" / "train-00000.parquet").exists()

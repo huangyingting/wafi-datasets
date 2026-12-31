@@ -38,7 +38,7 @@ uv run wafi-ds pull-hf --repo-id huangyingting/wafi-datasets --what all
 
 # Or reproduce 100% locally from raw upstream data (every source is fetched at a pinned revision)
 uv run wafi-ds fetch
-uv run wafi-ds build --snapshot-tag v3.2
+uv run wafi-ds build --snapshot-tag v3.3
 
 # Publish a public HuggingFace Dataset snapshot (supports --dry-run)
 uv run wafi-ds publish-hf --repo-id huangyingting/wafi-datasets --dry-run

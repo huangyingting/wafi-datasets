@@ -40,11 +40,13 @@ from wafi_datasets.core.io_zstd import (
 from wafi_datasets.core.models import RegistryConfig, SourceSpec
 from wafi_datasets.core.taxonomy import (
     TaxonomyResolver,
+    any_header_carries_attack,
     build_inspect_blobs,
     classify_benign_hard_subtype,
     is_strong_construct,
     is_unmistakable_injection,
     payload_skeleton,
+    requests_secret_file,
     uri_path_skeleton,
 )
 
@@ -479,9 +481,15 @@ def run_split(cfg: RegistryConfig, zstd_level: int = 2) -> Dict[str, Any]:
                         if eval_scope == "in_scope":
                             # A source that states its own payload needs no pattern to confirm it. Grading such values by
                             # the patterns kept exactly the attacks that the patterns miss out of training.
-                            strong = bool((rec.get("meta") or {}).get("attack_value")) or is_strong_construct(
-                                spec.name, short_raw, short_dec, cookie_raw, cookie_dec
+                            strong = (
+                                bool((rec.get("meta") or {}).get("attack_value"))
+                                or requests_secret_file(str(rec.get("uri") or "").split("?", 1)[0])
+                                or is_strong_construct(spec.name, short_raw, short_dec, cookie_raw, cookie_dec)
+                                or any_header_carries_attack(rec)
                             )
+                            if spec.split.drop_attacks_without_payload and not strong:
+                                counts["dropped_attacks_without_payload"] += 1
+                                continue
                             construct_grade = "strong_construct" if strong else "minimal_probe"
                             pkey = f"{spec.name}:{eval_split}:{rec['attack_class']}:{pskel}"
                             is_p_uniq = pkey not in payload_seen

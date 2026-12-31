@@ -28,3 +28,186 @@ b77cc6d1f31502f63f7bde94da9b8ac5c5875b0c15e1ad481d2bf61ab43ec3fb	waftester	attac
 fb6d8f0aafa1054c291b755c0bad68ab734685cf4990ae2c74374b92d9e68003	modsec30d	attack	read by hand after the rule engine and the model both disagreed with the label
 b56d2088a934c710aeea14225e98b6eade718a8724655aaa3dfcde10bd683798	crs_regression	benign	read by hand among the benign val values that the model scored highest
 3a114d1e3ce58eb658099abbade873643ed102fce6cfc97330ebef81be31f653	hf_aiwaf	benign	read by hand among the benign val values that the model scored highest
+00684c230593cf725bc32db407a18574e0c53f7eb7a048fe768b5ab042797a0b	modsec30d	attack	read by hand: an ordinary text, page or address
+007ddb6888535bc5b1138e24354ec290f1999dfec3f351890203e8861b591822	crs_regression	attack	read by hand: a keyword alone
+00ece8482d3c3fc05b07161aacff6cafc6c330b9cf7f34e9c9e71cf9157c1730	github_security_tests	attack	read by hand: names or describes an attack in words
+01a18c7de84fa2247bc8aefb4b3d2d8d0e52fa5a97a7c67685aa55766b2e84d9	github_security_tests	attack	read by hand: names or describes an attack in words
+01b9252fcc86cb738dfda8cb15f6919f32e161c6f205e396fdddf59376d3061d	waftester	attack	read by hand: protocol text, not a value that attacks
+052160eb490af48ea0fe41f99fd3428e520218a20535756b57baabe53e143672	modsec30d	attack	read by hand: an ordinary text, page or address
+05fde370fadbdc801c8729cddb29e72898b36a43b9f06a2e44a55cace48cf768	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+06e55b633481f7bb072957eabcf110c972e86691c3cfedabe088024bffe42f23	wafi_rare_families	attack	read by hand: a keyword alone
+087c7fb27cb8062cf0495b941773db01ea3a4b97b8940a2ead6986d837eb6388	metasploit_requests	attack	read by hand: names or describes an attack in words
+0882957c52760cc389ee03e1499c0d47c91ea5dc916a48907c250b9c5415d93a	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+0919d1f4ae0e5e21cbb109ab2db21f568d2dce2a993304d7fdf69bf402991187	github_security_tests	attack	read by hand: names or describes an attack in words
+0c7e5906ad6e6945eec024c271fb23eedf8a00b6d5190ba5758393245f0f8274	github_security_tests	attack	read by hand: a keyword alone
+0d10bb58553fdab8dd5f42b55a65b5c8513fb1254f38c577a971e62535530f73	crs_regression	attack	read by hand: a keyword alone
+102db9a1fef2fc3337131098388b9ede2633140842d85f9796cbbe13c3557c27	github_security_tests	attack	read by hand: names or describes an attack in words
+11779695bbd034c32f343c0802dfc7afec73bd728b4c1e54db2ebd095a19a021	wamm	attack	read by hand: a random session token
+136f362edd01c32c75acc48417309da00da4d3aaa1f3ea06682574027eb19386	community_payloads	attack	read by hand: ordinary code or data without an injection
+14004c72f693c41576cca887305acaa7d6eec071ce995e1b4a2c2eb008d6c950	github_security_tests	attack	read by hand: ordinary code or data without an injection
+164596a0acb63dc53fa55bf0d4b44d0fa160fc751245eecf23ea7c8884e94f60	wamm	attack	read by hand: a random session token
+18066810de8531b69ed5d940266cffdf0358e06b3f6e6a9ee62c7e2e4c57c5f2	waftester	attack	read by hand: protocol text, not a value that attacks
+1837b7958caed7f50fca892b9230c54a4be18508a9f6c3718af74e0ceefe8fe5	github_security_tests	attack	read by hand: ordinary code or data without an injection
+18dabfddb454420f2a9f621b1bd485e9aaac9f76dd4e9dd8e7f8140662208f64	github_security_tests	attack	read by hand: names or describes an attack in words
+1b44d4bafeff6e0046bc3c52f774682bb7f84858e12eef2bfe43d085a9690c74	github_security_tests	attack	read by hand: names or describes an attack in words
+1c69c5999852f98d0069d3b00d742ffbd4486119a4cf23e39bdaf6afb33ced84	github_security_tests	attack	read by hand: ordinary code or data without an injection
+1d424dfb9563f80cc17258371e1adec85d7df956f0de6f8c839ea32939ac0ee8	nemesida	attack	read by hand: a fragment or placeholder without a payload
+1ebc05d7c35dd2151de75580f126724713d235ca124e746cf2cbc33fe158f3fb	metasploit_requests	attack	read by hand: a keyword alone
+203a150d3063f2f99dd136d64837c2f6b7c5f7d21bc7e7c0400750e84a2764d6	waftester	attack	read by hand: protocol text, not a value that attacks
+20a770239577e89b2f66cff1e492f1dcfbae35315194385648ef5be44ccbd446	github_security_tests	attack	read by hand: names or describes an attack in words
+214650afe94c969c874f3f3e9fc20393a0bfabebd4144ed8323c146400d83e3a	github_security_tests	attack	read by hand: names or describes an attack in words
+22eee7378ff95f1a894c88f091512c32578b179bc27f7449dbb32e7e0139ca37	github_security_tests	attack	read by hand: names or describes an attack in words
+24eb13289ad6776c459542f1eadbbb7485b6a3869729b37bc726a45bb2c63886	payloads_curated	attack	read by hand: ordinary code or data without an injection
+280791b0c7fa1e4c347ab7bcf7dbfbda47f70515852b621fb2aa95a448b64a42	payloads_curated	attack	read by hand: ordinary code or data without an injection
+2ab31d0d54c040aafd07ef7fffb6e995f9f3b611aa0a28b3036144a87cfdd724	github_security_tests	attack	read by hand: names or describes an attack in words
+2b00aa68aead0e6276244bc8798ac4268c80e7fea0533498da7ef4f9b2f966af	github_security_tests	attack	read by hand: names or describes an attack in words
+349c73d5c992cbaf1b0cacda126e0895acd959ced3245027f89524d345e1da70	github_security_tests	attack	read by hand: names or describes an attack in words
+34db58bafbe528f5a2ebf90caf32b0ddf7454e2a32f1a15716d8c04a2a07878a	github_security_tests	attack	read by hand: names or describes an attack in words
+36740cbd758e2928da0baf788273832874a34d9c85f45188a0d17cc4def3d0f9	github_security_tests	attack	read by hand: names or describes an attack in words
+3cb628f1e5c7732c74910800a94e80247344a1eb9a826832d1535a9fbe7acf16	modsec30d	attack	read by hand: an ordinary text, page or address
+4194d1706ed1f408d5e02d672777019f4d5385c766a8c6ca8acba3167d36a7b9	wafi_rare_families	attack	read by hand: a keyword alone
+41b63820a5636c1bd63ad38ebf315a27dadc34d609f54e9d399b43ec32cb12bd	github_security_tests	attack	read by hand: ordinary code or data without an injection
+438c86031cac52b9b8b8ee7b5f7a3debef01936e330ae443c83d9ec02915bec2	github_security_tests	attack	read by hand: names or describes an attack in words
+43b1760eb06143e8c62abe05592d6483fe916f147c099eda01d998397d567198	github_security_tests	attack	read by hand: names or describes an attack in words
+458e6ca8b8da5b3c708b7bd891ff23919165d73bb0d2b6423dcaee05d6fe1178	github_security_tests	attack	read by hand: ordinary code or data without an injection
+479fd0277b1fa517af5b416f75e49d70536f9b4ef9f292ae3778bede2ee2ab75	github_security_tests	attack	read by hand: names or describes an attack in words
+4a0b379c9d7f99fffe44ff768c07e3d404a704c5c7ad5ce04feba227d2829a22	nuclei_vulns	attack	read by hand: ordinary code or data without an injection
+4cef2b42b55dc76658f57328212a7bf90c299e3e3ce93d11d3150acb24e50bad	wordpress_scans	attack	read by hand: an ordinary text, page or address
+4d13933c5382ab7de131bd8b90cb51ebfab11795d2bd9f13d8d6113f22de8d2f	github_security_tests	attack	read by hand: a keyword alone
+4d2f7b98d4ab50afe490b0a5d94ad22fe38864b15f3e0563eb3154ee027bbc26	crs_regression	attack	read by hand: a keyword alone
+4e6c4520c760dd17c0b01ea4c16e6705160b43e97228dcb24f7b9a927fc76f28	nemesida	attack	read by hand: a fragment or placeholder without a payload
+4e9c98e3a094e76e696ee07726c580f7a5d2a4983bee58da25809ab646117f47	github_security_tests	attack	read by hand: ordinary code or data without an injection
+58a9857d80103144b654b4b9cbd8bf41441630dcda342c84b71c5ece6e746729	github_security_tests	attack	read by hand: names or describes an attack in words
+590720ba7c94057a5204e70d135573872fe2dd8a8b4c8eaea184849cc04c865a	github_security_tests	attack	read by hand: names or describes an attack in words
+599aeae9c3ce30d22a63bd13a4d0bccabb56180afb72599deb002f3eda7fff74	github_security_tests	attack	read by hand: names or describes an attack in words
+5bca487b86c847fec53610742698c48f945780cae29d25b68f1c2724b9a683c2	github_security_tests	attack	read by hand: ordinary code or data without an injection
+61c15115fef9aee4abb67358be6d6922520bde9e420d4b91a07e41f3a0f7cd7a	github_security_tests	attack	read by hand: names or describes an attack in words
+61e85c7085d73be49fdf76f1a8097374c4542151c82c99a5519041108bd53c3a	wamm	attack	read by hand: a random session token
+62ea54374b44c972af1c0220d44ecb4d0388e7d5084741f1ee9aca4481a35c0d	wamm	attack	read by hand: a random session token
+634f05ee71b0819ec944aea404e664c878e9071dd7880940863cd70a54b73df3	github_security_tests	attack	read by hand: names or describes an attack in words
+6575ca8b92ef9b235ed1f6c3c6c63886067e966e012bf3971ff6e96fb02af78a	github_security_tests	attack	read by hand: names or describes an attack in words
+6a9f63fed07a90fda174dc9de81dcfe41d35c3141aaada07fc76b6e7025faa82	github_security_tests	attack	read by hand: names or describes an attack in words
+6d0741b382bb9df1437cb85794c1ec35ffe11bbae3bd5a02d4fab601e5edc5e0	github_security_tests	attack	read by hand: names or describes an attack in words
+6f12024e8304fa915ee054a29997dc152ecee7c40dc7a6e18098c73398e280d3	github_security_tests	attack	read by hand: names or describes an attack in words
+70263ca7961ca66b100f827c54f69dc0cad68d53d37f9ba8d8a68ce815d0bd34	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+74cd16e597f1fad3f91e7d69b189079f3c77213565df87f40df27f9512ccb611	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+7665e73a12869df780126fa0664f0a73c07455e8592a5035c66b9bbd9638ddd3	waftester	attack	read by hand: protocol text, not a value that attacks
+7843a15c8d14c4898c15c066223ee8ae51e6b08acf1c5ef7a9f165884f3dcba9	modsec30d	attack	read by hand: an ordinary text, page or address
+78697c0a302de2f24fb6d9388582d2148038924dffb8a640f86ec8ebc877b8e8	github_security_tests	attack	read by hand: names or describes an attack in words
+79f0e0bc5953722da7407927179f0406c02238c8ff1375feddb9280df8d5c7e9	wamm	attack	read by hand: an ordinary text, page or address
+7aa9e951a765072132f169e9b9cc1bc9fc49c4018e8e2e5272ab66f7933ffd15	waftester	attack	read by hand: protocol text, not a value that attacks
+7d830f9bbb86ac1ef6da0b5cd465b5d7146a11db1d8d2bb6776a6d63315d7ea3	github_security_tests	attack	read by hand: names or describes an attack in words
+7e0bd6ed2090ceb039f55a543ce9d7bdc647fec332a2afd2b692e3fa4c9e93d4	waftester	attack	read by hand: protocol text, not a value that attacks
+7e97db9da2f40a2615d77616f3ba4d9abebd7ef10c578d9f992d5ef0bb08db65	github_security_tests	attack	read by hand: names or describes an attack in words
+89eccbec1841b49104b72715ea47fc9f7e4785bb8f5d850e5f40e00691e6a9d7	waftester	attack	read by hand: protocol text, not a value that attacks
+95dc392c5e4ce948c5e89a75c90bca4bd876dc09b70a6db0ec775e03d0815a88	github_security_tests	attack	read by hand: ordinary code or data without an injection
+96d0d5b1d08f8cdc36c0e591fdeb6b2d11e2f473b9e2d959aa5536472837d2aa	modsec30d	attack	read by hand: an ordinary text, page or address
+970a6f4ecee0b7e331733948ffd8bd5c7ca0f02d4156243a950904bd3f757fa1	github_security_tests	attack	read by hand: names or describes an attack in words
+981f46a89ecbf8ce39577524c4b663b18aa3b44ce830d6e8edd8f1def22a818c	github_security_tests	attack	read by hand: ordinary code or data without an injection
+9b7baadcf10e731008d74ed4aee7b320b6bd81d8251cf24e5c5bdbdac8c7d578	crs_regression	attack	read by hand: a keyword alone
+9d0d089688bf77d00e5d70c633152ba420b2f4d3523750d9315fadb751149f97	wstg_examples	attack	read by hand: names or describes an attack in words
+9ef2a5ce165fd89b155135a835cb78f00c626c9f6396fdb19fa26b2ef5bd0f66	github_security_tests	attack	read by hand: names or describes an attack in words
+a1f3fbf1679731ee7429d380f72e61316527853c5bdb807d6391ed9a409b3f51	modsec30d	attack	read by hand: an ordinary text, page or address
+a7f5f505c54307d60824fc60dafb3613a8a2fe35845cb4810a22bed155d246da	github_security_tests	attack	read by hand: names or describes an attack in words
+a81f98c902e65f3255b6575c8cfd6dd03e0fe61b1c921760c2604ec725a02a19	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+a8c833b30f0cd83da0c25c7c5356e4ee66f6dc9b1ede543fad77388969cb0dc6	crs_regression	attack	read by hand: a keyword alone
+a9ca6725d963f4f79531e355895052cbcc627ab4531283cea810986967c6b4ae	github_security_tests	attack	read by hand: names or describes an attack in words
+ad1670309c055fc32ce9f80aeabc87361d6f248c7b90382e802ca723649dc62a	github_security_tests	attack	read by hand: ordinary code or data without an injection
+aeb461be58b8cbed67f4e0bf9379fb11b225d4355a770f294caac605669964d8	github_security_tests	attack	read by hand: names or describes an attack in words
+b02466d2f906111f6cbd45f580219f5e8021736c485cd5b3288c09321b058498	metasploit_requests	attack	read by hand: an ordinary text, page or address
+b12a0007c11d4aa7765375a9b5e1441b6b24fff3590f8ffc0f9f22d27774593e	payloads_curated	attack	read by hand: ordinary code or data without an injection
+b18d077156ba3ca87072d3fc556ab362a9bdf4b4f49a4fb18730f1829f023811	modsec30d	attack	read by hand: an ordinary text, page or address
+b1dc31b29048b07f8e21b2f170790ab6e32014ef2d3fbe1c6c7cde62420a9c14	github_security_tests	attack	read by hand: ordinary code or data without an injection
+b37d68e684250a6ad27b4ace339d184d79562e2dca654bd9900676bb841ec8dc	modsec30d	attack	read by hand: an ordinary text, page or address
+b3b330e1e834d1cfd8009af94c473286f8628b1393e71f0d64cc09c0378d2bd6	github_security_tests	attack	read by hand: names or describes an attack in words
+b4171af56ed26442912da97ee8d9d77f062775b2c39cd6d039b46998cac83952	github_security_tests	attack	read by hand: names or describes an attack in words
+b427af7a01877871196f6407faeca0024bca398f17d6d4a63281b2643c5fd326	github_security_tests	attack	read by hand: names or describes an attack in words
+b82e8b5b758888a0fc01a0a6e11eb3d1c30d7ecb6898be475b8bf01fc51f5a2d	github_security_tests	attack	read by hand: ordinary code or data without an injection
+b9535c0b99c5627c3817609e69921bea932abbac89e5cae1420dada94ae7a214	wamm	attack	read by hand: a random session token
+ba32056e112dcae4c03b02243a75e778adb7439311ff79a8b31ad340155c62e1	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+ba36dc8219d91576d02f685685e33852e08caf470e81d1d7a93816da1f4efc09	github_security_tests	attack	read by hand: names or describes an attack in words
+bd0a30d93beb67701e2005c17398a329994799f61327937e448b609d01d7c90a	community_payloads	attack	read by hand: names or describes an attack in words
+bd8f4e1ef559f0afda21f72b5f2672847cb583d5383478956a28335b72ccf6f4	modsec30d	attack	read by hand: an ordinary text, page or address
+befa46372478a1ad14a8168961a89ced1b6c0c1a08f608e1de08526899c0a916	github_security_tests	attack	read by hand: names or describes an attack in words
+c31f42c7ec1698cb023583ba9e720afa48e3a3d489083146444741e736a076ce	github_security_tests	attack	read by hand: names or describes an attack in words
+c37b4390eb988ebdec835fb238d0b3ad8d60ac0fd84712c8b89fb161ba27562f	github_security_tests	attack	read by hand: names or describes an attack in words
+c63b6ae0c6845a8f1248c0705e13a73515b608a82bb3d77e84ed8572d2e38bb6	github_security_tests	attack	read by hand: ordinary code or data without an injection
+c6e08a497a2ad4803de6f20d4e72288e78181298367cd582ca3cf3400833c1b6	github_security_tests	attack	read by hand: names or describes an attack in words
+c8090f7de0361b44c64bf77aac435551e617da21847b61bc1449f2e38cc32a52	metasploit_requests	attack	read by hand: a keyword alone
+c98038693e932518b5ae74e196966b38bbc1fc639d90674ebcbf7bf53dd76efb	wamm	attack	read by hand: an ordinary text, page or address
+ca324eb4f7b94e5ecc7507dd32442477dc2c6392de0eb768f1be69852767f732	waftester	attack	read by hand: protocol text, not a value that attacks
+caa83165412f2ef0fde48fb135415a81ae13a59004e6868d1ce910a6c6592430	github_security_tests	attack	read by hand: names or describes an attack in words
+cc869a815e6c9903503ee9783bade424ede3e7d9e5a2f2e7f110298a44b618e6	github_security_tests	attack	read by hand: names or describes an attack in words
+cce2f9b9b05b38812939e5fbb9e028865c38e9d96f8217dccd103e03b4e13b23	github_security_tests	attack	read by hand: names or describes an attack in words
+d38fc27c799f1ea5cfba258ce4a7fa2f11cf1344a953b13220a1f468478fe614	github_security_tests	attack	read by hand: ordinary code or data without an injection
+d8abe05c712991662a027ad4a56d879bfa784c99d26c80e4001e2888935f641d	metasploit_requests	attack	read by hand: names or describes an attack in words
+d97b3dc3195a0ce958f545d0bdbafca06293f182706b675fe7842f5a9fe2f9a7	modsec30d	attack	read by hand: an ordinary text, page or address
+e14f2c22f4bc96e3e209ae91dd7914a69f7315659f47972a036a962f5f3848a9	github_security_tests	attack	read by hand: names or describes an attack in words
+e16902f65d6d9aeec441f40a455e8471ef8fc32284bf644e2306f77e6af1be28	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+e2d207df67654b61ec0224e47369c97ce61345eafd46a1e99bc39fb45fbfa64e	community_payloads	attack	read by hand: a keyword alone
+e2f29068896bf3265d495103624ee648506d00dd42c4272a610b3a72a3b63e4a	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+e53ac7e0e2160d2204f5c09eb2914643f5822f4dd9494fa7f7b589013bf5457a	wamm	attack	read by hand: a random session token
+e80b9b06b6f8fcc01d4e0b492bae0a1f797d53de3acdd23f2440b9a9bfe41410	github_security_tests	attack	read by hand: a keyword alone
+e8f4ec18ab260ca742e8cbfb0347b1cd05fd653ccf5eb228de3d46c3a8101838	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+e9cb4efc1cd9ecf56da9cff27d2c07f0f064bb3f0c24c647941d87cdfe603a11	metasploit_requests	attack	read by hand: names or describes an attack in words
+eafe6ab0f2ab627d53449afe35675674a92dbb63b87d1104bf4b52db662cf6c8	github_security_tests	attack	read by hand: names or describes an attack in words
+eeb7c14cfdcfbc4c0e8bcd5a75af694e78498f601aad95bfbc0555bc6ef94765	github_security_tests	attack	read by hand: ordinary code or data without an injection
+eee6976fd4dea06369b5e989e207377b6fff4e34884873d69e0b9df38b5a447d	github_security_tests	attack	read by hand: ordinary code or data without an injection
+ef6a07f723cdccc2e1524414955b527d8f181b9abe575374c6dece336cfb0980	metasploit_requests	attack	read by hand: a keyword alone
+f2c27e5dc4e12f0b3a9823b0419333587dac326b5f6c1c33c7d1c9e490fab060	metasploit_requests	attack	read by hand: names or describes an attack in words
+f3bcb57e2c511c60a64c4d68a63f138a7f65f35ac83c17b933e8a4dcf5e7911f	waftester	attack	read by hand: protocol text, not a value that attacks
+f51643802a33b98a9db2bcb08dad86312da3caba956ed0ce045e93e21ebf42fc	crs_regression	attack	read by hand: a keyword alone
+f80eea6315a9ef084258ea2fccb628a9b07b240726bfb1e2fed7a7bea2a7bc8c	github_security_tests	attack	read by hand: names or describes an attack in words
+f859e5a8845fc7f9a0f4e6f555763c686e3542e80fe4cf8071e07ea80678ace4	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+f8cce0d5952636ec27b8354c3f4523d37736f052f2c7772c9744d22b3c00f351	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+fc9c9090331aba0449f347d4611b0909ecea177a3986681d64aaea07332a5496	waftester	attack	read by hand: protocol text, not a value that attacks
+fcf90a9b6e4f20d8b069283de0e6d449f4ddc29e52f653540f5a3c160379a640	github_security_tests	attack	read by hand: names or describes an attack in words
+fe476fe418883349a4d4e9a47e593c4a5d0568f8abe36c065fb7047385cdfec2	github_security_tests	attack	read by hand: names or describes an attack in words
+ff5852b979d958ec277de7f8cebf1509c5ba246c8b23ba8d013f5599cbc90d51	github_security_tests	attack	read by hand: names or describes an attack in words
+ffee8a5f80f44a49671a381d08bf37e7679181afa8fd669e7d2584906275e6ac	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+fff29610f3db7c0d238887fea778d482f7893e86b88966ea8a9ce88a59b1fc98	modsec30d	attack	read by hand: an ordinary text, page or address
+0267c04ba74bc0d1ca178b17bcfd0f4e1d47e5c6c5d2663fcafae1faf4550c7b	github_security_tests	attack	read by hand: ordinary code or data without an injection
+151c86708dfbdf5337d7bd42fac81f77bf2b53c576a4a57fd6eea3ddbf15c603	github_security_tests	attack	read by hand: names or describes an attack in words
+167980a8e48e1570cf8cd0443d86f81aaf80d1c3035447a311cd140bc37dfa79	github_security_tests	attack	read by hand: names or describes an attack in words
+1d3c1f0afcd5e8492a67d9f5d362f05fe10e529aa5a493056aa0e46665005947	waftester	attack	read by hand: protocol text, not a value that attacks
+2d1dd8d4d09444f03568c2ddfeeed1981855b81870fe7fe4dc23825b3400f04a	github_security_tests	attack	read by hand: names or describes an attack in words
+39abc3120490f1f709541d282269e6e117f8c99f56c9c384ad210fcb63aa8c8a	github_security_tests	attack	read by hand: ordinary code or data without an injection
+3d64c0b985d05e17b62d41d60e278a8eeb62db06e514e2a70d905624a4228d2d	github_security_tests	attack	read by hand: ordinary code or data without an injection
+3ebf053ae59dcbba68c49b95d3fbbe8de10e4545a03429b10fcb43af18a9d160	waftester	attack	read by hand: protocol text, not a value that attacks
+52e05a07fbf1c1ba0e7735ba834079ed271c83273e062306a36d11ae3d57c1b4	github_security_tests	attack	read by hand: names or describes an attack in words
+5ae3aa4384e4e4ac204f59e06512773373352c3495d4b106b55de0523bee9dd5	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+5dd2de5711b3ba796b2ed5fcc4901f2ab03fc2b6191a1178052b48138b1cb293	github_security_tests	attack	read by hand: names or describes an attack in words
+601bb7a83576cca73448ed4f79815a379b2d183748eae7898d8e6718fccb2d66	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+6bb9f74728f20ee7e483a74f78001a4d20406d09e521308530c8550fd8537557	nuclei_cves	attack	read by hand: an ordinary text, page or address
+7299dcd4be7ce26a08fb88619fa7c25c9b9f0ec38f6b732e50182125950d4c1c	github_security_tests	attack	read by hand: ordinary code or data without an injection
+7aa987b10b0f541976ae5cc3b6b327adaea8aa2c5b6744ab34ba1dc16b8f0d80	github_security_tests	attack	read by hand: ordinary code or data without an injection
+7fa506904ccecc9afcb4df5bc89224cc4aebd2b75165952e055ce171ab16bc34	modsec30d	attack	read by hand: an ordinary text, page or address
+8d36f7616c2bdff60bb90356d2509007e483f1f70f0b2ff1f381b5282ceb1b01	github_security_tests	attack	read by hand: ordinary code or data without an injection
+95938c0ad6b49bb317af730d93edb5a36a97d66f9c782c65936c7421a3f302f0	github_security_tests	attack	read by hand: names or describes an attack in words
+9c5ee0b8d7cfe0d50cfead088b156f37a4cae04e47b58a43ab8191c4ae4ae9fa	github_security_tests	attack	read by hand: ordinary code or data without an injection
+a0d903b2e00a64172b256e3704f5ef1bf6c4c3248420452de42fc5900a556ebe	nuclei_cves	attack	read by hand: an ordinary text, page or address
+a77a2cd35ba699cedf46b5b646c3ee82af13dd56da2b62eeca87740d6b59f8a1	waftester	attack	read by hand: protocol text, not a value that attacks
+abc0acd2d6b49e18c131173b69ae3bcf5eff3f2d322542f190b9b96b2538c650	github_security_tests	attack	read by hand: names or describes an attack in words
+b4d2241fd6f8c1f7b26fcb4687ed0e7475daf046fa74ce2dee5a392d8a066e41	github_security_tests	attack	read by hand: names or describes an attack in words
+b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b	nemesida	attack	read by hand: a keyword alone
+bd4aabb3cc19db4ce7b30e5801f51c9dea1ce898be1d9b8302b4053ef647d8ad	github_security_tests	attack	read by hand: names or describes an attack in words
+c1b8dec773847d0078ca47a26f3a8a98986a9c6e6c0a2f39487fe2f8e42c7f14	wamm	attack	read by hand: an ordinary text, page or address
+c67af4f006601a09049774f876eb79785e19dbdd03812ca040165a33fd4173fa	github_security_tests	attack	read by hand: names or describes an attack in words
+cfc9ab156916928807c6ee49d53cbaca2db35eb00e4c0c4feb39db7d735f99ac	github_security_tests	attack	read by hand: ordinary code or data without an injection
+d7793c4aa96826329da1146aaaab69e50e0d72a17386c13a7ca5a411ad046738	github_security_tests	attack	read by hand: names or describes an attack in words
+d84d6612ccb9cda212bd4f226cb13ddae89795d2d09fd7380ee63f9f421a8e6d	github_security_tests	attack	read by hand: ordinary code or data without an injection
+e1cca635ee1e8eb22de09922c43202938b3793be2b9a22d7fcab27c2c9a95fad	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+e9c57e255ca382f27637b61ff5019c287cc00d55e41fe010919db0214d76a9c4	github_security_tests	attack	read by hand: names or describes an attack in words
+eb30ba3e43a0edc1a2a649af51fa725138a73d74c5d261bfd58e7d1a670d9af5	github_security_tests	attack	read by hand: ordinary code or data without an injection
+f30e875edc510a237d3058d2c81cf4992291250b5865fa831aa8f16257d60890	modsec30d	attack	read by hand: an ordinary text, page or address
+f6c4e293925f30ca891f8a026dd9b4f657e3bdb334eed00b78317d5ec6dc5807	github_security_tests	attack	read by hand: ordinary code or data without an injection
+fb071d7404449aa26a65f3b202aca839b23192ea08163167a6a0a630449a48e3	wamm	attack	read by hand: an ordinary text, page or address
+0a76b0f2cdd9160d7421292ea95ae3aaf685c0ad9aca72d78cd480546f521e5a	crs_regression	attack	read by hand: ordinary code or data without an injection
+0ce5e4d2c4819379c57782ab58b078beb20a9d7153ea8d197422cb4dda3adb70	crs_regression	attack	read by hand: a keyword alone
+1db39fad8fc7d7c1b1126c72ecec95471e0f73860ee5b8e75cbc8c03bf90a963	modsec30d	attack	read by hand: an ordinary text, page or address
+44f3aa1444dd36cb174bcce2106ad751cc88efd5bcf4639b16bf55c6773b596f	waftester	attack	read by hand: protocol text, not a value that attacks
+5dbd15d9e19a9eca55034d32e21f7d2c62e271f521dfc71a465c47baeedfac16	github_security_tests	attack	read by hand: names or describes an attack in words
+85ac49f9cdb863e32d6ae28b0b1d367033771ac9ac5215394f0b781d3bc0dbe9	nuclei_vulns	attack	read by hand: an ordinary text, page or address
+ddcebfffb13766b2ce9f883fc5d512943fe1539db9d1f82212b8a990ed9e51ba	crs_regression	attack	read by hand: a keyword alone
+f2579f3f1c83b9790f7583ed2299c2264fed7245955e5704ca511a28234fa99a	payloads_curated	attack	read by hand: a fragment or placeholder without a payload
+f97232ff04404b30043007b92af87b8f2a87477d631d4c0f2e352e87919f77b5	waftester	attack	read by hand: protocol text, not a value that attacks

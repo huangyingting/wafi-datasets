@@ -5,7 +5,7 @@
 `wafi-datasets` provides a single, deterministic, auditable data backbone serving three strictly separated workloads:
 
 1. **External WAF Benchmarking (Track A — Air-Gapped)**: Unmodified external suites (`blazehttp`, `attackset_httpparams`, `attackset_csic2010`) evaluated verbatim and with protocol-split scoring (`400/413/414/431` protocol rejections separated from `403` WAF detections). **Never used for training or tuning.**
-2. **Internal Evaluation, Regression & Profiling (Track B — Silver & Splits)**: Lossless Canonical HTTP v3 records split with zero group, request-hash and CVE overlap (`train` ~70%, `val` ~10%, `locked_holdout` ~20%, `eval_temporal` 2025+ CVEs, `eval_fresh` from sources that never enter training, plus `api_security`; the ML view adds `eval_formats`).
+2. **Internal Evaluation, Regression & Profiling (Track B — Silver & Splits)**: Lossless Canonical HTTP v3 records split with zero group, request-hash and CVE overlap (`train` ~70%, `val` ~10%, `locked_holdout` ~20%, `eval_temporal` 2025+ CVEs, `eval_fresh` from sources that never enter training, plus `api_security`; the ML view adds `eval_formats` and `eval_verified`).
 3. **ML Attack Detection Training (Track B — Gold ML Parquet)**: Value-level contextual records (`[SLOT:...] [METHOD:...] <value>`, with raw `param_key` omitted from `model_input` by default to prevent parameter-name shortcuts) aligned with `wafi-inspect` and `wafi-classifier` (DeBERTa-v3 CPU inference).
 
 ---
@@ -30,6 +30,33 @@ Every build verified by `wafi-ds verify` enforces:
   - Oversized binary uploads (`is_large_binary`) are excluded from text ML training while kept lossless in Silver HTTP.
   - Classes whose upstream label mixes up attack families (`wamm` CWE-248/CWE-94) stay in, and their family is read from the content. `minimal_probe` rows are excluded from training unless their source states the payload. See the `v3.1` and `v3.2` changes below.
 - **Train-Only Augmentation**: Evasion transforms (selective/double URL encoding, keyword case jitter, comment/whitespace substitution, and long-context wrapping) run **only** on `train` and never touch `val`, `locked_holdout`, or `eval_temporal`.
+
+### Changes in `v3.3`
+
+Labels were cleaned before any new training. Rules were written from what was read, and every rule was run over all values first:
+several of them deleted real attacks in their first version.
+
+| Fault in `v3.2` | Fix in `v3.3` |
+| --- | --- |
+| `train` held 7,792 scanner probes as benign values, for example `/5;URL='http://8501779237819759495.owasp.org'/index.php`. A model learned that an address with a quote and a semicolon is ordinary. `wamm` files them, and a few real injections (`/blog&sleep 15&/`), as benign. | `wamm` requests with such a probe or injection are dropped (`is_unmistakable_injection`). They are not turned into attacks. |
+| Requests were graded after one decoding, so an attack that was encoded twice had "no payload" and never reached `train`. | The grade decodes twice. `train` holds 218 such addresses (3 before). |
+| The grade read only a few headers. Attacks in others were lost, such as `X-Same-Domain: 1\|\|pg_sleep(20)--`, Log4Shell in `Accept-Language` and shell injection in `Host`. | It reads every header. Header attacks in `train`: 749 (661 before). |
+| 16,377 `wamm` requests carry the attack label only because a scanner's whole crawl does. `GET news.yahoo.com/` is one. They reached no value, but counted as missed attacks in every request-level figure. | Dropped (`drop_attacks_without_payload`). |
+| Multipart forms counted as attacks because the dashes of their boundary read like an SQL comment. | A form is judged by its fields and file names (`multipart_carries_attack`). |
+| Ordinary formats read like attacks: `Trident/7.0; Touch` in a browser name, `image/*,*/*` in `Accept`, `rr3---sn-x` in a host name, `{{ data.id }}` in a WordPress page, `filename="shell.php"` alone in a parameter. | One narrow rule for each, with a test for the attack that looks like it. |
+| 183 more labels were wrong, most of them titles and messages of test suites (`Detect eval() calls.`). | `registry/reviewed_labels.tsv`, now 212 entries. |
+
+`train` has 55,214 attacks (59,928 before), 51,337 augmented attacks and 177,585 benign values. The attacks that are gone are variants
+of `wamm` payloads: with fewer benign addresses, balancing keeps fewer repeats. No other source lost any to balancing.
+
+**New exam `eval_verified`: use it for final numbers.** 949 attacks and 975 benign values from `locked_holdout`, drawn evenly over
+the sources without looking at any model. Each one was read, by an AI assistant, not by a person. Of the 2,000 drawn, 35 labels were
+wrong and 41 could not be decided; all 76 were left out. `registry/exams/verified_v1.jsonl.zst` is frozen: the export stops when its
+SHA-256 changes, and a correction needs a new version. No value of it is in `train` or `val`.
+
+What it does not say: its sources also feed `train`, so scores on it are higher than on a new source, and rare attacks are far more
+common in it than in traffic. The rules above were written after reading examples from `locked_holdout`, so that split is no longer
+blind to them.
 
 ### Changes in `v3.2`
 

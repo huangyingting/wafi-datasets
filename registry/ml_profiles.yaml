@@ -5,6 +5,11 @@
 profiles:
   semantic_cascade_v1:
     quality_checks: true
+    # The exam for final numbers: every question was read and its answer checked. Never edit the file: a correction is a new
+    # version, on which all systems are scored again.
+    verified_exam:
+      path: registry/exams/verified_v1.jsonl.zst
+      sha256: 8bcb54fc190e301a5b74a5b6c786d69f440b490cf80a3902cd70032dd70e1780
     description: >
       Primary value-level multi-label dataset for Stage-2 cascade classifier
       (aligned with wafi-classifier DeBERTa-v3 510-token CPU inference).

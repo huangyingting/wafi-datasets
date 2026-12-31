@@ -12,7 +12,8 @@ updated without drift. These rules are automatically enforced by
 | Path | Tracked in Git | Purpose |
 | --- | :---: | --- |
 | `registry/*.yaml` | Yes | Declarative source catalog, 13-language taxonomy, ML export profiles |
-| `registry/reviewed_labels.tsv` | Yes | Values whose upstream label a person found wrong, by SHA-256; the ML export leaves them out |
+| `registry/reviewed_labels.tsv` | Yes | Values that were read and whose upstream label is wrong, by SHA-256; the ML export leaves them out |
+| `registry/exams/*.jsonl.zst` | Yes | Verified exams: every answer was checked, and the SHA-256 in `ml_profiles.yaml` freezes the file. A correction is a new file |
 | `registry/benign_formats.tsv` | Yes | Hand-written ordinary values by kind, for false-alarm tests only; never training data |
 | `registry/mined/<source_id>.jsonl` | Yes | Selected field values of sources that are too large to download on every build, plus `ATTRIBUTION.tsv` |
 | `schemas/<entity>.v<N>.schema.json` | Yes | Draft 2020-12 JSON Schemas for every contract boundary |
